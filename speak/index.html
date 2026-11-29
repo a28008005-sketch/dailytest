@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1d4d">
+<meta name="theme-color" content="#a9dcf7">
 <link rel="icon" type="image/png" sizes="32x32" href="../voca/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../voca/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <style>
 /* ═══ 디자인 토큰 ═══ */
 :root{
-  --bg:#fff7ec; --card:#fff; --ink:#1b2347; --ink2:#4b5274; --muted:#9097b3; --line:#efe5d6;
+  --bg:#cfeefc; --card:#fff; --ink:#1b2347; --ink2:#4b5274; --muted:#9097b3; --line:#efe5d6;
   --space1:#0b1d4d; --space2:#1d3f9e; --space3:#5b3fd6;
   --blue:#2f7bff; --blue-d:#1d58d8; --sky:#e8f2ff;
   --gold:#ffc61a; --gold-d:#e09c00;
@@ -28,13 +28,18 @@
   --f-e:"Nunito","Noto Sans KR",system-ui,sans-serif;
   --f-b:"Noto Sans KR",system-ui,-apple-system,sans-serif;
   --r:24px;
-  --sh:0 1px 0 rgba(27,35,71,.04),0 10px 30px rgba(120,86,30,.09);
+  --sh:0 1px 0 rgba(27,35,71,.04),0 10px 26px rgba(40,110,170,.15);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%;overflow-x:hidden}
 html{-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-b);word-break:keep-all;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{background:#bfe6fb;color:var(--ink);font-family:var(--f-b);word-break:keep-all;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body:before{content:"";position:fixed;inset:0;z-index:-2;background:url(../arcade/img/bgSea.jpg) center bottom/cover no-repeat,#bfe6fb}
+body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.18) 60%,rgba(255,255,255,.35) 100%)}
+.bubbles{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.bubbles i{position:absolute;bottom:-30px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.9),rgba(255,255,255,.15) 45%,rgba(255,255,255,.05));animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx,20px),-110vh);opacity:0}}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
@@ -56,63 +61,48 @@ button{cursor:pointer}
 .row>.b3{flex:1}
 
 /* ═══ 카드 ═══ */
-.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px;margin-top:16px;position:relative}
+.card{background:rgba(255,255,255,.93);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid rgba(255,255,255,.9);border-radius:var(--r);box-shadow:0 10px 30px rgba(40,110,170,.16);padding:20px;margin-top:16px;position:relative}
 .lab{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.06em;margin-bottom:10px}
 .muted{color:var(--muted)}
 .note{font-size:13px;color:var(--muted);line-height:1.6;text-align:center;margin:12px 0 0}
 
 /* ═══ 우주 바다 무대 (홈 머리) ═══ */
-.hero{position:relative;overflow:hidden;color:#fff;padding:14px max(16px,env(safe-area-inset-left)) 0;
-  background:radial-gradient(120% 90% at 80% 0%,#3b5ee0 0%,transparent 55%),radial-gradient(90% 80% at 0% 100%,#6a3fd8 0%,transparent 60%),linear-gradient(180deg,var(--space1),#14307c);
-  border-radius:0 0 34px 34px;box-shadow:0 14px 30px rgba(11,29,77,.25)}
+.hero{position:relative;color:var(--navy-ink,#173a7a);padding:14px max(16px,env(safe-area-inset-left)) 0}
 .hero .in{max-width:620px;margin:0 auto;position:relative;z-index:2}
-#vHome .hero{padding-bottom:38px}
+#vHome .hero{padding-bottom:4px}
 .stars{position:absolute;inset:0;z-index:1;pointer-events:none}
 .stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.6;animation:tw 3s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.95;transform:scale(1.2)}}
 .topline{display:flex;align-items:center;gap:10px}
-.brand{font-family:var(--f-t);font-size:21px;display:flex;align-items:center;gap:8px}
+.brand{font-family:var(--f-t);font-size:23px;display:flex;align-items:center;gap:8px;color:#163e86;text-shadow:0 2px 0 rgba(255,255,255,.8)}
+.brand img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,60,120,.25))}
 .brand small{font-family:var(--f-e);font-weight:900;font-size:11px;letter-spacing:.12em;opacity:.7;display:block;line-height:1}
 .chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 13px;font-weight:900;font-size:14px;border:0}
-.chip.glass{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.chip.glass{background:rgba(255,255,255,.85);color:#163e86;border:2px solid #fff;box-shadow:0 4px 12px rgba(40,110,170,.18)}
 .sp{flex:1}
 .stage-hero{display:flex;align-items:flex-end;gap:6px;margin-top:6px;min-height:178px}
 .stage-hero .whaley{width:150px;height:150px;flex:none;margin-bottom:-6px}
-.say{position:relative;flex:1;background:#fff;color:var(--ink);border-radius:22px 22px 22px 6px;padding:14px 16px;font-family:var(--f-t);font-size:20px;line-height:1.35;margin-bottom:58px;box-shadow:0 8px 20px rgba(0,0,0,.18);animation:pop .5s cubic-bezier(.2,1.4,.4,1) both .15s}
+.friends{display:flex;justify-content:center;gap:4px;margin:-4px 0 0;position:relative;z-index:2}
+.friends img{width:44px;height:44px;object-fit:contain;animation:bob 2.6s ease-in-out infinite;filter:drop-shadow(0 4px 4px rgba(0,60,120,.2))}
+.friends img:nth-child(2){animation-delay:.3s}.friends img:nth-child(3){animation-delay:.6s}.friends img:nth-child(4){animation-delay:.9s}.friends img:nth-child(5){animation-delay:1.2s}
+.say{position:relative;flex:1;background:#fff;color:var(--ink);border-radius:22px 22px 22px 6px;padding:14px 16px;font-family:var(--f-t);font-size:20px;line-height:1.35;margin-bottom:58px;box-shadow:0 8px 20px rgba(40,110,170,.22);animation:pop .5s cubic-bezier(.2,1.4,.4,1) both .15s}
 .say small{display:block;font-family:var(--f-b);font-weight:700;font-size:14px;color:var(--muted);margin-top:4px}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 
-/* ═══ 웨일리 (SVG 캐릭터) ═══ */
-.whaley{display:block;overflow:visible}
-.whaley .bob{animation:bob 3.2s ease-in-out infinite;transform-origin:100px 110px}
+/* ═══ 웨일리 (게임과 같은 그림, 표정별) ═══ */
+.whaley{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(0,60,120,.22));animation:bob 3.2s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
-.whaley .eye{animation:blink 4.6s infinite;transform-origin:center;transform-box:fill-box}
-@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-.whaley .fl{animation:flame .18s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}
-@keyframes flame{from{transform:scaleY(.85)}to{transform:scaleY(1.15)}}
-.whaley .m{display:none}.whaley .waves,.whaley .dots,.whaley .spout,.whaley .spark{display:none}
-.whaley.s-happy .m-happy,.whaley.s-idle .m-happy{display:inline}
-.whaley.s-listen .m-o,.whaley.s-listen .waves{display:inline}
-.whaley.s-listen .bob{animation-duration:1.4s}
-.whaley.s-think .m-flat,.whaley.s-think .dots{display:inline}
-.whaley.s-think .pupil{transform:translate(2px,-4px)}
-.whaley.s-cheer .m-big,.whaley.s-cheer .spout,.whaley.s-cheer .spark{display:inline}
-.whaley.s-cheer .bob{animation:jump .7s cubic-bezier(.3,1.6,.5,1) infinite}
+.whaley.s-listen{animation:listen 1.1s ease-in-out infinite}
+@keyframes listen{0%,100%{transform:scale(1)}50%{transform:scale(1.05) rotate(-3deg)}}
+.whaley.s-think{animation:think 1.6s ease-in-out infinite}
+@keyframes think{0%,100%{transform:translateX(-4px) rotate(-6deg)}50%{transform:translateX(4px) rotate(6deg)}}
+.whaley.s-cheer{animation:jump .75s cubic-bezier(.3,1.6,.5,1) infinite}
 @keyframes jump{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-16px) scale(1.04,.97)}}
-.whaley.s-oops .m-oops{display:inline}
-.whaley .waves path{animation:wv 1s ease-out infinite;opacity:0}
-.whaley .waves path:nth-child(2){animation-delay:.33s}.whaley .waves path:nth-child(3){animation-delay:.66s}
-@keyframes wv{0%{opacity:0;transform:translateX(0)}30%{opacity:1}100%{opacity:0;transform:translateX(10px)}}
-.whaley .dots circle{animation:dt 1.2s infinite;opacity:.2}
-.whaley .dots circle:nth-child(2){animation-delay:.2s}.whaley .dots circle:nth-child(3){animation-delay:.4s}
-@keyframes dt{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
-.whaley .spout{animation:sp .7s ease-out infinite;transform-origin:100px 40px}
-@keyframes sp{0%{transform:scaleY(.6);opacity:.4}50%{transform:scaleY(1.1);opacity:1}100%{transform:scaleY(.8);opacity:.6}}
-.whaley .spark{animation:tw 1s infinite}
-
+.whaley.s-oops{animation:oops 2.4s ease-in-out infinite}
+@keyframes oops{0%,100%{transform:translateY(2px)}50%{transform:translateY(-2px)}}
 /* ═══ 홈: 통계 ═══ */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:-30px;position:relative;z-index:3}
-.stat{background:#fff;border-radius:20px;box-shadow:var(--sh);padding:12px 6px 10px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;position:relative;z-index:3}
+.stat{background:rgba(255,255,255,.93);border:2px solid #fff;border-radius:20px;box-shadow:var(--sh);padding:12px 6px 10px;text-align:center}
 .stat .ic{font-size:24px;line-height:1}
 .stat b{display:block;font-family:var(--f-e);font-weight:900;font-size:24px;margin-top:4px}
 .stat b small{font-size:13px;margin-left:1px}
@@ -126,7 +116,7 @@ button{cursor:pointer}
 .mission h2{font-family:var(--f-e);font-weight:900;font-size:25px;margin:10px 0 2px}
 .mission .first{color:var(--ink2);font-weight:700;font-size:15px}
 .path{position:relative;display:flex;justify-content:space-between;align-items:flex-start;margin:22px 4px 18px}
-.path:before{content:"";position:absolute;left:30px;right:30px;top:31px;border-top:4px dashed #e6dccb;z-index:0}
+.path:before{content:"";position:absolute;left:30px;right:30px;top:31px;border-top:4px dashed #bfdcf0;z-index:0}
 .node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;width:25%}
 .node .o{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:#fff;border:3px solid #ece4d6;box-shadow:0 5px 0 #e3d8c4}
 .node b{font-family:var(--f-t);font-weight:400;font-size:15px}
@@ -142,7 +132,7 @@ details.pick summary::-webkit-details-marker{display:none}
 .selrow{display:flex;gap:8px;margin-top:10px}
 .selrow select{flex:1;min-width:0;border:2px solid var(--line);background:#fff;border-radius:14px;padding:11px 12px;font-weight:800}
 .recent{display:flex;flex-direction:column;gap:8px}
-.recent a{display:flex;align-items:center;gap:10px;background:#faf6ef;border-radius:16px;padding:11px 14px;text-decoration:none;color:inherit;font-weight:700}
+.recent a{display:flex;align-items:center;gap:10px;background:#eef7fd;border-radius:16px;padding:11px 14px;text-decoration:none;color:inherit;font-weight:700}
 .recent a span{flex:1}
 .recent a b{font-family:var(--f-e);font-weight:900;font-size:18px;border-radius:10px;padding:2px 9px}
 .extra{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
@@ -160,20 +150,20 @@ details.pick summary::-webkit-details-marker{display:none}
 #whoChoices{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}
 
 /* ═══ 학습 머리줄 ═══ */
-.lbar{position:sticky;top:0;z-index:20;background:rgba(255,247,236,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.lbar{position:sticky;top:0;z-index:20;background:rgba(214,240,253,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .lbar .in{max-width:620px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left)) 8px;display:flex;align-items:center;gap:12px}
-.x{width:40px;height:40px;border:0;background:transparent;font-size:26px;color:#b6b2c4;font-weight:900;line-height:1}
-.prog{flex:1;height:18px;border-radius:999px;background:#ece5d8;overflow:hidden;position:relative}
+.x{width:40px;height:40px;border:0;background:transparent;font-size:26px;color:#6f93bd;font-weight:900;line-height:1}
+.prog{flex:1;height:18px;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:inset 0 2px 3px rgba(40,110,170,.15);overflow:hidden;position:relative}
 .prog i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#5ed12a,#3fb514);transition:width .5s cubic-bezier(.3,1.3,.5,1)}
 .prog i:after{content:"";position:absolute;left:10px;right:10px;top:4px;height:4px;border-radius:4px;background:rgba(255,255,255,.45)}
-.cnt{font-family:var(--f-e);font-weight:900;font-size:15px;color:var(--ink2);min-width:48px;text-align:right}
+.cnt{font-family:var(--f-e);font-weight:900;font-size:15px;color:#163e86;min-width:48px;text-align:right}
 .steps{display:flex;gap:6px;max-width:620px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 6px}
-.steps div{flex:1;text-align:center;font-weight:900;font-size:13px;padding:6px 4px;border-radius:12px;color:var(--muted);background:#f3ece0}
+.steps div{flex:1;text-align:center;font-weight:900;font-size:13px;padding:6px 4px;border-radius:12px;color:#5f86b0;background:rgba(255,255,255,.75)}
 .steps div.on{background:var(--ink);color:#fff}
 .steps div.ok{background:var(--greenbg);color:var(--greenink)}
 .nums{display:flex;gap:8px;overflow-x:auto;padding:14px 6px 10px;scrollbar-width:none;scroll-behavior:smooth}
 .nums::-webkit-scrollbar{display:none}
-.nums button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-family:var(--f-e);font-weight:900;font-size:16px;color:#a3a7bd;box-shadow:0 3px 0 #e6dccb}
+.nums button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-family:var(--f-e);font-weight:900;font-size:16px;color:#8fa6c4;box-shadow:0 3px 0 #b9d8ee}
 .nums button.g{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}
 .nums button.m{background:var(--yellow);color:#fff;box-shadow:0 3px 0 #db8c00}
 .nums button.l{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--red-d)}
@@ -239,7 +229,7 @@ details.pick summary::-webkit-details-marker{display:none}
 .radar{display:block;margin:12px auto 0;max-width:380px;width:100%}
 .legend{display:flex;justify-content:center;gap:14px;font-weight:800;font-size:13px;color:var(--ink2)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
-.phon{margin-top:14px;background:#faf6ef;border-radius:18px;padding:14px}
+.phon{margin-top:14px;background:#eef7fd;border-radius:18px;padding:14px}
 .phon .wd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .phon .wd b{font-family:var(--f-e);font-weight:900;font-size:24px}
 .phon .wd .pt{font-family:var(--f-e);font-weight:900;border-radius:10px;padding:2px 9px;font-size:15px}
@@ -287,13 +277,16 @@ details.pick summary::-webkit-details-marker{display:none}
 /* ═══ 끝 ═══ */
 .finale{text-align:center;padding-top:26px}
 .finale .whaley{width:170px;height:170px;margin:0 auto}
-.finale h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:6px 0 0}
+.finale h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:16px 0 0;color:#163e86;text-shadow:0 2px 0 #fff}
+.cheer{display:flex;justify-content:center;align-items:flex-end;gap:2px}
+.cheer img{width:58px;height:58px;object-fit:contain;animation:jump .8s cubic-bezier(.3,1.6,.5,1) infinite;filter:drop-shadow(0 5px 5px rgba(0,60,120,.22))}
+.cheer img:nth-child(2){animation-delay:.15s}.cheer img:nth-child(4){animation-delay:.3s}.cheer img:nth-child(5){animation-delay:.45s}
 .bigstars{font-size:46px;letter-spacing:6px;margin-top:6px}
 .bigstars i{font-style:normal;display:inline-block;animation:pop .6s cubic-bezier(.2,1.8,.4,1) both}
 .bigstars i:nth-child(1){animation-delay:.3s}.bigstars i:nth-child(2){animation-delay:.55s;transform-origin:bottom}.bigstars i:nth-child(3){animation-delay:.8s}
 .bigstars i.off{filter:grayscale(1);opacity:.2}
 .bignum{font-family:var(--f-e);font-weight:900;font-size:80px;line-height:1;background:linear-gradient(135deg,#7d5cff,#c64bff 55%,#ff5fa2);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sent{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;font-size:16px;margin-top:16px;padding:14px;border-radius:18px;background:#f1eee6;color:var(--ink2)}
+.sent{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;font-size:16px;margin-top:16px;padding:14px;border-radius:18px;background:rgba(255,255,255,.9);color:var(--ink2)}
 .sent.ok{background:var(--greenbg);color:var(--greenink)}
 .sent.err{background:var(--redbg);color:var(--redink)}
 .weak{display:flex;gap:8px;flex-wrap:wrap}
@@ -305,18 +298,14 @@ details.pick summary::-webkit-details-marker{display:none}
 </head>
 <body>
 <canvas id="fx"></canvas>
-<!-- 웨일리 색(한 곳에 두어야 숨겨진 화면에서도 색이 나온다) -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <radialGradient id="wb" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#6fd0ff"/><stop offset=".55" stop-color="#1f9ae0"/><stop offset="1" stop-color="#0b5fa8"/></radialGradient>
-  <linearGradient id="wf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd13a"/><stop offset=".5" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ff3d2e" stop-opacity=".2"/></linearGradient>
-</defs></svg>
 
 <!-- ① 로그인 -->
 <div id="vLogin" hidden>
-  <header class="hero"><div class="stars" data-stars></div><div class="in">
-    <div class="topline"><div class="brand">웨일리 스피킹<small>WHALE ENGLISH</small></div></div>
+  <header class="hero"><div class="in">
+    <div class="topline"><div class="brand"><img src="../arcade/img/whale_happy.webp" alt="">웨일리 스피킹</div></div>
     <div class="stage-hero"><div data-whaley="happy" style="width:150px;height:150px;flex:none"></div>
       <div class="say">안녕! 나는 웨일리야.<small>오늘 배운 영어, 같이 소리 내어 읽어 볼까요?</small></div></div>
+    <div class="friends" aria-hidden="true"><img src="../arcade/img/crab_happy.webp" alt=""><img src="../arcade/img/octo_happy.webp" alt=""><img src="../arcade/img/turtle_happy.webp" alt=""><img src="../arcade/img/seal_happy.webp" alt=""><img src="../arcade/img/clown_happy.webp" alt=""></div>
   </div></header>
   <main class="wrap">
     <div class="card" style="margin-top:22px">
@@ -331,10 +320,11 @@ details.pick summary::-webkit-details-marker{display:none}
 
 <!-- ② 홈 -->
 <div id="vHome" hidden>
-  <header class="hero"><div class="stars" data-stars></div><div class="in">
-    <div class="topline"><div class="brand">웨일리 스피킹<small>WHALE ENGLISH</small></div><div class="sp"></div><button class="chip glass" type="button" id="meChip"></button></div>
+  <header class="hero"><div class="in">
+    <div class="topline"><div class="brand"><img src="../arcade/img/whale_happy.webp" alt="">웨일리 스피킹</div><div class="sp"></div><button class="chip glass" type="button" id="meChip"></button></div>
     <div class="stage-hero"><div data-whaley="happy" style="width:150px;height:150px;flex:none"></div>
       <div class="say" id="hello"></div></div>
+    <div class="friends" aria-hidden="true"><img src="../arcade/img/crab_happy.webp" alt=""><img src="../arcade/img/octo_happy.webp" alt=""><img src="../arcade/img/turtle_happy.webp" alt=""><img src="../arcade/img/seal_happy.webp" alt=""><img src="../arcade/img/clown_happy.webp" alt=""></div>
   </div></header>
   <main class="wrap">
     <div class="stats">
@@ -449,7 +439,9 @@ details.pick summary::-webkit-details-marker{display:none}
 <!-- ⑤ 끝 -->
 <div id="vDone" hidden>
   <main class="wrap finale">
-    <div data-whaley="cheer" style="width:170px;height:170px;margin:0 auto"></div>
+    <div class="cheer" aria-hidden="true"><img src="../arcade/img/crab_happy.webp" alt=""><img src="../arcade/img/octo_happy.webp" alt="">
+      <div data-whaley="cheer" style="width:150px;height:150px"></div>
+      <img src="../arcade/img/turtle_happy.webp" alt=""><img src="../arcade/img/seal_happy.webp" alt=""></div>
     <h1 id="dHello">오늘 항해 성공!</h1>
     <div class="bigstars" id="dStars"></div>
     <section class="card">
@@ -504,51 +496,35 @@ function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false;
 function todayStr() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 function show(id) { ['vLogin', 'vHome', 'vRead', 'vTalk', 'vDone'].forEach(function (v) { $('#' + v).hidden = v !== id; }); window.scrollTo(0, 0); }
 
-/* ═══ 웨일리 캐릭터 (보카 앱 아이콘과 같은 우주 고래) ═══ */
-function whaleSVG() {
-  return '<svg class="whaley" viewBox="0 0 200 200" aria-hidden="true">' +
-    '<g class="bob">' +
-    '<g class="spout"><path d="M100 34 C92 20 84 18 78 22 M100 34 C100 16 100 10 100 6 M100 34 C108 20 116 18 122 22" stroke="#7fd6ff" stroke-width="6" stroke-linecap="round" fill="none"/></g>' +
-    '<g class="fl"><path d="M38 112 C22 122 16 140 14 152 C30 146 42 134 46 120 Z" fill="url(#wf)"/></g>' +
-    '<g class="fl"><path d="M162 112 C178 122 184 140 186 152 C170 146 158 134 154 120 Z" fill="url(#wf)"/></g>' +
-    '<rect x="26" y="92" width="22" height="16" rx="8" fill="#ffcf1f"/><rect x="152" y="92" width="22" height="16" rx="8" fill="#ffcf1f"/>' +
-    '<circle cx="100" cy="110" r="68" fill="url(#wb)"/>' +
-    '<ellipse cx="76" cy="72" rx="28" ry="15" fill="#fff" opacity=".28" transform="rotate(-18 76 72)"/>' +
-    '<ellipse cx="100" cy="44" rx="9" ry="4.5" fill="#0b4f8c"/>' +
-    '<ellipse cx="57" cy="112" rx="16" ry="10" fill="#ffd21f"/><ellipse cx="143" cy="112" rx="16" ry="10" fill="#ffd21f"/>' +
-    '<ellipse cx="70" cy="122" rx="13" ry="8" fill="#ff8fb8" opacity=".85"/><ellipse cx="130" cy="122" rx="13" ry="8" fill="#ff8fb8" opacity=".85"/>' +
-    '<g class="eye"><ellipse cx="78" cy="98" rx="11" ry="13" fill="#10213f"/><g class="pupil"><circle cx="82" cy="92" r="4.6" fill="#fff"/><circle cx="75" cy="104" r="2.2" fill="#fff"/></g></g>' +
-    '<g class="eye"><ellipse cx="122" cy="98" rx="11" ry="13" fill="#10213f"/><g class="pupil"><circle cx="126" cy="92" r="4.6" fill="#fff"/><circle cx="119" cy="104" r="2.2" fill="#fff"/></g></g>' +
-    '<path class="m m-happy" d="M86 118 Q100 134 114 118 Z" fill="#10213f"/><path class="m m-happy" d="M93 125 Q100 131 107 125 Q100 122 93 125Z" fill="#ff6f91"/>' +
-    '<path class="m m-big" d="M82 116 Q100 144 118 116 Z" fill="#10213f"/><path class="m m-big" d="M90 128 Q100 138 110 128 Q100 123 90 128Z" fill="#ff6f91"/>' +
-    '<ellipse class="m m-o" cx="100" cy="124" rx="7" ry="8" fill="#10213f"/>' +
-    '<path class="m m-flat" d="M90 124 Q100 128 110 122" stroke="#10213f" stroke-width="4" stroke-linecap="round" fill="none"/>' +
-    '<path class="m m-oops" d="M88 126 Q100 118 112 126" stroke="#10213f" stroke-width="4" stroke-linecap="round" fill="none"/>' +
-    '</g>' +
-    '<g class="waves" stroke="#8b5cf6" stroke-width="5" stroke-linecap="round" fill="none"><path d="M176 92 q8 12 0 24"/><path d="M186 84 q12 20 0 40"/><path d="M196 76 q16 28 0 56"/></g>' +
-    '<g class="dots" fill="#8b5cf6"><circle cx="160" cy="40" r="6"/><circle cx="176" cy="30" r="6"/><circle cx="192" cy="20" r="6"/></g>' +
-    '<g class="spark" fill="#ffd21f"><path d="M30 40 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/><path d="M168 30 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path d="M178 160 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>' +
-    '</svg>';
-}
+/* ═══ 웨일리 (게임과 같은 그림, 표정별) ═══ */
+var IMG = '../arcade/img/';
+var WHALE = { happy: 'whale', listen: 'whale_wow', think: 'whale_swim', cheer: 'whale_happy', oops: 'whale_sad' };
 function mountWhales() {
+  Object.keys(WHALE).forEach(function (k) { new Image().src = IMG + WHALE[k] + '.webp'; }); // 표정이 바뀔 때 깜빡이지 않게
   $$('[data-whaley]').forEach(function (el) {
-    if (!el.firstChild) el.innerHTML = whaleSVG();
+    if (!el.firstChild) el.innerHTML = '<img class="whaley" alt="웨일리" draggable="false">';
     setWhale(el, el.getAttribute('data-whaley'));
   });
 }
-function setWhale(el, state) { if (typeof el === 'string') el = $(el); if (!el) return; var svg = el.querySelector('svg'); if (svg) svg.setAttribute('class', 'whaley s-' + state); }
-function starsBg() {
-  $$('[data-stars]').forEach(function (box) {
-    if (box.childNodes.length) return;
-    for (var i = 0; i < 34; i++) {
-      var s = document.createElement('i'), z = Math.random();
-      s.style.left = (Math.random() * 100) + '%'; s.style.top = (Math.random() * 100) + '%';
-      s.style.width = s.style.height = (1.5 + z * 2.5) + 'px'; s.style.animationDelay = (Math.random() * 3) + 's';
-      box.appendChild(s);
-    }
-  });
+function setWhale(el, state) {
+  if (typeof el === 'string') el = $(el); if (!el) return;
+  var img = el.querySelector('img'); if (!img) return;
+  var src = IMG + (WHALE[state] || 'whale') + '.webp';
+  if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+  img.className = 'whaley s-' + state;
 }
-
+function starsBg() {
+  if ($('.bubbles')) return;
+  var box = document.createElement('div'); box.className = 'bubbles'; box.setAttribute('aria-hidden', 'true');
+  for (var i = 0; i < 14; i++) {
+    var b = document.createElement('i'), z = 8 + Math.random() * 18;
+    b.style.width = b.style.height = z + 'px'; b.style.left = (Math.random() * 100) + '%';
+    b.style.animationDuration = (9 + Math.random() * 10) + 's'; b.style.animationDelay = (-Math.random() * 15) + 's';
+    b.style.setProperty('--dx', ((Math.random() - .5) * 60) + 'px');
+    box.appendChild(b);
+  }
+  document.body.insertBefore(box, document.body.firstChild);
+}
 /* ═══ 효과음 (기기에서 바로 만든다) & 꽃가루 ═══ */
 var SFX = null;
 function sfx(kind) {

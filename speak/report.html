@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff8ee">
+<meta name="theme-color" content="#a9dcf7">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="32x32" href="../voca/icons/favicon-32.png">
 <title>말하기 숙제 결과 · 고래영어</title>
@@ -21,14 +21,15 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;overflow-x:hidden}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-b);word-break:keep-all}
+body{background:#bfe6fb;color:var(--ink);font-family:var(--f-b);word-break:keep-all}
+body:before{content:"";position:fixed;inset:0;z-index:-2;background:url(../arcade/img/bgSea.jpg) center bottom/cover no-repeat,#bfe6fb}
 button{font:inherit;cursor:pointer}
 .wrap{max-width:640px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 48px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--f-t);font-size:20px;color:#132f86}
-.brand img{width:34px;height:34px;border-radius:11px}
-h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:18px 0 2px}
-.sub{color:var(--muted);font-weight:700;margin:0}
-.card{background:var(--card);border-radius:26px;box-shadow:var(--shadow);padding:20px;margin-top:16px}
+.brand img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,60,120,.25))}
+h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:18px 0 2px;color:#163e86;text-shadow:0 2px 0 rgba(255,255,255,.8)}
+.sub{color:#3f6a9c;font-weight:800;margin:0}
+.card{background:rgba(255,255,255,.94);border:2px solid #fff;border-radius:26px;box-shadow:0 10px 30px rgba(40,110,170,.16);padding:20px;margin-top:16px}
 .lab{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.04em;margin-bottom:10px}
 .big{font-family:var(--f-e);font-weight:900;font-size:72px;line-height:1;text-align:center;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px}
@@ -63,13 +64,13 @@ h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:18px 0 2px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:800;color:var(--muted);margin-top:4px}
 .legend i{font-style:normal}
 .err{padding:40px 8px;text-align:center;font-size:18px;font-weight:700}
-.foot{text-align:center;color:var(--muted);font-size:13px;margin-top:22px;line-height:1.7}
+.foot{text-align:center;color:#3f6a9c;font-weight:700;font-size:13px;margin-top:22px;line-height:1.7}
 @media (max-width:420px){.tile b{font-size:20px}.tile span{font-size:11px}.big{font-size:60px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><img src="../voca/icons/icon-192.png" alt="">고래영어 · 웨일리 스피킹</div>
+  <div class="brand"><img src="../arcade/img/whale_happy.webp" alt="">고래영어 · 웨일리 스피킹</div>
   <div id="out"><div class="err">불러오는 중…</div></div>
   <p class="foot">고래영어 초전캠퍼스 · 010-3803-8335<br>점수는 AI 발음 평가로 매겨져요. 선생님이 녹음을 직접 듣고 확인합니다.</p>
 </div>
