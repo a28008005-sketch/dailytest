@@ -1,0 +1,163 @@
+// 가짜 노션·가짜 학원 클라우드·가짜 Azure·가짜 AI로 웨일리 스피킹 창구를 확인한다.  실행: node worker/speak.test.mjs
+import assert from 'node:assert/strict';
+import worker from './hello-world.js';
+
+const records = new Map();   // 학원 클라우드 records 표 (kind 'speaking')
+const objects = new Map();   // 녹음 저장소
+const azureCalls = [];
+let azureMode = 'ok';
+
+globalThis.fetch = async (url, init = {}) => {
+  url = String(url);
+  const method = init.method || 'GET';
+  const ok = (data, status = 200) => ({ ok: status < 400, status, headers: new Headers({ 'content-type': 'application/json' }), json: async () => data, text: async () => JSON.stringify(data), body: null });
+  // 노션: 학생 코드 확인
+  if (url.includes('api.notion.com') && url.endsWith('/query')) {
+    const code = JSON.parse(init.body).filter?.rich_text?.equals;
+    const results = code === 'GR2831' ? [{ id: 'p1', properties: { 이름: { type: 'title', title: [{ plain_text: '김하윤' }] }, 상태: { type: 'select', select: { name: '등록생' } } } }] : [];
+    return ok({ results, has_more: false });
+  }
+  // 학원 클라우드
+  if (url.includes('supabase.co/rest/v1/records')) {
+    if (method === 'POST') { for (const row of JSON.parse(init.body)) records.set(row.id, row.data); return ok(null, 201); }
+    const u = new URL(url);
+    let rows = [...records.values()];
+    const id = u.searchParams.get('id'); if (id) rows = rows.filter(r => 'eq.' + r.id === id);
+    const code = u.searchParams.get('data->>code'); if (code) rows = rows.filter(r => 'eq.' + r.code === code);
+    rows.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+    return ok(rows.map(data => ({ data })));
+  }
+  if (url.includes('/storage/v1/bucket')) return ok({ name: 'speaking' });
+  if (url.includes('/storage/v1/object/authenticated/')) {
+    const key = url.split('/storage/v1/object/authenticated/speaking/')[1];
+    const o = objects.get(key);
+    return o ? { ok: true, status: 200, headers: new Headers({ 'content-type': o.type }), body: o.body } : ok({}, 404);
+  }
+  if (url.includes('/storage/v1/object/speaking/')) {
+    objects.set(url.split('/storage/v1/object/speaking/')[1], { type: init.headers['Content-Type'], body: init.body });
+    return ok({ Key: 'x' });
+  }
+  // Azure 발음 평가
+  if (url.includes('stt.speech.microsoft.com')) {
+    const pa = init.headers['Pronunciation-Assessment'];
+    const cfg = pa ? JSON.parse(decodeURIComponent(escape(atob(pa)))) : null;
+    azureCalls.push({ url, cfg, key: init.headers['Ocp-Apim-Subscription-Key'] });
+    if (azureMode === 'noProsody' && cfg && cfg.EnableProsodyAssessment) return ok({ error: 'bad' }, 400);
+    if (azureMode === 'silence') return ok({ RecognitionStatus: 'NoMatch' });
+    return ok({
+      RecognitionStatus: 'Success', DisplayText: "It's a pen.",
+      NBest: [{
+        Display: "It's a pen.",
+        PronunciationAssessment: { AccuracyScore: 88, FluencyScore: 91, CompletenessScore: 100, PronScore: 89.4, ProsodyScore: 80 },
+        Words: [
+          { Word: "it's", PronunciationAssessment: { AccuracyScore: 95, ErrorType: 'None' }, Phonemes: [{ Phoneme: 'ɪ', PronunciationAssessment: { AccuracyScore: 97 } }] },
+          { Word: 'a', PronunciationAssessment: { AccuracyScore: 0, ErrorType: 'Omission' }, Phonemes: [] },
+          { Word: 'pen', PronunciationAssessment: { AccuracyScore: 62, ErrorType: 'Mispronunciation' }, Phonemes: [{ Phoneme: 'p', PronunciationAssessment: { AccuracyScore: 40 } }, { Phoneme: 'ɛ', PronunciationAssessment: { AccuracyScore: 85 } }] },
+        ],
+      }],
+    });
+  }
+  // AI
+  if (url === 'https://api.anthropic.com/v1/messages') {
+    const body = JSON.parse(init.body);
+    const isQ = body.system.includes('질문을 만든다');
+    const out = isQ
+      ? { questions: [{ q: 'What color is your bag?', hint_ko: '네 가방은 무슨 색?', example: 'My bag is blue.' }, { q: 'Q2?', hint_ko: 'h', example: 'e' }, { q: 'Q3?', hint_ko: 'h', example: 'e' }, { q: 'Q4?', hint_ko: 'h', example: 'e' }] }
+      : { stars: 3, praise_ko: '잘했어요!', better_en: 'My bag is blue.', tip_ko: '' };
+    return ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(out) }] });
+  }
+  throw new Error('예상 못한 요청 ' + method + ' ' + url);
+};
+
+const env = { NOTION_API_KEY: 'x', SUPABASE_SERVICE_KEY: 'svc', AZURE_SPEECH_KEY: 'az', AZURE_SPEECH_REGION: 'koreacentral', ANTHROPIC_API_KEY: 'ai', DASHBOARD_PASSWORD: '고래' };
+const call = async (path, opts = {}, e = env) => {
+  const r = await worker.fetch(new Request('https://w.test' + path, opts), e, { waitUntil() {} });
+  return (r.headers.get('content-type') || '').includes('json') ? r.json() : r;
+};
+const postJson = (path, body, e) => call(path, { method: 'POST', body: JSON.stringify(body) }, e);
+const wav = new Uint8Array(6000);
+
+// 1) 원생이 아니면 시작도 안 된다
+assert.match((await postJson('/api/speak/start', { code: 'ZZ9999' })).error, /찾을 수 없/);
+
+// 2) 시작 → 기록 한 줄
+let r = await postJson('/api/speak/start', { code: 'gr2831', dayId: 'lv520-V1U1D1', dayLabel: 'Vol.1 Unit1 Day1', level: '520' });
+assert.equal(r.success, true); assert.match(r.id, /^spk-[a-z0-9]{20}$/);
+const id = r.id;
+assert.equal(records.get(id).name, '김하윤'); assert.equal(records.get(id).status, 'recording');
+
+// 3) 발음 평가: Azure 응답을 앱이 쓰는 모양으로 정리한다
+r = await call('/api/speak/assess?code=GR2831&ref=' + encodeURIComponent("It's a pen."), { method: 'POST', body: wav });
+assert.equal(r.success, true);
+assert.deepEqual(r.scores, { pron: 89.4, accuracy: 88, fluency: 91, completeness: 100, prosody: 80 });
+assert.equal(r.words[1].err, 'Omission'); assert.equal(r.words[2].ph[0].p, 'p'); assert.equal(r.words[2].ph[0].acc, 40);
+const cfg = azureCalls[0].cfg;
+assert.equal(cfg.ReferenceText, "It's a pen."); assert.equal(cfg.Granularity, 'Phoneme'); assert.equal(cfg.EnableProsodyAssessment, 'True');
+assert.equal(azureCalls[0].key, 'az'); assert.match(azureCalls[0].url, /^https:\/\/koreacentral\.stt\.speech\.microsoft\.com\/.*language=en-US&format=detailed/);
+
+// 운율 평가를 못 받는 지역이면 기본 설정으로 다시
+azureMode = 'noProsody'; azureCalls.length = 0;
+r = await call('/api/speak/assess?code=GR2831&ref=pen', { method: 'POST', body: wav });
+assert.equal(r.success, true); assert.equal(azureCalls.length, 2); assert.equal(azureCalls[1].cfg.EnableProsodyAssessment, undefined);
+// 소리를 못 알아들으면 no-speech
+azureMode = 'silence';
+assert.equal((await call('/api/speak/assess?code=GR2831&ref=pen', { method: 'POST', body: wav })).error, 'no-speech');
+azureMode = 'ok';
+// 너무 짧은 녹음, 원생 아님, 열쇠 없음
+assert.equal((await call('/api/speak/assess?code=GR2831&ref=pen', { method: 'POST', body: new Uint8Array(100) })).error, 'too-short');
+assert.match((await call('/api/speak/assess?code=ZZ9999&ref=pen', { method: 'POST', body: wav })).error, /찾을 수 없/);
+assert.equal((await call('/api/speak/assess?code=GR2831', { method: 'POST', body: wav }, { ...env, AZURE_SPEECH_KEY: '' })).error, 'not-configured');
+
+// 4) AI 질문은 요청한 개수까지만, 피드백은 별 1~3
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'questions', level: '520', count: 3, items: ['What color is this?', 'This is red.'] });
+assert.equal(r.success, true); assert.equal(r.questions.length, 3); assert.equal(r.questions[0].hint, '네 가방은 무슨 색?');
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'feedback', question: 'What color is your bag?', answer: 'my bag blue' });
+assert.deepEqual(r, { success: true, stars: 3, praise: '잘했어요!', better: 'My bag is blue.', tip: '' });
+
+// 5) 녹음 조각: 주인 코드가 맞아야 올라가고, 아이디로 다시 들을 수 있다
+assert.equal((await call('/api/speak/clip?id=' + id + '&n=0&code=XX1111', { method: 'PUT', headers: { 'content-type': 'audio/webm' }, body: wav })).success, false);
+assert.equal((await call('/api/speak/clip?id=' + id + '&n=0&code=GR2831', { method: 'PUT', headers: { 'content-type': 'text/html' }, body: wav })).success, false);
+r = await call('/api/speak/clip?id=' + id + '&n=0&code=GR2831', { method: 'PUT', headers: { 'content-type': 'audio/webm;codecs=opus' }, body: wav });
+assert.equal(r.success, true); assert.ok(objects.has(id + '/0'));
+const got = await call('/api/speak/clip?id=' + id + '&n=0');
+assert.equal(got.status, 200); assert.equal(got.headers.get('content-type'), 'audio/webm');
+assert.equal((await call('/api/speak/clip?id=' + id + '&n=5')).status, 404);
+
+// 6) 마무리 → 평균 점수, 결과 보기에는 학생 코드가 빠진다
+r = await postJson('/api/speak/finish', {
+  id, code: 'GR2831', durationSec: 420,
+  items: [
+    { kind: 'word', en: 'pen', ko: '펜', tries: 2, clip: 0, scores: { pron: 90, accuracy: 92, fluency: 95, completeness: 100, prosody: null }, words: [{ w: 'pen', acc: 92, err: 'None' }] },
+    { kind: 'sent', en: "It's a pen.", ko: '펜이야', tries: 1, clip: 1, scores: { pron: 70, accuracy: 72, fluency: 75, completeness: 90, prosody: 60 }, words: [] },
+    { kind: 'sent', en: 'Skip me.', ko: '', tries: 0, clip: null, scores: {} },
+  ],
+  talk: [{ q: 'What color is your bag?', answer: 'My bag is blue.', stars: 3, praise: '잘했어요', better: 'My bag is blue.', tip: '', clip: 3 }],
+});
+assert.equal(r.success, true);
+assert.equal(r.summary.pron, 80); assert.equal(r.summary.prosody, 60);
+const rec = records.get(id);
+assert.equal(rec.status, 'done'); assert.equal(rec.read, 2); assert.equal(rec.total, 3); assert.equal(rec.talk.length, 1);
+r = await call('/api/speak/report?id=' + id);
+assert.equal(r.success, true); assert.equal(r.data.name, '김하윤'); assert.equal(r.data.code, undefined);
+assert.equal((await call('/api/speak/report?id=../etc')).success, false);
+// 다른 학생 코드로는 마무리할 수 없다
+assert.equal((await postJson('/api/speak/finish', { id, code: 'ZZ9999', items: [] })).success, false);
+
+// 7) 홈 화면 기록: 오늘 1회, 연속 1일
+r = await postJson('/api/speak/history', { code: 'GR2831' });
+assert.equal(r.success, true); assert.equal(r.stats.today, 1); assert.equal(r.stats.streak, 1);
+assert.equal(typeof r.stats.avg30, 'number'); assert.equal(r.stats.recent[0].id, id);
+
+// 8) 선생님 목록은 대시보드 비밀번호가 있어야 한다
+assert.equal((await call('/api/speak/list')).success, false);
+r = await call('/api/speak/list', { headers: { 'X-Dashboard-Password': encodeURIComponent('고래') } });
+assert.equal(r.success, true); assert.equal(r.data[0].name, '김하윤'); assert.equal(r.data[0].read, 2); assert.equal(r.data[0].code, undefined);
+
+// 9) 대시보드에 '말하기 숙제' 탭이 생긴다
+const page = await (await worker.fetch(new Request('https://w.test/'), env)).text();
+assert.ok(page.includes('말하기 숙제') && page.includes('loadSpeaking'));
+
+// 10) 상태 확인에 발음 열쇠가 보인다
+assert.equal((await call('/api/health')).hasSpeechKey, true);
+
+console.log('웨일리 스피킹: 모두 통과');

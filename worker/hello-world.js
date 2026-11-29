@@ -40,7 +40,7 @@ function iconTile(icon, color, cls) {
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
@@ -1482,6 +1482,40 @@ async function loadVoca() {
   }).join('');
 }
 
+var SPEAK_REPORT = 'https://a28008005-sketch.github.io/dailytest/speak/report.html?id=';
+async function loadSpeaking() {
+  var el = document.getElementById('speak-list');
+  if (!el) return;
+  var result = await fetchAPI('/speak/list');
+  if (!result || !result.success) { showError(el, (result && result.error) || '알 수 없는 오류'); return; }
+  var rows = result.data || [];
+  if (!rows.length) { el.innerHTML = '<div class="muted">아직 말하기 숙제가 없습니다. 아이가 앱에서 읽기를 마치면 여기에 쌓입니다.</div>'; return; }
+  var badge = function (v) {
+    if (typeof v !== 'number') return '<span class="rec">점수 없음</span>';
+    var c = v >= 85 ? '#16a34a' : v >= 70 ? '#ca8a04' : '#dc2626';
+    return '<b style="color:' + c + '">' + Math.round(v) + '점</b>';
+  };
+  var st = { done: '완료', stopped: '중간에 멈춤', recording: '하는 중' };
+  el.innerHTML = rows.map(function (r) {
+    var link = SPEAK_REPORT + encodeURIComponent(r.id);
+    return '<div class="voca-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px">' +
+      '<a class="voca-name" href="' + link + '" target="_blank" rel="noopener" style="color:inherit">' + esc(r.name || '') + ' ▸</a>' +
+      '<span class="rec">' + esc((r.date || '').slice(5)) + '</span>' +
+      '<span class="rec">' + esc(r.level || '') + ' ' + esc(r.dayLabel || '') + '</span>' +
+      badge(r.total) +
+      '<span class="rec">읽기 ' + r.read + '/' + r.count + ' · AI 대화 ' + r.talk + '</span>' +
+      '<span class="rec">' + (st[r.status] || esc(r.status || '')) + (r.durationSec ? ' · ' + Math.round(r.durationSec / 60) + '분' : '') + '</span>' +
+      '<button type="button" class="rec" style="cursor:pointer;border:0" data-copy="' + link + '">주소 복사</button>' +
+      '</div>';
+  }).join('');
+  el.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.onclick = function () {
+      var t = b.getAttribute('data-copy');
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = '복사됨 ✓'; }, function () { prompt('주소를 복사하세요', t); });
+    };
+  });
+}
+
 async function loadTable(key) {
   var el = document.querySelector('[data-table="' + key + '"]');
   if (!el || el.dataset.loaded === 'yes') return;
@@ -1562,6 +1596,7 @@ document.querySelectorAll('.tab-btn').forEach(function (btn) {
     // 나머지 표는 눌렀을 때 불러온다. 12개를 한꺼번에 부르면 첫 화면이 느려진다.
     if (document.querySelector('[data-table="' + tab + '"]')) loadTable(tab);
     if (tab === 'tasks') loadVoca();
+    if (tab === 'speaking') loadSpeaking();
   });
 });
 
@@ -1623,9 +1658,16 @@ function renderDashboard() {
     '</div></div>'
   ).join('');
 
+  // 웨일리 스피킹: 아이들이 읽고 녹음한 숙제 (카톡 영상 대신)
+  const speakTab = '<button class="tab-btn" data-tab="speaking">' + iconTile('🎙️', '#fbcfe8', 'tab-ico') + '말하기 숙제</button>';
+  const speakPanel = '<div id="speaking" class="tab-content"><div class="card">' +
+    '<div class="card-title">' + iconTile('🎙️', '#fbcfe8', 'title-ico') + '말하기 숙제 (데일리 읽기 · AI 대화)</div>' +
+    '<div class="muted" style="margin-bottom:10px">이름을 누르면 점수와 아이 목소리를 문장별로 들을 수 있어요. 결과 주소는 부모님께 그대로 보내도 됩니다.</div>' +
+    '<div id="speak-list"><div class="muted">불러오는 중…</div></div></div></div>';
+
   return dashboardHTML
-    .replace('<!--EXTRA_TABS-->', tabs)
-    .replace('<!--EXTRA_PANELS-->', panels);
+    .replace('<!--EXTRA_TABS-->', speakTab + tabs)
+    .replace('<!--EXTRA_PANELS-->', speakPanel + panels);
 }
 
 // ── AI 튜터 (문장 카드로 말하기 연습) ──
@@ -1747,7 +1789,520 @@ async function tutorTurn(env, payload) {
   }
 }
 
-async function handleRequest(request, env) {
+// ══════════════════════════════════════════════════════════════════
+// 웨일리 스피킹 (데일리 읽기 + 발음 분석 + AI 자유 대화) — 카톡 영상 숙제를 대신한다
+// ══════════════════════════════════════════════════════════════════
+// 흐름: 앱이 /start 로 기록을 만들고 → 단어·문장마다 녹음(16kHz WAV)을 /assess 로 보내 발음 점수를 받고
+//       가장 잘한 녹음(압축된 짧은 소리 파일)을 /clip 으로 올린다 → AI 대화 2~3문제 → /finish 로 마무리.
+// 발음 점수: Azure 음성(발음 평가). 열쇠: AZURE_SPEECH_KEY, 지역: AZURE_SPEECH_REGION (예: koreacentral)
+// AI 질문·피드백: Claude Haiku (ANTHROPIC_API_KEY)
+// 기록: 원생관리 학원 클라우드(Supabase) records 표에 kind 'speaking' 으로 한 줄,
+//       녹음은 같은 클라우드의 비공개 저장소 'speaking' 에 넣는다. (SUPABASE_SERVICE_KEY)
+// 결과 보기: https://a28008005-sketch.github.io/dailytest/speak/report.html?id=… (아이디를 아는 사람만 열린다)
+
+const SPEAK_BUCKET = 'speaking';
+const SPEAK_MAX_CLIP = 3 * 1024 * 1024;     // 한 녹음 조각 최대 3MB (보통 50KB 안쪽)
+const SPEAK_MAX_WAV = 2 * 1024 * 1024;      // 채점용 WAV 최대 2MB (16kHz 기준 약 60초)
+const SPEAK_ID = /^spk-[a-z0-9]{20}$/;
+
+function speakCloud(env) {
+  const key = env.SUPABASE_SERVICE_KEY;
+  if (!key) return null;
+  const base = env.SUPABASE_URL || STAFF_CLOUD_URL;
+  return { key, base, headers: staffCloudHeaders(key) };
+}
+
+async function speakGet(env, id) {
+  const c = speakCloud(env);
+  if (!c) throw new Error('학원 클라우드 열쇠(SUPABASE_SERVICE_KEY)가 없습니다');
+  const res = await fetch(c.base + '/rest/v1/records?kind=eq.speaking&id=eq.' + encodeURIComponent(id) + '&select=data', { headers: c.headers });
+  if (!res.ok) throw new Error('학원 클라우드 응답 ' + res.status);
+  const row = (await res.json())[0];
+  return row ? row.data : null;
+}
+
+async function speakPut(env, data) {
+  const c = speakCloud(env);
+  if (!c) throw new Error('학원 클라우드 열쇠(SUPABASE_SERVICE_KEY)가 없습니다');
+  data.updatedAt = new Date().toISOString();
+  const res = await fetch(c.base + '/rest/v1/records', {
+    method: 'POST',
+    headers: Object.assign({}, c.headers, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([{ kind: 'speaking', id: data.id, data, deleted: false }]),
+  });
+  if (!res.ok) throw new Error('학원 클라우드 저장 실패 ' + res.status + ': ' + (await res.text()).slice(0, 200));
+}
+
+let speakBucketReady = false;
+async function speakEnsureBucket(c) {
+  if (speakBucketReady) return;
+  const res = await fetch(c.base + '/storage/v1/bucket', {
+    method: 'POST',
+    headers: Object.assign({}, c.headers, { Authorization: 'Bearer ' + c.key }),
+    body: JSON.stringify({ id: SPEAK_BUCKET, name: SPEAK_BUCKET, public: false, file_size_limit: SPEAK_MAX_CLIP }),
+  });
+  // 이미 있으면 400/409 가 오는데, 그것도 준비된 것이다.
+  if (res.ok || res.status === 400 || res.status === 409) speakBucketReady = true;
+  else throw new Error('녹음 저장소를 만들지 못했습니다 ' + res.status);
+}
+
+function speakNum(v) { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? Math.round(Math.max(0, Math.min(100, n)) * 10) / 10 : null; }
+
+// 같은 아이디의 주인(학생 코드)을 잠깐 기억해 둔다. 녹음 조각마다 클라우드를 다시 읽지 않게.
+const speakOwners = new Map();
+async function speakOwnerOk(env, id, code) {
+  if (!SPEAK_ID.test(String(id || ''))) return false;
+  const want = String(code || '').trim().toUpperCase();
+  if (speakOwners.get(id) === want) return true;
+  const data = await speakGet(env, id);
+  if (!data || data.code !== want) return false;
+  speakOwners.set(id, want);
+  return true;
+}
+
+// ── 1) 시작: 오늘 읽을 날짜로 기록 한 줄을 만든다 ──
+async function speakStart(env, payload) {
+  try {
+    const student = await tutorStudent(env, payload && payload.code);
+    if (student.error) return { success: false, error: student.error };
+    const id = 'spk-' + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+    const data = {
+      id,
+      code: student.code,
+      name: student.name,
+      date: seoulToday(),
+      startedAt: new Date().toISOString(),
+      dayId: clip(payload.dayId, 40),
+      dayLabel: clip(payload.dayLabel, 60),
+      level: clip(payload.level, 20),
+      status: 'recording',
+      items: [],
+      talk: [],
+    };
+    await speakPut(env, data);
+    speakOwners.set(id, student.code);
+    return { success: true, id, name: student.name };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 2) 발음 평가: 아이 녹음(WAV)을 Azure 에 보내 점수와 음소별 정확도를 받는다 ──
+function azurePick(o, k) {
+  if (!o) return undefined;
+  if (o.PronunciationAssessment && o.PronunciationAssessment[k] !== undefined) return o.PronunciationAssessment[k];
+  return o[k];
+}
+
+function azureNormalize(json, reference) {
+  const best = (json.NBest || [])[0] || {};
+  const words = (best.Words || []).map(w => ({
+    w: String(w.Word || ''),
+    acc: speakNum(azurePick(w, 'AccuracyScore')),
+    err: String(azurePick(w, 'ErrorType') || 'None'),
+    ph: (w.Phonemes || []).map(p => ({ p: String(p.Phoneme || ''), acc: speakNum(azurePick(p, 'AccuracyScore')) })),
+  }));
+  const scores = {
+    pron: speakNum(azurePick(best, 'PronScore')),
+    accuracy: speakNum(azurePick(best, 'AccuracyScore')),
+    fluency: speakNum(azurePick(best, 'FluencyScore')),
+    completeness: speakNum(azurePick(best, 'CompletenessScore')),
+    prosody: speakNum(azurePick(best, 'ProsodyScore')),
+  };
+  return {
+    success: true,
+    heard: String(best.Display || json.DisplayText || ''),
+    reference: reference || '',
+    scores,
+    words,
+  };
+}
+
+async function azureRecognize(env, wav, assess) {
+  const region = String(env.AZURE_SPEECH_REGION || 'koreacentral').trim();
+  const url = 'https://' + region + '.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed';
+  const headers = {
+    'Ocp-Apim-Subscription-Key': env.AZURE_SPEECH_KEY,
+    'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000',
+    Accept: 'application/json',
+  };
+  if (assess) headers['Pronunciation-Assessment'] = btoa(unescape(encodeURIComponent(JSON.stringify(assess))));
+  const res = await fetch(url, { method: 'POST', headers, body: wav });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) { /* 아래에서 오류로 다룬다 */ }
+  return { ok: res.ok, status: res.status, json, text };
+}
+
+async function speakAssess(env, request) {
+  try {
+    if (!env.AZURE_SPEECH_KEY) return { success: false, error: 'not-configured', message: '발음 채점 열쇠(AZURE_SPEECH_KEY)가 워커에 없습니다' };
+    const u = new URL(request.url);
+    const student = await tutorStudent(env, u.searchParams.get('code'));
+    if (student.error) return { success: false, error: student.error };
+    const reference = clip(u.searchParams.get('ref'), 300);
+    const wav = await request.arrayBuffer();
+    if (wav.byteLength < 2000) return { success: false, error: 'too-short', message: '소리가 너무 짧아요' };
+    if (wav.byteLength > SPEAK_MAX_WAV) return { success: false, error: 'too-long', message: '녹음이 너무 길어요' };
+
+    // 정해진 문장이면 그 문장과 비교하고(대본 평가), 자유 대화면 대본 없이 평가한다.
+    const full = {
+      ReferenceText: reference,
+      GradingSystem: 'HundredMark',
+      Granularity: 'Phoneme',
+      Dimension: 'Comprehensive',
+      EnableMiscue: Boolean(reference),
+      EnableProsodyAssessment: 'True',
+      PhonemeAlphabet: 'IPA',
+    };
+    let r = await azureRecognize(env, wav, full);
+    // 지역·버전에 따라 운율·IPA 를 못 받으면 기본 설정으로 한 번 더
+    if (!r.ok && r.status === 400) {
+      r = await azureRecognize(env, wav, { ReferenceText: reference, GradingSystem: 'HundredMark', Granularity: 'Phoneme', Dimension: 'Comprehensive', EnableMiscue: Boolean(reference) });
+    }
+    // 그래도 안 되면 글자만이라도 받는다 (자유 대화 피드백에 필요)
+    if (!r.ok && !reference) r = await azureRecognize(env, wav, null);
+    if (!r.ok) return { success: false, error: 'azure-' + r.status, message: (r.text || '').slice(0, 200) };
+    if (!r.json || r.json.RecognitionStatus !== 'Success') {
+      return { success: false, error: 'no-speech', message: '목소리를 알아듣지 못했어요', status: r.json && r.json.RecognitionStatus };
+    }
+    return azureNormalize(r.json, reference);
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 3) 원어민 소리: Azure 음성 합성 (같은 문장은 저장해 두고 다시 쓴다) ──
+function xmlEsc(s) { return String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c])); }
+
+async function speakTts(env, request, ctx) {
+  const u = new URL(request.url);
+  const text = clip(u.searchParams.get('t'), 300);
+  const slow = u.searchParams.get('slow') === '1';
+  const ko = u.searchParams.get('lang') === 'ko';
+  if (!text || !env.AZURE_SPEECH_KEY) return new Response('', { status: 404, headers: corsHeaders });
+  const cacheKey = new Request('https://tts.cache/' + (ko ? 'ko' : 'en') + (slow ? '-slow' : '') + '/' + encodeURIComponent(text));
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) return new Response(hit.body, { headers: Object.assign({}, corsHeaders, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=2592000' }) });
+  }
+  const region = String(env.AZURE_SPEECH_REGION || 'koreacentral').trim();
+  const voice = ko ? 'ko-KR-SunHiNeural' : 'en-US-JennyNeural';
+  const ssml = '<speak version="1.0" xml:lang="' + (ko ? 'ko-KR' : 'en-US') + '"><voice name="' + voice + '">' +
+    '<prosody rate="' + (slow ? '-35%' : (ko ? '+5%' : '-8%')) + '">' + xmlEsc(text) + '</prosody></voice></speak>';
+  const res = await fetch('https://' + region + '.tts.speech.microsoft.com/cognitiveservices/v1', {
+    method: 'POST',
+    headers: {
+      'Ocp-Apim-Subscription-Key': env.AZURE_SPEECH_KEY,
+      'Content-Type': 'application/ssml+xml',
+      'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
+      'User-Agent': 'whale-speaking',
+    },
+    body: ssml,
+  });
+  if (!res.ok) return new Response('', { status: 502, headers: corsHeaders });
+  const buf = await res.arrayBuffer();
+  const out = new Response(buf, { headers: Object.assign({}, corsHeaders, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=2592000' }) });
+  if (cache) {
+    const save = cache.put(cacheKey, out.clone());
+    if (ctx && ctx.waitUntil) ctx.waitUntil(save); else await save;
+  }
+  return out;
+}
+
+// ── 4) AI 자유 대화: 오늘 배운 내용으로 질문 2~3개, 대답마다 짧은 피드백 ──
+async function claudeJson(env, system, user, schema, maxTokens) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': env.ANTHROPIC_API_KEY,
+      'anthropic-version': '2026-10-21',
+    },
+    body: JSON.stringify({
+      model: TUTOR_MODEL,
+      max_tokens: maxTokens || 3000,
+      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+      system,
+      messages: [{ role: 'user', content: user }],
+    }),
+  });
+  if (!res.ok) throw new Error('AI 응답 오류 ' + res.status);
+  const data = await res.json();
+  if (data.stop_reason === 'refusal' || data.stop_reason === 'max_tokens') throw new Error('AI가 답을 만들지 못했습니다 (' + data.stop_reason + ')');
+  const block = (data.content || []).filter(b => b.type === 'text').pop();
+  return JSON.parse(block ? block.text : '');
+}
+
+const TALK_SYSTEM_Q = [
+  '너는 고래영어학원의 영어 말하기 선생님 "웨일리"다. 초등학생이 오늘 배운 단어·문장을 다 읽은 뒤, 짧게 자유 대화를 한다.',
+  '오늘 배운 내용을 바탕으로, 아이가 자기 이야기로 대답할 수 있는 영어 질문을 만든다.',
+  '- 오늘 배운 문장 패턴을 그대로 써서 대답할 수 있는 질문이어야 한다(예: 오늘 "What color is this?"를 배웠으면 "What color is your bag?").',
+  '- 레벨에 맞춰 쉽게. 240·파닉스는 아주 짧은 질문(5단어 안팎), 1240·1680은 이유를 한 번 더 물어도 된다.',
+  '- 정답이 하나인 퀴즈가 아니라 아이 자신의 생활·생각을 묻는다. 개인정보(주소·전화·학교 이름)는 묻지 않는다.',
+  '- hint_ko: 질문 뜻과 대답 시작 방법을 한국어로 한 문장(예: "네 가방은 무슨 색이야? → My bag is ~ 로 시작해 봐요").',
+  '- example: 오늘 배운 표현을 쓴 짧은 모범 대답 한 문장.',
+].join('\n');
+
+const TALK_SYSTEM_F = [
+  '너는 고래영어학원의 영어 말하기 선생님 "웨일리"다. 초등학생이 영어 질문에 말로 대답했고, 음성 인식이 받아 적은 글자가 주어진다.',
+  '음성 인식은 철자·문장부호가 틀릴 수 있으니 감안한다. 아이가 한국어로 말했거나 아무 말이 없으면 그 상황에 맞게 다정하게 안내한다.',
+  '- stars: 1~3. 질문에 맞는 영어로 대답했으면 2, 오늘 배운 표현을 문장으로 잘 썼으면 3, 단어만 말하거나 엉뚱하면 1.',
+  '- praise_ko: 구체적인 칭찬 한 문장(무엇을 잘했는지). 존댓말("~해요"), 40자 안쪽.',
+  '- better_en: 아이 대답을 살려서 자연스럽고 정확하게 고친 한 문장. 이미 완벽하면 아이 문장 그대로.',
+  '- tip_ko: 고칠 점 하나만 짧게(예: "a를 넣으면 더 자연스러워요"). 고칠 게 없으면 빈 문자열.',
+].join('\n');
+
+const TALK_Q_SCHEMA = {
+  type: 'object',
+  properties: {
+    questions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { q: { type: 'string' }, hint_ko: { type: 'string' }, example: { type: 'string' } },
+        required: ['q', 'hint_ko', 'example'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['questions'],
+  additionalProperties: false,
+};
+const TALK_F_SCHEMA = {
+  type: 'object',
+  properties: {
+    stars: { type: 'integer', enum: [1, 2, 3] },
+    praise_ko: { type: 'string' },
+    better_en: { type: 'string' },
+    tip_ko: { type: 'string' },
+  },
+  required: ['stars', 'praise_ko', 'better_en', 'tip_ko'],
+  additionalProperties: false,
+};
+
+async function speakTalk(env, payload) {
+  try {
+    if (!env.ANTHROPIC_API_KEY) return { success: false, error: 'not-configured' };
+    const student = await tutorStudent(env, payload && payload.code);
+    if (student.error) return { success: false, error: student.error };
+    const level = clip(payload.level, 20);
+
+    if (payload.mode === 'questions') {
+      const n = Math.max(2, Math.min(3, Number(payload.count) || 3));
+      const items = (Array.isArray(payload.items) ? payload.items : []).slice(0, 40).map(s => clip(s, 160)).filter(Boolean);
+      const user = '레벨: ' + level + '\n질문 개수: ' + n + '\n오늘 배운 단어·문장:\n- ' + items.join('\n- ');
+      const out = await claudeJson(env, TALK_SYSTEM_Q, user, TALK_Q_SCHEMA, 3000);
+      const questions = (out.questions || []).slice(0, n).map(q => ({ q: clip(q.q, 160), hint: clip(q.hint_ko, 160), example: clip(q.example, 160) }))
+        .filter(q => q.q);
+      if (!questions.length) return { success: false, error: 'AI 질문을 만들지 못했습니다' };
+      return { success: true, questions };
+    }
+
+    const user = [
+      '레벨: ' + level,
+      '질문: ' + clip(payload.question, 200),
+      '모범 대답 예: ' + clip(payload.example, 200),
+      '아이가 말한 것(음성 인식): ' + (clip(payload.answer, 300) ? '"' + clip(payload.answer, 300) + '"' : '(인식된 말 없음)'),
+    ].join('\n');
+    const out = await claudeJson(env, TALK_SYSTEM_F, user, TALK_F_SCHEMA, 2000);
+    return {
+      success: true,
+      stars: [1, 2, 3].includes(out.stars) ? out.stars : 2,
+      praise: clip(out.praise_ko, 120),
+      better: clip(out.better_en, 200),
+      tip: clip(out.tip_ko, 120),
+    };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 5) 녹음 조각 올리기 / 듣기 ──
+async function speakClipPut(env, request) {
+  try {
+    const u = new URL(request.url);
+    const id = u.searchParams.get('id');
+    const n = Number(u.searchParams.get('n'));
+    if (!Number.isInteger(n) || n < 0 || n > 80) return { success: false, error: '조각 번호가 올바르지 않습니다' };
+    if (!(await speakOwnerOk(env, id, u.searchParams.get('code')))) return { success: false, error: '기록을 찾을 수 없습니다' };
+    const body = await request.arrayBuffer();
+    if (body.byteLength < 200 || body.byteLength > SPEAK_MAX_CLIP) return { success: false, error: '녹음 크기가 올바르지 않습니다' };
+    const type = String(request.headers.get('content-type') || 'audio/webm').split(';')[0];
+    if (!/^audio\/(webm|mp4|ogg|wav|mpeg|aac|x-m4a)$/.test(type)) return { success: false, error: '소리 파일만 올릴 수 있습니다' };
+    const c = speakCloud(env);
+    await speakEnsureBucket(c);
+    const res = await fetch(c.base + '/storage/v1/object/' + SPEAK_BUCKET + '/' + id + '/' + n, {
+      method: 'POST',
+      headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': type, 'x-upsert': 'true' },
+      body,
+    });
+    if (!res.ok) return { success: false, error: '녹음 저장 실패 ' + res.status };
+    return { success: true, n };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+async function speakClipGet(env, request) {
+  const u = new URL(request.url);
+  const id = u.searchParams.get('id');
+  const n = Number(u.searchParams.get('n'));
+  if (!SPEAK_ID.test(String(id || '')) || !Number.isInteger(n) || n < 0 || n > 80) return new Response('', { status: 404, headers: corsHeaders });
+  const c = speakCloud(env);
+  if (!c) return new Response('', { status: 404, headers: corsHeaders });
+  const res = await fetch(c.base + '/storage/v1/object/authenticated/' + SPEAK_BUCKET + '/' + id + '/' + n, {
+    headers: { apikey: c.key, Authorization: 'Bearer ' + c.key },
+  });
+  if (!res.ok) return new Response('', { status: 404, headers: corsHeaders });
+  return new Response(res.body, {
+    headers: Object.assign({}, corsHeaders, {
+      'Content-Type': res.headers.get('content-type') || 'audio/webm',
+      'Cache-Control': 'private, max-age=86400',
+    }),
+  });
+}
+
+// ── 6) 마무리: 점수·문장별 결과·AI 대화를 기록에 넣는다 ──
+function cleanScores(s) {
+  s = s || {};
+  return { pron: speakNum(s.pron), accuracy: speakNum(s.accuracy), fluency: speakNum(s.fluency), completeness: speakNum(s.completeness), prosody: speakNum(s.prosody) };
+}
+
+function speakSummary(items) {
+  const dims = ['pron', 'accuracy', 'fluency', 'completeness', 'prosody'];
+  const avg = {};
+  for (const d of dims) {
+    const vals = items.map(it => it.scores && it.scores[d]).filter(v => typeof v === 'number');
+    avg[d] = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null;
+  }
+  const main = dims.map(d => avg[d]).filter(v => typeof v === 'number');
+  avg.total = main.length ? Math.round(main.reduce((a, b) => a + b, 0) / main.length * 10) / 10 : null;
+  return avg;
+}
+
+async function speakFinish(env, payload) {
+  try {
+    const id = payload && payload.id;
+    const data = SPEAK_ID.test(String(id || '')) ? await speakGet(env, id) : null;
+    if (!data || data.code !== String(payload.code || '').trim().toUpperCase()) return { success: false, error: '기록을 찾을 수 없습니다' };
+
+    const items = (Array.isArray(payload.items) ? payload.items : []).slice(0, 60).map(it => ({
+      kind: it.kind === 'word' ? 'word' : 'sent',
+      en: clip(it.en, 200),
+      ko: clip(it.ko, 200),
+      tries: Math.max(0, Math.min(99, Number(it.tries) || 0)),
+      clip: Number.isInteger(it.clip) ? it.clip : null,
+      scores: cleanScores(it.scores),
+      words: (Array.isArray(it.words) ? it.words : []).slice(0, 40).map(w => ({ w: clip(w.w, 40), acc: speakNum(w.acc), err: clip(w.err, 20) })),
+    }));
+    const talk = (Array.isArray(payload.talk) ? payload.talk : []).slice(0, 3).map(t => ({
+      q: clip(t.q, 200),
+      answer: clip(t.answer, 300),
+      stars: [1, 2, 3].includes(t.stars) ? t.stars : null,
+      praise: clip(t.praise, 120),
+      better: clip(t.better, 200),
+      tip: clip(t.tip, 120),
+      clip: Number.isInteger(t.clip) ? t.clip : null,
+      scores: cleanScores(t.scores),
+    }));
+
+    Object.assign(data, {
+      items,
+      talk,
+      summary: speakSummary(items),
+      read: items.filter(it => it.tries > 0).length,
+      total: items.length,
+      durationSec: smallInt(payload.durationSec, 86399),
+      status: payload.status === 'stopped' ? 'stopped' : 'done',
+      finishedAt: new Date().toISOString(),
+    });
+    await speakPut(env, data);
+    return { success: true, id, summary: data.summary };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 7) 결과 보기 (아이디를 아는 사람: 학생·부모님·선생님) ──
+async function speakReport(env, id) {
+  try {
+    if (!SPEAK_ID.test(String(id || ''))) return { success: false, error: '주소가 올바르지 않습니다' };
+    const data = await speakGet(env, id);
+    if (!data) return { success: false, error: '기록을 찾을 수 없습니다' };
+    const out = Object.assign({}, data);
+    delete out.code; // 학생 코드는 밖으로 내보내지 않는다
+    return { success: true, data: out };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 8) 내 기록 (홈 화면: 연속 학습·오늘 연습·30일 평균·최고) ──
+async function speakRows(env, filter) {
+  const c = speakCloud(env);
+  if (!c) return [];
+  const res = await fetch(c.base + '/rest/v1/records?kind=eq.speaking&deleted=eq.false' + filter + '&select=data&order=data->>startedAt.desc&limit=400', { headers: c.headers });
+  if (!res.ok) throw new Error('학원 클라우드 응답 ' + res.status);
+  return (await res.json()).map(r => r.data).filter(Boolean);
+}
+
+function speakStats(rows, today) {
+  const done = rows.filter(r => r.status === 'done' || r.status === 'stopped');
+  const since = daysAgo(today, 29);
+  const recent = done.filter(r => r.date >= since && r.summary && typeof r.summary.total === 'number');
+  const dims = ['pron', 'accuracy', 'fluency', 'completeness', 'prosody'];
+  const avg = {};
+  for (const d of dims) {
+    const vals = recent.map(r => r.summary[d]).filter(v => typeof v === 'number');
+    avg[d] = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null;
+  }
+  const totals = recent.map(r => r.summary.total);
+  const days = new Set(done.map(r => r.date));
+  let streak = 0;
+  for (let i = days.has(today) ? 0 : 1; days.has(daysAgo(today, i)); i++) streak++;
+  return {
+    streak,
+    today: done.filter(r => r.date === today).length,
+    avg30: totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length * 10) / 10 : null,
+    best30: totals.length ? Math.max.apply(null, totals) : null,
+    dims30: avg,
+    recent: done.slice(0, 8).map(r => ({ id: r.id, date: r.date, dayLabel: r.dayLabel, level: r.level, total: r.summary ? r.summary.total : null })),
+  };
+}
+
+async function speakHistory(env, payload) {
+  try {
+    const student = await tutorStudent(env, payload && payload.code);
+    if (student.error) return { success: false, error: student.error };
+    if (!speakCloud(env)) return { success: true, stats: speakStats([], seoulToday()) };
+    const rows = await speakRows(env, '&data->>code=eq.' + encodeURIComponent(student.code));
+    return { success: true, name: student.name, stats: speakStats(rows, seoulToday()) };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 9) 선생님 목록 (대시보드 '말하기' 탭, 비밀번호 필요) ──
+async function speakList(env) {
+  try {
+    if (!speakCloud(env)) return { success: false, error: '학원 클라우드 열쇠(SUPABASE_SERVICE_KEY)가 없습니다' };
+    const rows = await speakRows(env, '');
+    return {
+      success: true,
+      data: rows.slice(0, 150).map(r => ({
+        id: r.id, name: r.name, date: r.date, level: r.level, dayLabel: r.dayLabel, status: r.status,
+        total: r.summary ? r.summary.total : null, read: r.read || 0, count: r.total || 0,
+        talk: (r.talk || []).length, durationSec: r.durationSec || 0,
+      })),
+    };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+async function handleRequest(request, env, ctx) {
   if (request.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -1773,6 +2328,7 @@ async function handleRequest(request, env) {
         hasPassword: Boolean(env.DASHBOARD_PASSWORD),
         hasStaffCloud: Boolean(env.SUPABASE_SERVICE_KEY),
         hasTutorKey: Boolean(env.ANTHROPIC_API_KEY),
+        hasSpeechKey: Boolean(env.AZURE_SPEECH_KEY),
         today: seoulToday(),
       });
     }
@@ -1789,6 +2345,16 @@ async function handleRequest(request, env) {
     if (path === '/api/voca/points' && request.method === 'POST') {
       return json(await vocaPoints(env, await request.json().catch(() => ({}))));
     }
+    // 웨일리 스피킹 (학생 앱·결과 보기 페이지가 쓰는 공개 창구. 학생 코드 또는 기록 아이디로 확인한다)
+    if (path === '/api/speak/start' && request.method === 'POST') return json(await speakStart(env, await request.json().catch(() => ({}))));
+    if (path === '/api/speak/assess' && request.method === 'POST') return json(await speakAssess(env, request));
+    if (path === '/api/speak/talk' && request.method === 'POST') return json(await speakTalk(env, await request.json().catch(() => ({}))));
+    if (path === '/api/speak/finish' && request.method === 'POST') return json(await speakFinish(env, await request.json().catch(() => ({}))));
+    if (path === '/api/speak/history' && request.method === 'POST') return json(await speakHistory(env, await request.json().catch(() => ({}))));
+    if (path === '/api/speak/report') return json(await speakReport(env, new URL(request.url).searchParams.get('id')));
+    if (path === '/api/speak/clip' && (request.method === 'PUT' || request.method === 'POST')) return json(await speakClipPut(env, request));
+    if (path === '/api/speak/clip') return speakClipGet(env, request);
+    if (path === '/api/speak/tts') return speakTts(env, request, ctx);
     if (path === '/api/tutor/turn' && request.method === 'POST') {
       return json(await tutorTurn(env, await request.json().catch(() => ({}))));
     }
@@ -1803,6 +2369,7 @@ async function handleRequest(request, env) {
     }
 
     if (path === '/api/voca/progress') return json(await getVocaProgress(env));
+    if (path === '/api/speak/list') return json(await speakList(env));
     if (path === '/api/voca/codes' && request.method === 'POST') return json(await issueCodes(env));
     if (path === '/api/students') return json(await getStudents(env));
     if (path === '/api/attendance/today') return json(await getTodayAttendance(env));

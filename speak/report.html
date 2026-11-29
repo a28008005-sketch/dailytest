@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8ee">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="../voca/icons/favicon-32.png">
+<title>말하기 숙제 결과 · 고래영어</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff8ee; --card:#fff; --ink:#1d2346; --muted:#8a8fa8; --line:#f0e7da;
+  --grad:linear-gradient(135deg,#2f6bff 0%,#7c4dff 55%,#ff5fa2 100%);
+  --good:#3f8f12; --goodbg:#eafbd9; --mid:#b7791f; --midbg:#fff3d6; --low:#d9412b; --lowbg:#ffe4de;
+  --f-t:"Jua","Noto Sans KR",system-ui,sans-serif; --f-e:"Nunito","Noto Sans KR",system-ui,sans-serif; --f-b:"Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --shadow:0 2px 4px rgba(29,35,70,.04),0 12px 32px rgba(120,90,40,.08);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-b);word-break:keep-all}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 48px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-t);font-size:20px;color:#132f86}
+.brand img{width:34px;height:34px;border-radius:11px}
+h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:18px 0 2px}
+.sub{color:var(--muted);font-weight:700;margin:0}
+.card{background:var(--card);border-radius:26px;box-shadow:var(--shadow);padding:20px;margin-top:16px}
+.lab{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.04em;margin-bottom:10px}
+.big{font-family:var(--f-e);font-weight:900;font-size:72px;line-height:1;text-align:center;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px}
+.tile{border-radius:16px;padding:10px 2px;text-align:center;background:#f3f4f8}
+.tile b{display:block;font-family:var(--f-e);font-weight:900;font-size:24px}
+.tile span{display:block;font-weight:800;font-size:12px;margin-top:2px}
+.g{background:var(--goodbg);color:var(--good)} .m{background:var(--midbg);color:var(--mid)} .l{background:var(--lowbg);color:var(--low)} .na{color:#a0a4b8}
+.meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.meta span{background:#faf7f2;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
+.allbtn{width:100%;border:0;border-radius:999px;background:var(--grad);color:#fff;font-weight:900;font-size:17px;padding:15px;margin-top:14px;box-shadow:0 10px 24px rgba(124,77,255,.25)}
+.it{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
+.it:first-of-type{border-top:0}
+.it .n{font-family:var(--f-e);font-weight:900;color:#a0a4b8;min-width:24px;padding-top:4px}
+.it .body{flex:1;min-width:0}
+.it .en{font-family:var(--f-e);font-weight:800;font-size:19px;line-height:1.45;overflow-wrap:anywhere}
+.it .en .w{border-radius:6px}
+.it .en .w.m{color:var(--mid);background:transparent} .it .en .w.l{color:var(--low);text-decoration:underline wavy;text-underline-offset:4px} .it .en .w.o{color:#b5b9c9;text-decoration:line-through}
+.it .en .w.g{color:var(--ink);background:transparent}
+.it .ko{color:var(--muted);font-size:14px;margin-top:2px}
+.it .sc{font-family:var(--f-e);font-weight:900;font-size:15px;border-radius:10px;padding:3px 9px;display:inline-block;margin-top:6px}
+.it .sm{font-size:12px;color:var(--muted);font-weight:700;margin-left:6px}
+.play{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:#f1ebff;color:#5b3fd6;font-size:18px}
+.play.on{background:#7c4dff;color:#fff}
+.play:disabled{opacity:.3}
+.talk{border-top:1px solid var(--line);padding:14px 0}
+.talk:first-of-type{border-top:0}
+.talk .q{font-family:var(--f-e);font-weight:900;font-size:18px}
+.talk .a{margin-top:8px;background:#e9f6ff;border-radius:16px;padding:10px 14px;font-weight:700;display:flex;gap:10px;align-items:center}
+.talk .a span{flex:1}
+.talk .fb{margin-top:8px;background:#fff9ea;border-radius:16px;padding:10px 14px;font-weight:700;line-height:1.6}
+.talk .fb b{font-family:var(--f-e)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:800;color:var(--muted);margin-top:4px}
+.legend i{font-style:normal}
+.err{padding:40px 8px;text-align:center;font-size:18px;font-weight:700}
+.foot{text-align:center;color:var(--muted);font-size:13px;margin-top:22px;line-height:1.7}
+@media (max-width:420px){.tile b{font-size:20px}.tile span{font-size:11px}.big{font-size:60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="../voca/icons/icon-192.png" alt="">고래영어 · 웨일리 스피킹</div>
+  <div id="out"><div class="err">불러오는 중…</div></div>
+  <p class="foot">고래영어 초전캠퍼스 · 010-3803-8335<br>점수는 AI 발음 평가로 매겨져요. 선생님이 녹음을 직접 듣고 확인합니다.</p>
+</div>
+<script>
+'use strict';
+var API = 'https://hello-world.a28008005.workers.dev';
+var id = new URLSearchParams(location.search).get('id') || '';
+var DIMS = [['pron', '발음'], ['accuracy', '정확도'], ['fluency', '유창성'], ['completeness', '완성도'], ['prosody', '운율']];
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function grade(v) { return typeof v !== 'number' ? 'na' : v >= 80 ? 'g' : v >= 60 ? 'm' : 'l'; }
+function r0(v) { return typeof v === 'number' ? String(Math.round(v)) : '-'; }
+function clipUrl(n) { return API + '/api/speak/clip?id=' + encodeURIComponent(id) + '&n=' + n; }
+var audio = null, playing = null;
+function stop() { if (audio) { audio.pause(); audio = null; } if (playing) playing.classList.remove('on'); playing = null; }
+function play(n, btn) {
+  return new Promise(function (done) {
+    stop(); audio = new Audio(clipUrl(n)); playing = btn; if (btn) btn.classList.add('on');
+    var end = function () { if (btn) btn.classList.remove('on'); done(); };
+    audio.onended = end; audio.onerror = function () { if (btn) { btn.disabled = true; btn.title = '녹음 없음'; } end(); };
+    audio.play().catch(end);
+  });
+}
+function wordsHtml(it) {
+  if (!it.words || !it.words.length) return esc(it.en);
+  return it.words.map(function (w) { return '<span class="w ' + (w.err === 'Omission' ? 'o' : grade(w.acc)) + '">' + esc(w.w) + '</span>'; }).join(' ');
+}
+function render(d) {
+  var s = d.summary || {}, items = d.items || [], talk = d.talk || [];
+  var date = (d.date || '').replace(/^(\d+)-(\d+)-(\d+)$/, function (_, y, m, dd) { return Number(m) + '월 ' + Number(dd) + '일'; });
+  var st = d.status === 'stopped' ? '중간에 멈춤' : d.status === 'recording' ? '하는 중' : '완료';
+  var h = '<h1>' + esc(d.name || '') + ' 말하기 숙제</h1><p class="sub">' + esc(date) + ' · ' + esc(d.level || '') + ' ' + esc(d.dayLabel || '') + '</p>';
+  h += '<div class="card"><div class="lab" style="text-align:center">오늘 평균 점수</div><div class="big">' + (typeof s.total === 'number' ? r0(s.total) : '🎧') + '</div>';
+  if (typeof s.total === 'number') h += '<div class="tiles">' + DIMS.map(function (x) { var v = s[x[0]]; return '<div class="tile ' + grade(v) + '"><b>' + r0(v) + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
+  h += '<div class="meta"><span>읽기 ' + (d.read || 0) + '/' + (d.total || items.length) + '</span><span>AI 대화 ' + talk.length + '</span>' +
+    (d.durationSec ? '<span>' + Math.max(1, Math.round(d.durationSec / 60)) + '분</span>' : '') + '<span>' + st + '</span></div>';
+  h += '<button class="allbtn" type="button" id="all">▶ 전체 이어 듣기</button></div>';
+
+  var words = items.filter(function (x) { return x.kind === 'word'; }), sents = items.filter(function (x) { return x.kind !== 'word'; });
+  var block = function (title, list, off) {
+    if (!list.length) return '';
+    return '<div class="card"><div class="lab">' + title + '</div>' + list.map(function (it, k) {
+      var p = it.scores && it.scores.pron, has = Number.isInteger(it.clip);
+      return '<div class="it"><span class="n">' + (k + 1) + '</span><div class="body"><div class="en">' + wordsHtml(it) + '</div><div class="ko">' + esc(it.ko) + '</div>' +
+        (it.tries ? (typeof p === 'number' ? '<span class="sc ' + grade(p) + '">' + r0(p) + '점</span>' : '<span class="sc na">녹음함</span>') + '<span class="sm">' + it.tries + '번 읽음</span>' : '<span class="sc l">안 읽음</span>') +
+        '</div><button class="play" type="button" data-n="' + (has ? it.clip : '') + '"' + (has ? '' : ' disabled') + ' aria-label="녹음 듣기">▶</button></div>';
+    }).join('') + '</div>';
+  };
+  h += block('단어 읽기', words) + block('문장 읽기', sents);
+  if (sents.some(function (x) { return x.words && x.words.length; })) h = h.replace(/(<div class="lab">문장 읽기<\/div>)/, '$1<div class="legend"><i style="color:var(--low)">물결 = 다시 연습할 단어</i><i style="color:var(--mid)">노랑 = 조금 아쉬운 단어</i><i style="color:#b5b9c9">줄 = 빠뜨린 단어</i></div>');
+  if (talk.length) {
+    h += '<div class="card"><div class="lab">AI 자유 대화</div>' + talk.map(function (t) {
+      var has = Number.isInteger(t.clip);
+      return '<div class="talk"><div class="q">🐳 ' + esc(t.q) + '</div><div class="a"><span>🗣️ ' + esc(t.answer || '(녹음)') + '</span><button class="play" type="button" data-n="' + (has ? t.clip : '') + '"' + (has ? '' : ' disabled') + ' aria-label="대답 듣기">▶</button></div>' +
+        (t.praise || t.better ? '<div class="fb">' + (t.stars ? '⭐'.repeat(t.stars) + ' ' : '') + esc(t.praise || '') + (t.better ? '<br>👉 <b>' + esc(t.better) + '</b>' : '') + (t.tip ? '<br>💡 ' + esc(t.tip) : '') + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  document.getElementById('out').innerHTML = h;
+  document.title = (d.name || '') + ' 말하기 숙제 · ' + (d.dayLabel || '');
+  document.querySelectorAll('.play').forEach(function (b) { b.onclick = function () { if (b.classList.contains('on')) return stop(); play(b.dataset.n, b); }; });
+  var all = document.getElementById('all');
+  all.onclick = async function () {
+    if (all.dataset.on) { delete all.dataset.on; stop(); all.textContent = '▶ 전체 이어 듣기'; return; }
+    all.dataset.on = '1'; all.textContent = '■ 멈추기';
+    var btns = Array.prototype.slice.call(document.querySelectorAll('.play')).filter(function (b) { return !b.disabled && b.dataset.n !== ''; });
+    for (var i = 0; i < btns.length && all.dataset.on; i++) { btns[i].scrollIntoView({ block: 'center', behavior: 'smooth' }); await play(btns[i].dataset.n, btns[i]); await new Promise(function (r) { setTimeout(r, 300); }); }
+    delete all.dataset.on; all.textContent = '▶ 전체 이어 듣기';
+  };
+}
+if (!/^spk-[a-z0-9]{20}$/.test(id)) document.getElementById('out').innerHTML = '<div class="err">주소가 올바르지 않아요.</div>';
+else fetch(API + '/api/speak/report?id=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+  if (j && j.success) render(j.data); else document.getElementById('out').innerHTML = '<div class="err">' + esc((j && j.error) || '결과를 찾을 수 없어요.') + '</div>';
+}).catch(function () { document.getElementById('out').innerHTML = '<div class="err">인터넷 연결을 확인해 주세요.</div>'; });
+</script>
+</body>
+</html>

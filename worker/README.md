@@ -83,9 +83,50 @@
 
 이 열쇠도 워커 비밀값에만 넣고, 앱 코드·카톡·문서에는 절대 붙이지 마세요.
 
+## 웨일리 스피킹 (데일리 읽기 숙제 · 카톡 영상 대신) — `/api/speak/*`
+
+학생 화면: `https://a28008005-sketch.github.io/dailytest/speak/` (날짜 지정: `?d=lv520-V1U1D1`)
+데일리 듣기 페이지 아래의 **🎙️ 읽고 녹음해서 선생님께 보내기** 버튼이 그날 Day 로 바로 엽니다.
+
+**아이가 하는 일**: 그날 단어 → 문장을 하나씩 듣고 따라 읽기 → 발음 점수(발음·정확도·유창성·완성도·운율)와
+단어별·소리(음소)별 색깔 피드백 → 오늘 배운 표현으로 AI 질문 2~3개에 말로 대답 → 끝나면 자동으로 선생님께 전송.
+
+**선생님이 보는 곳**: 이 대시보드의 **🎙️ 말하기 숙제** 탭. 이름을 누르면 결과 페이지가 열리고,
+문장별 점수와 아이 목소리를 하나씩 또는 **전체 이어 듣기**로 들을 수 있습니다. [주소 복사]로 부모님께 그대로 보내면 됩니다.
+
+| 창구 | 하는 일 |
+|---|---|
+| `POST /api/speak/start` | 학생 코드 확인 후 기록 한 줄 만들기 |
+| `POST /api/speak/assess?code=&ref=` | 녹음(16kHz WAV)을 Azure 발음 평가로 채점. `ref` 없으면 자유 대화(글자만 받기) |
+| `PUT /api/speak/clip?id=&n=&code=` / `GET ?id=&n=` | 가장 잘 읽은 녹음 올리기 / 듣기 |
+| `POST /api/speak/talk` | AI 질문 만들기(`mode: questions`) · 대답 피드백 |
+| `POST /api/speak/finish` | 점수·문장별 결과·AI 대화 저장 |
+| `GET /api/speak/report?id=` | 결과 페이지용 (학생 코드는 빼고 돌려줌) |
+| `POST /api/speak/history` | 홈 화면: 연속 학습·오늘 연습·30일 평균·최고 |
+| `GET /api/speak/tts?t=` | 원어민 소리(Azure 음성). 한 번 만든 소리는 저장해 두고 다시 씀 |
+| `GET /api/speak/list` | 대시보드 '말하기 숙제' 목록 (비밀번호 필요) |
+
+- 기록은 원생관리 학원 클라우드 `records` 표에 `kind: speaking` 으로, 녹음은 같은 클라우드의 비공개 저장소
+  `speaking` 에 들어갑니다(처음 올릴 때 워커가 저장소를 만듭니다). `SUPABASE_SERVICE_KEY` 가 필요합니다.
+- 녹음은 압축(opus)해서 문장 하나에 보통 10~30KB 입니다. 하루치 숙제 하나가 0.3~0.6MB 정도입니다.
+- 결과 주소는 추측할 수 없는 긴 아이디라 주소를 받은 사람만 열 수 있습니다.
+- 채점 열쇠가 없거나 Azure 가 잠깐 안 될 때도 **녹음은 그대로 선생님께 갑니다**(점수만 빠짐).
+
+### 처음 한 번 — Azure 발음 채점 열쇠 넣기
+
+1. portal.azure.com → 리소스 만들기 → **Speech**(음성 서비스) → 지역 **Korea Central**, 가격 **Free F0**
+   (매달 5시간 무료. 넘치면 Standard S0 로 바꿉니다)
+2. 만든 리소스 → **Keys and Endpoint** 에서 KEY 1 을 복사합니다.
+3. 클라우드플레어 → hello-world → Settings → Variables and Secrets 에서
+   - Secret `AZURE_SPEECH_KEY` = 복사한 열쇠
+   - Text `AZURE_SPEECH_REGION` = `koreacentral` (다른 지역에 만들었다면 그 지역 이름)
+4. 새 `hello-world.js` 를 올리고 `/api/health` 에서 `"hasSpeechKey":true` 를 확인합니다.
+
+AI 질문·피드백은 앞의 `ANTHROPIC_API_KEY` 를 같이 씁니다. 없으면 그날 배운 질문 문장으로 대신 묻습니다.
+
 ## 바꾸는 법
 
 1. dash.cloudflare.com → Workers & Pages → hello-world → Edit code
 2. 코드를 모두 지우고 `hello-world.js` 내용을 붙여 넣은 뒤 **Deploy**
 
-확인: `node worker/hello-world.test.mjs` · `node worker/tutor.test.mjs` (가짜 노션·가짜 클라우드로 로그인·진도·대시보드·성적 전달을 확인합니다)
+확인: `node worker/hello-world.test.mjs` · `node worker/tutor.test.mjs` · `node worker/speak.test.mjs` (가짜 노션·가짜 클라우드로 로그인·진도·대시보드·성적 전달을 확인합니다)

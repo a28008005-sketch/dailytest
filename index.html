@@ -657,6 +657,12 @@ select.chip { padding-right: 8px; max-width: 210px; }
 
   <p class="hint">다 읽었으면 <b>녹음해서 선생님께 보내기</b>까지 하고, 종이의 녹음 제출 칸에 표시하세요.</p>
 
+  <a class="cardlink" id="speakLink" href="https://a28008005-sketch.github.io/dailytest/speak/" style="border:2px solid var(--orange)">
+    <span class="cl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+    <span><b>🎙️ 읽고 녹음해서 선생님께 보내기</b><small>웨일리 스피킹 · 발음 점수와 AI 대화까지</small></span>
+    <span class="cl-go">›</span>
+  </a>
+
   <a class="cardlink" id="cardLink" href="https://a28008005-sketch.github.io/dailytest/cards/" hidden>
     <span class="cl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="10" rx="2"/><path d="M7 19h12a2 2 0 0 0 2-2V9"/></svg></span>
     <span><b>Sentence Bank 말하기 카드</b><small>이 단원 카드로 사진 보고 말하기 연습</small></span>
@@ -1052,6 +1058,8 @@ select.chip { padding-right: 8px; max-width: 210px; }
     if (!t) return;
     location.search = "?d=" + encodeURIComponent(t);
   }
+  // 오늘 이 Day 를 그대로 읽고 녹음하는 웨일리 스피킹으로 바로 엽니다.
+  $("speakLink").href += "?d=" + encodeURIComponent(dayId);
   // 이 Day 가 속한 단원의 말하기 카드로 바로 엽니다(파닉스는 카드가 없음).
   var um = /^lv(\d+)-V(\d)U(\d)D\d+$/.exec(dayId);
   if (um) {
