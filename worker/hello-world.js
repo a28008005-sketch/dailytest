@@ -1994,7 +1994,7 @@ async function loadSpeaking() {
       '<a class="voca-name" href="' + link + '" target="_blank" rel="noopener" style="color:inherit">' + esc(r.name || '') + ' ▸</a>' +
       '<span class="rec">' + esc((r.date || '').slice(5)) + '</span>' +
       '<span class="rec">' + esc(r.level || '') + ' ' + esc(r.dayLabel || '') + '</span>' +
-      badge(r.total) +
+      badge(r.total) + (typeof r.alt === 'number' ? '<span class="rec">비교 ' + Math.round(r.alt) + '점</span>' : '') +
       '<span class="rec">읽기 ' + r.read + '/' + r.count + ' · AI 대화 ' + r.talk + '</span>' +
       '<span class="rec">' + (st[r.status] || esc(r.status || '')) + (r.durationSec ? ' · ' + Math.round(r.durationSec / 60) + '분' : '') + '</span>' +
       '<button type="button" class="rec" style="cursor:pointer;border:0" data-copy="' + link + '">주소 복사</button>' +
@@ -2426,9 +2426,120 @@ async function azureRecognize(env, wav, assess) {
   return { ok: res.ok, status: res.status, json, text };
 }
 
+// 채점 엔진: Azure(기본) · SpeechSuper · 둘 다(비교) — 워커 변수 SPEAK_ENGINE 으로 고른다
+//  azure | speechsuper | compare(아이에게는 Azure 점수를 보여 주고, SpeechSuper 점수는 선생님 비교용으로 같이 저장)
+function speakEngines(env) {
+  const hasA = Boolean(env.AZURE_SPEECH_KEY);
+  const hasS = Boolean(env.SPEECHSUPER_APP_KEY && env.SPEECHSUPER_SECRET_KEY);
+  const want = String(env.SPEAK_ENGINE || '').trim().toLowerCase();
+  if (want === 'compare' && hasA && hasS) return { main: 'azure', alt: 'speechsuper' };
+  if (want === 'speechsuper' && hasS) return { main: 'speechsuper', alt: null };
+  if (hasA) return { main: 'azure', alt: null };
+  if (hasS) return { main: 'speechsuper', alt: null };
+  return { main: null, alt: null };
+}
+
+async function azureAssess(env, wav, reference) {
+  // 정해진 문장이면 그 문장과 비교하고(대본 평가), 자유 대화면 대본 없이 평가한다.
+  const full = {
+    ReferenceText: reference,
+    GradingSystem: 'HundredMark',
+    Granularity: 'Phoneme',
+    Dimension: 'Comprehensive',
+    EnableMiscue: Boolean(reference),
+    EnableProsodyAssessment: 'True',
+    PhonemeAlphabet: 'IPA',
+  };
+  let r = await azureRecognize(env, wav, full);
+  // 지역·버전에 따라 운율·IPA 를 못 받으면 기본 설정으로 한 번 더
+  if (!r.ok && r.status === 400) {
+    r = await azureRecognize(env, wav, { ReferenceText: reference, GradingSystem: 'HundredMark', Granularity: 'Phoneme', Dimension: 'Comprehensive', EnableMiscue: Boolean(reference) });
+  }
+  // 그래도 안 되면 글자만이라도 받는다 (자유 대화 피드백에 필요)
+  if (!r.ok && !reference) r = await azureRecognize(env, wav, null);
+  if (!r.ok) return { success: false, error: 'azure-' + r.status, message: (r.text || '').slice(0, 200) };
+  if (!r.json || r.json.RecognitionStatus !== 'Success') {
+    return { success: false, error: 'no-speech', message: '목소리를 알아듣지 못했어요', status: r.json && r.json.RecognitionStatus };
+  }
+  return Object.assign(azureNormalize(r.json, reference), { engine: 'azure' });
+}
+
+// SpeechSuper: 공식 예제(http_samples/python_http_sample)와 같은 방식으로 요청한다
+async function sha1Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function superNormalize(json, reference) {
+  const r = json && json.result;
+  if (!r) return { success: false, error: 'speechsuper-' + ((json && (json.errId || json.error)) || 'empty'), message: String((json && json.error) || '').slice(0, 200) };
+  const num = v => speakNum(v);
+  const errType = w => {
+    const t = String(w.dp_type || (w.scores && w.scores.dp_type) || '').toLowerCase();
+    return t === 'omission' ? 'Omission' : t === 'insertion' ? 'Insertion' : t === 'mispronunciation' ? 'Mispronunciation' : 'None';
+  };
+  const words = (Array.isArray(r.words) ? r.words : []).map(w => {
+    const sc = w.scores || {};
+    return {
+      w: String(w.word || ''),
+      acc: num(sc.pronunciation != null ? sc.pronunciation : (sc.overall != null ? sc.overall : w.quality_score)),
+      err: errType(w),
+      ph: (Array.isArray(w.phonemes) ? w.phonemes : []).map(p => ({
+        p: String(p.phoneme || ''),
+        acc: num(p.pronunciation != null ? p.pronunciation : (p.quality_score != null ? p.quality_score : p.scores && p.scores.overall)),
+      })),
+    };
+  });
+  return {
+    success: true,
+    engine: 'speechsuper',
+    heard: '',
+    reference: reference || '',
+    scores: {
+      pron: num(r.overall),
+      accuracy: num(r.pronunciation != null ? r.pronunciation : r.overall),
+      fluency: num(r.fluency),
+      completeness: num(r.integrity),
+      prosody: num(r.rhythm),
+    },
+    words,
+  };
+}
+
+async function superAssess(env, wav, reference) {
+  if (!reference) return { success: false, error: 'speechsuper-needs-text' };
+  const appKey = env.SPEECHSUPER_APP_KEY, secretKey = env.SPEECHSUPER_SECRET_KEY;
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const userId = 'whale';
+  // 낱말 하나는 단어 평가, 두 낱말 이상은 문장 평가
+  const coreType = /\s/.test(reference.trim()) ? 'sent.eval.promax' : 'word.eval.promax';
+  const params = {
+    connect: { cmd: 'connect', param: { sdk: { version: 16777472, source: 9, protocol: 2 },
+      app: { applicationId: appKey, sig: await sha1Hex(appKey + timestamp + secretKey), timestamp } } },
+    start: { cmd: 'start', param: {
+      app: { userId, applicationId: appKey, timestamp, sig: await sha1Hex(appKey + timestamp + userId + secretKey) },
+      audio: { audioType: 'wav', channel: 1, sampleBytes: 2, sampleRate: 16000 },
+      request: { coreType, refText: reference, tokenId: crypto.randomUUID().slice(0, 12) } } },
+  };
+  const form = new FormData();
+  form.append('text', JSON.stringify(params));
+  form.append('audio', new Blob([wav], { type: 'audio/wav' }), 'audio.wav');
+  const res = await fetch('https://api.speechsuper.com/' + coreType, { method: 'POST', headers: { 'Request-Index': '0' }, body: form });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) { /* 아래에서 오류 */ }
+  if (!res.ok || !json) return { success: false, error: 'speechsuper-' + res.status, message: text.slice(0, 200) };
+  return superNormalize(json, reference);
+}
+
+function runEngine(env, name, wav, reference) {
+  return name === 'speechsuper' ? superAssess(env, wav, reference) : azureAssess(env, wav, reference);
+}
+
 async function speakAssess(env, request) {
   try {
-    if (!env.AZURE_SPEECH_KEY) return { success: false, error: 'not-configured', message: '발음 채점 열쇠(AZURE_SPEECH_KEY)가 워커에 없습니다' };
+    const eng = speakEngines(env);
+    if (!eng.main) return { success: false, error: 'not-configured', message: '발음 채점 열쇠(AZURE_SPEECH_KEY 또는 SPEECHSUPER_APP_KEY)가 워커에 없습니다' };
     const u = new URL(request.url);
     const student = await tutorStudent(env, u.searchParams.get('code'));
     if (student.error) return { success: false, error: student.error };
@@ -2437,28 +2548,18 @@ async function speakAssess(env, request) {
     if (wav.byteLength < 2000) return { success: false, error: 'too-short', message: '소리가 너무 짧아요' };
     if (wav.byteLength > SPEAK_MAX_WAV) return { success: false, error: 'too-long', message: '녹음이 너무 길어요' };
 
-    // 정해진 문장이면 그 문장과 비교하고(대본 평가), 자유 대화면 대본 없이 평가한다.
-    const full = {
-      ReferenceText: reference,
-      GradingSystem: 'HundredMark',
-      Granularity: 'Phoneme',
-      Dimension: 'Comprehensive',
-      EnableMiscue: Boolean(reference),
-      EnableProsodyAssessment: 'True',
-      PhonemeAlphabet: 'IPA',
-    };
-    let r = await azureRecognize(env, wav, full);
-    // 지역·버전에 따라 운율·IPA 를 못 받으면 기본 설정으로 한 번 더
-    if (!r.ok && r.status === 400) {
-      r = await azureRecognize(env, wav, { ReferenceText: reference, GradingSystem: 'HundredMark', Granularity: 'Phoneme', Dimension: 'Comprehensive', EnableMiscue: Boolean(reference) });
+    // 자유 대화(대본 없음)는 말한 글자를 받아야 하므로 Azure 만 쓴다
+    if (!reference) {
+      if (!env.AZURE_SPEECH_KEY) return { success: false, error: 'not-configured', message: '자유 대화 받아쓰기는 Azure 열쇠가 필요합니다' };
+      return await azureAssess(env, wav, '');
     }
-    // 그래도 안 되면 글자만이라도 받는다 (자유 대화 피드백에 필요)
-    if (!r.ok && !reference) r = await azureRecognize(env, wav, null);
-    if (!r.ok) return { success: false, error: 'azure-' + r.status, message: (r.text || '').slice(0, 200) };
-    if (!r.json || r.json.RecognitionStatus !== 'Success') {
-      return { success: false, error: 'no-speech', message: '목소리를 알아듣지 못했어요', status: r.json && r.json.RecognitionStatus };
-    }
-    return azureNormalize(r.json, reference);
+    const [main, alt] = await Promise.all([
+      runEngine(env, eng.main, wav, reference),
+      eng.alt ? runEngine(env, eng.alt, wav, reference).catch(e => ({ success: false, error: e.message })) : null,
+    ]);
+    if (alt && alt.success) main.alt = { engine: alt.engine, scores: alt.scores, words: alt.words.map(w => ({ w: w.w, acc: w.acc, err: w.err })) };
+    else if (alt) main.altError = alt.error;
+    return main;
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -2688,6 +2789,12 @@ async function speakFinish(env, payload) {
       clip: Number.isInteger(it.clip) ? it.clip : null,
       scores: cleanScores(it.scores),
       words: (Array.isArray(it.words) ? it.words : []).slice(0, 40).map(w => ({ w: clip(w.w, 40), acc: speakNum(w.acc), err: clip(w.err, 20) })),
+      // 비교 모드: 다른 엔진(SpeechSuper) 점수
+      alt: it.alt && it.alt.scores ? {
+        engine: clip(it.alt.engine, 20),
+        scores: cleanScores(it.alt.scores),
+        words: (Array.isArray(it.alt.words) ? it.alt.words : []).slice(0, 40).map(w => ({ w: clip(w.w, 40), acc: speakNum(w.acc), err: clip(w.err, 20) })),
+      } : undefined,
     }));
     const talk = (Array.isArray(payload.talk) ? payload.talk : []).slice(0, 3).map(t => ({
       q: clip(t.q, 200),
@@ -2704,6 +2811,8 @@ async function speakFinish(env, payload) {
       items,
       talk,
       summary: speakSummary(items),
+      engine: speakEngines(env).main || '',
+      altSummary: items.some(it => it.alt) ? Object.assign(speakSummary(items.filter(it => it.alt).map(it => it.alt)), { engine: (items.find(it => it.alt).alt.engine) }) : undefined,
       read: items.filter(it => it.tries > 0).length,
       total: items.length,
       durationSec: smallInt(payload.durationSec, 86399),
@@ -2711,10 +2820,38 @@ async function speakFinish(env, payload) {
       finishedAt: new Date().toISOString(),
     });
     await speakPut(env, data);
+    // 가끔 한 번씩 60일 지난 녹음을 정리한다 (점수 기록은 남김)
+    if (Math.random() < 0.15) { try { await speakCleanup(env); } catch (e) { /* 다음에 다시 */ } }
     return { success: true, id, summary: data.summary };
   } catch (error) {
     return { success: false, error: error.message };
   }
+}
+
+// 녹음은 60일만 둔다. 저장 공간(무료 1GB)을 넘지 않게. 점수·문장별 결과는 그대로 남는다.
+const SPEAK_KEEP_DAYS = 60;
+async function speakCleanup(env, now) {
+  const c = speakCloud(env);
+  if (!c) return 0;
+  const cutoff = new Date((now || Date.now()) - SPEAK_KEEP_DAYS * 86400000).toISOString();
+  const res = await fetch(c.base + '/rest/v1/records?kind=eq.speaking&data->>startedAt=lt.' + encodeURIComponent(cutoff) +
+    '&data->>audioGone=is.null&select=data&limit=15', { headers: c.headers });
+  if (!res.ok) return 0;
+  const rows = (await res.json()).map(r => r.data).filter(Boolean);
+  for (const d of rows) {
+    const ns = [];
+    (d.items || []).concat(d.talk || []).forEach(x => { if (Number.isInteger(x.clip)) ns.push(x.clip); });
+    if (ns.length) {
+      await fetch(c.base + '/storage/v1/object/' + SPEAK_BUCKET, {
+        method: 'DELETE',
+        headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefixes: ns.map(n => d.id + '/' + n) }),
+      });
+    }
+    d.audioGone = new Date().toISOString().slice(0, 10);
+    await speakPut(env, d);
+  }
+  return rows.length;
 }
 
 // ── 7) 결과 보기 (아이디를 아는 사람: 학생·부모님·선생님) ──
@@ -2785,7 +2922,7 @@ async function speakList(env) {
       success: true,
       data: rows.slice(0, 150).map(r => ({
         id: r.id, name: r.name, date: r.date, level: r.level, dayLabel: r.dayLabel, status: r.status,
-        total: r.summary ? r.summary.total : null, read: r.read || 0, count: r.total || 0,
+        total: r.summary ? r.summary.total : null, alt: r.altSummary ? r.altSummary.total : null, read: r.read || 0, count: r.total || 0,
         talk: (r.talk || []).length, durationSec: r.durationSec || 0,
       })),
     };
@@ -2821,6 +2958,8 @@ async function handleRequest(request, env, ctx) {
         hasStaffCloud: Boolean(env.SUPABASE_SERVICE_KEY),
         hasTutorKey: Boolean(env.ANTHROPIC_API_KEY),
         hasSpeechKey: Boolean(env.AZURE_SPEECH_KEY),
+        hasSpeechSuper: Boolean(env.SPEECHSUPER_APP_KEY && env.SPEECHSUPER_SECRET_KEY),
+        speakEngine: speakEngines(env),
         today: seoulToday(),
       });
     }

@@ -5,6 +5,8 @@ import worker from './hello-world.js';
 const records = new Map();   // 학원 클라우드 records 표 (kind 'speaking')
 const objects = new Map();   // 녹음 저장소
 const azureCalls = [];
+const superCalls = [];
+const deleted = [];
 let azureMode = 'ok';
 
 globalThis.fetch = async (url, init = {}) => {
@@ -57,6 +59,15 @@ globalThis.fetch = async (url, init = {}) => {
       }],
     });
   }
+  // SpeechSuper (공식 예제 형식: multipart 'text' + 'audio')
+  if (url.startsWith('https://api.speechsuper.com/')) {
+    const params = JSON.parse(init.body.get('text'));
+    superCalls.push({ url, params, header: init.headers['Request-Index'], audio: init.body.get('audio') });
+    return ok({ result: { overall: 76, pronunciation: 74, fluency: 82, integrity: 100, rhythm: 70,
+      words: [{ word: 'pen', scores: { overall: 70, pronunciation: 68 }, phonemes: [{ phoneme: 'p', pronunciation: 55 }, { phoneme: 'e', pronunciation: 90 }] },
+              { word: 'a', scores: { overall: 0, pronunciation: 0 }, dp_type: 'omission', phonemes: [] }] } });
+  }
+  if (url.includes('/storage/v1/object/speaking') && method === 'DELETE') { deleted.push(...JSON.parse(init.body).prefixes); return ok([]); }
   // AI
   if (url === 'https://api.anthropic.com/v1/messages') {
     const body = JSON.parse(init.body);
@@ -159,5 +170,48 @@ assert.ok(page.includes('말하기 숙제') && page.includes('loadSpeaking'));
 
 // 10) 상태 확인에 발음 열쇠가 보인다
 assert.equal((await call('/api/health')).hasSpeechKey, true);
+
+// 11) SpeechSuper 만 쓸 때: 공식 예제처럼 서명·요청하고 같은 모양으로 정리한다
+const envS = { ...env, AZURE_SPEECH_KEY: '', SPEECHSUPER_APP_KEY: 'appk', SPEECHSUPER_SECRET_KEY: 'sec' };
+r = await call('/api/speak/assess?code=GR2831&ref=pen', { method: 'POST', body: wav }, envS);
+assert.equal(r.success, true); assert.equal(r.engine, 'speechsuper');
+assert.deepEqual(r.scores, { pron: 76, accuracy: 74, fluency: 82, completeness: 100, prosody: 70 });
+assert.equal(r.words[0].ph[0].acc, 55); assert.equal(r.words[1].err, 'Omission');
+const sc = superCalls[0];
+assert.equal(sc.url, 'https://api.speechsuper.com/word.eval.promax'); assert.equal(sc.header, '0');
+assert.equal(sc.params.start.param.request.refText, 'pen'); assert.equal(sc.params.connect.param.app.applicationId, 'appk');
+const { createHash } = await import('node:crypto');
+const ts = sc.params.connect.param.app.timestamp;
+assert.equal(sc.params.connect.param.app.sig, createHash('sha1').update('appk' + ts + 'sec').digest('hex'));
+assert.equal(sc.params.start.param.app.sig, createHash('sha1').update('appk' + ts + 'whale' + 'sec').digest('hex'));
+assert.ok(sc.audio && sc.audio.size === wav.length);
+r = await call('/api/speak/assess?code=GR2831&ref=' + encodeURIComponent("It's a pen."), { method: 'POST', body: wav }, envS);
+assert.equal(superCalls[1].url, 'https://api.speechsuper.com/sent.eval.promax');
+// 자유 대화는 받아쓰기가 필요해서 Azure 가 없으면 준비 안 됨
+assert.equal((await call('/api/speak/assess?code=GR2831', { method: 'POST', body: wav }, envS)).error, 'not-configured');
+
+// 12) 비교 모드: 아이에게는 Azure 점수, SpeechSuper 점수는 alt 로 같이
+const envC = { ...env, SPEECHSUPER_APP_KEY: 'appk', SPEECHSUPER_SECRET_KEY: 'sec', SPEAK_ENGINE: 'compare' };
+r = await call('/api/speak/assess?code=GR2831&ref=pen', { method: 'POST', body: wav }, envC);
+assert.equal(r.engine, 'azure'); assert.equal(r.scores.pron, 89.4);
+assert.equal(r.alt.engine, 'speechsuper'); assert.equal(r.alt.scores.pron, 76);
+assert.equal((await call('/api/health', {}, envC)).speakEngine.alt, 'speechsuper');
+// 비교 점수도 마무리 때 저장되고, 평균이 따로 나온다
+r = await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D1', dayLabel: 'Vol.1 Unit1 Day1', level: '240' }, envC);
+const id2 = r.id;
+r = await postJson('/api/speak/finish', { id: id2, code: 'GR2831', items: [
+  { kind: 'word', en: 'pen', ko: '펜', tries: 1, clip: 0, scores: { pron: 90 }, alt: { engine: 'speechsuper', scores: { pron: 76, fluency: 82 }, words: [] } },
+  { kind: 'word', en: 'cup', ko: '컵', tries: 1, clip: 1, scores: { pron: 80 }, alt: { engine: 'speechsuper', scores: { pron: 70 } } }] }, envC);
+assert.equal(records.get(id2).altSummary.pron, 73); assert.equal(records.get(id2).altSummary.engine, 'speechsuper');
+assert.equal(records.get(id2).summary.pron, 85);
+
+// 13) 60일 지난 녹음은 지우고 점수는 남긴다
+records.get(id).startedAt = '2026-01-01T00:00:00.000Z';
+// 정리는 마무리 때 가끔(15%) 돈다. 여기서는 바로 확인하려고 확률을 0으로 고정
+const realRandom = Math.random; Math.random = () => 0;
+await postJson('/api/speak/finish', { id: id2, code: 'GR2831', items: [] }, envC);
+Math.random = realRandom;
+assert.deepEqual(deleted.sort(), [id + '/0', id + '/1', id + '/3'].sort());
+assert.ok(records.get(id).audioGone); assert.equal(records.get(id).summary.pron, 80);
 
 console.log('웨일리 스피킹: 모두 통과');

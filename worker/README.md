@@ -124,6 +124,26 @@
 
 AI 질문·피드백은 앞의 `ANTHROPIC_API_KEY` 를 같이 씁니다. 없으면 그날 배운 질문 문장으로 대신 묻습니다.
 
+### 채점 엔진 고르기 · 비교하기 (Azure / SpeechSuper)
+
+| 워커 변수 `SPEAK_ENGINE` | 아이 화면 점수 | 같이 저장되는 비교 점수 | 요금 |
+|---|---|---|---|
+| (비움) 또는 `azure` | Azure | 없음 | Azure 만 |
+| `speechsuper` | SpeechSuper | 없음 | SpeechSuper 만 |
+| `compare` | Azure | SpeechSuper | **둘 다 나감 (비교 기간에만)** |
+
+- SpeechSuper 열쇠: speechsuper.com 가입 → Dashboard 의 appKey·secretKey 를
+  Secret `SPEECHSUPER_APP_KEY`, `SPEECHSUPER_SECRET_KEY` 로 넣습니다. (요청 방식은 공식 예제 `http_samples/python_http_sample` 과 같음)
+- 비교 모드면 결과 페이지에 **채점 엔진 비교** 표(발음·정확도·유창성·완성도·운율)와 문장마다 SpeechSuper 점수가 같이 나오고,
+  대시보드 목록에도 '비교 ○점'이 붙습니다. 몇 주 써 보고 아이들 실제 발음에 더 맞는 쪽으로 `SPEAK_ENGINE` 을 바꾸면 됩니다.
+- 자유 대화(대본 없는 대답)는 말한 글자를 받아야 해서 늘 Azure 로 합니다.
+- `/api/health` 의 `speakEngine` 에서 지금 어떤 엔진이 쓰이는지 확인할 수 있습니다.
+
+### 사용료 아끼기 (이미 들어가 있음)
+
+- 한 문장(단어) 채점은 **3번까지**. 그 뒤에는 가장 잘한 녹음이 선생님께 갑니다.
+- 녹음은 **60일** 뒤 저절로 지웁니다(아이가 숙제를 마칠 때 가끔 정리). 점수·문장별 결과는 계속 남습니다.
+
 ## 바꾸는 법
 
 1. dash.cloudflare.com → Workers & Pages → hello-world → Edit code

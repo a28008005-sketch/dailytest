@@ -818,7 +818,7 @@ async function startSession() {
     talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true };
   S = sess;
   sess.qsP = post('/api/speak/talk', { code: me.code, mode: 'questions', level: lvName(d.L), count: talkCount(), items: items.map(function (x) { return x.en; }) })
-    .then(function (j) { sess.qs = j && j.success && j.questions.length ? j.questions : localQuestions(sess); });
+    .then(function (j) { sess.qs = j && j.success && j.questions.length ? j.questions.slice(0, talkCount()) : localQuestions(sess); });
   openItem(0);
 }
 function localQuestions(sess) { // AI를 못 부를 때: 오늘 배운 질문 문장으로 묻는다
@@ -878,9 +878,18 @@ function renderTarget(it, att) {
   $$('#rTarget .w').forEach(function (s) { s.onclick = function () { showPhon(att, +s.dataset.k); }; });
 }
 function vis(words) { return (words || []).filter(function (w) { return w.err !== 'Insertion'; }); }
+var MAX_TRIES = 3; // 한 문장 채점은 3번까지 (다시 읽을 때마다 채점 요금이 붙는다)
 function micIdle() {
-  var b = $('#micBtn'); b.disabled = false; b.className = 'micbtn'; b.onclick = readTake;
-  $('#micLab').textContent = S.res[S.idx].tries ? '한 번 더 읽어 볼까요?' : '눌러서 따라 말하기';
+  var b = $('#micBtn'), t = S.res[S.idx].tries;
+  b.className = 'micbtn';
+  if (t >= MAX_TRIES) {
+    b.disabled = true; b.onclick = null;
+    $('#micLab').textContent = '3번 다 했어요! 가장 잘한 녹음이 선생님께 가요 👍';
+    $('#bRetry').disabled = true;
+    return;
+  }
+  b.disabled = false; b.onclick = readTake; $('#bRetry').disabled = false;
+  $('#micLab').textContent = t ? '한 번 더 읽어 볼까요? (' + (MAX_TRIES - t) + '번 남음)' : '눌러서 따라 말하기';
 }
 $('#bListen').onclick = function () { speak(S.items[S.idx].en); };
 $('#bSlow').onclick = function () { speak(S.items[S.idx].en, { slow: true }); };
@@ -910,7 +919,7 @@ async function readTake() {
   if (S !== sess || S.idx !== i) return;
   var res = S.res[i];
   if (j && j.success) {
-    var att = { scores: j.scores || {}, words: j.words || [], heard: j.heard, clip: take.clip };
+    var att = { scores: j.scores || {}, words: j.words || [], heard: j.heard, clip: take.clip, alt: j.alt || null };
     res.tries++; res.last = att;
     if (!res.best || res.best.noScore || (att.scores.pron || 0) >= (res.best.scores.pron || 0)) { res.best = att; res.sent = false; }
   } else if (j && j.error === 'no-speech') {
@@ -998,7 +1007,7 @@ function showPhon(att, k) {
   $('#bWord').onclick = function () { speak(w.w); };
   $('#bWordSlow').onclick = function () { speak(w.w, { slow: true }); };
 }
-$('#bRetry').onclick = function () { $('#micBtn').scrollIntoView({ behavior: 'smooth', block: 'center' }); readTake(); };
+$('#bRetry').onclick = function () { if (S.res[S.idx].tries >= MAX_TRIES) return; $('#micBtn').scrollIntoView({ behavior: 'smooth', block: 'center' }); readTake(); };
 $('#bMine').onclick = function () { var r = S.res[S.idx].last; if (!r || !r.clip) return; stopAudio(); player = new Audio(URL.createObjectURL(r.clip)); player.play().catch(function () {}); };
 $('#bNext').onclick = function () {
   leaveItem();
@@ -1106,7 +1115,8 @@ async function finishSession(status) {
   var items = s.items.map(function (it, i) {
     var r = s.res[i], b = r.best;
     return { kind: it.kind, en: it.en, ko: it.ko, tries: r.tries, clip: r.clipN, scores: b && !b.noScore ? b.scores : {},
-      words: b && b.words ? vis(b.words).map(function (w) { return { w: w.w, acc: w.acc, err: w.err }; }) : [] };
+      words: b && b.words ? vis(b.words).map(function (w) { return { w: w.w, acc: w.acc, err: w.err }; }) : [],
+      alt: b && b.alt ? b.alt : undefined };
   });
   var talk = s.talk.filter(Boolean), dur = function () { return Math.round((Date.now() - s.t0) / 1000); };
   if (status !== 'done') {
