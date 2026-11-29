@@ -657,11 +657,6 @@ select.chip { padding-right: 8px; max-width: 210px; }
 
   <p class="hint">다 읽었으면 <b>녹음해서 선생님께 보내기</b>까지 하고, 종이의 녹음 제출 칸에 표시하세요.</p>
 
-  <a class="cardlink" id="speakLink" href="https://a28008005-sketch.github.io/dailytest/speak/" style="border:2px solid var(--orange)">
-    <span class="cl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
-    <span><b>🎙️ 읽고 녹음해서 선생님께 보내기</b><small>웨일리 스피킹 · 발음 점수와 AI 대화까지</small></span>
-    <span class="cl-go">›</span>
-  </a>
 
   <div class="daynav">
     <button class="chip" id="prevDay" type="button">← 앞 Day</button>
@@ -1047,8 +1042,6 @@ select.chip { padding-right: 8px; max-width: 210px; }
     if (!t) return;
     location.search = "?d=" + encodeURIComponent(t);
   }
-  // 오늘 이 Day 를 그대로 읽고 녹음하는 웨일리 스피킹으로 바로 엽니다.
-  $("speakLink").href += "?d=" + encodeURIComponent(dayId);
   $("prevDay").disabled = here <= 0;
   $("nextDay").disabled = here >= ids.length - 1;
   $("prevDay").addEventListener("click", function () { go(-1); });

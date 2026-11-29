@@ -85,8 +85,22 @@
 
 ## 웨일리 스피킹 (데일리 읽기 숙제 · 카톡 영상 대신) — `/api/speak/*`
 
-학생 화면: `https://a28008005-sketch.github.io/dailytest/speak/` (날짜 지정: `?d=lv520-V1U1D1`)
-데일리 듣기 페이지 아래의 **🎙️ 읽고 녹음해서 선생님께 보내기** 버튼이 그날 Day 로 바로 엽니다.
+**독립 앱**입니다. 데일리 듣기(원본 QR)·데일리 테스트 페이지에서는 연결하지 않습니다.
+
+| 쓰는 곳 | 주소 |
+|---|---|
+| 학생 앱 (휴대폰에 설치) | `https://a28008005-sketch.github.io/dailytest/speak/` |
+| 원생관리 숙제에 거는 링크 (그날 Day 로 바로) | `https://a28008005-sketch.github.io/dailytest/speak/?d=lv240-V1U1D1` (Day 아이디만 바꿈) |
+| 체험(샘플) 창 — 로그인 없이 240 Day1 다섯 개 | `https://a28008005-sketch.github.io/dailytest/speak/?sample=1` |
+| 부모님 설치 안내 | `https://a28008005-sketch.github.io/dailytest/speak/install.html` |
+
+- Day 아이디 모양: `phonics-V1U1D1`, `lv240-V1U3D2` … (레벨-Vol·Unit·Day)
+- `?d=` 없이 열면 그 학생이 웨일리 보카에서 공부 중인 날짜로 열리고, 학생이 직접 다른 날짜를 고를 수도 있습니다.
+- 체험은 녹음을 저장·전송하지 않고, 채점도 정해진 다섯 개(ruler, pencil case, backpack, What is it?, It's an eraser.)만 합니다.
+  체험을 잠시 끄려면 워커 변수 `SPEAK_SAMPLE` = `off`.
+- 홈페이지 안에 창(iframe)으로 넣을 때는 마이크 허락이 필요합니다:
+  `<iframe src="https://a28008005-sketch.github.io/dailytest/speak/?sample=1" allow="microphone; autoplay" style="width:100%;height:760px;border:0"></iframe>`
+- 앱 설치: 앱 홈의 **📲 설치하기**(안드로이드 크롬) 또는 사파리 공유 → 홈 화면에 추가(아이폰). 아이콘·오프라인 보관(`sw.js`)이 들어 있습니다.
 
 **아이가 하는 일**: 그날 단어 → 문장을 하나씩 듣고 따라 읽기 → 발음 점수(발음·정확도·유창성·완성도·운율)와
 단어별·소리(음소)별 색깔 피드백 → 오늘 배운 표현으로 AI 질문 2~3개에 말로 대답 → 끝나면 자동으로 선생님께 전송.

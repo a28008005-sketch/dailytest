@@ -2536,14 +2536,23 @@ function runEngine(env, name, wav, reference) {
   return name === 'speechsuper' ? superAssess(env, wav, reference) : azureAssess(env, wav, reference);
 }
 
+// 체험(?sample=1): 로그인 없이 240 Vol.1 Unit1 Day1 의 이 다섯 개만 채점한다. 사용료가 새지 않게 문장을 정해 둔다.
+// 끄려면 워커 변수 SPEAK_SAMPLE = off
+const SPEAK_SAMPLE_REFS = ['ruler', 'pencil case', 'backpack', 'What is it?', "It's an eraser."];
+
 async function speakAssess(env, request) {
   try {
     const eng = speakEngines(env);
     if (!eng.main) return { success: false, error: 'not-configured', message: '발음 채점 열쇠(AZURE_SPEECH_KEY 또는 SPEECHSUPER_APP_KEY)가 워커에 없습니다' };
     const u = new URL(request.url);
-    const student = await tutorStudent(env, u.searchParams.get('code'));
-    if (student.error) return { success: false, error: student.error };
     const reference = clip(u.searchParams.get('ref'), 300);
+    if (String(u.searchParams.get('code') || '').trim().toUpperCase() === 'SAMPLE') {
+      if (String(env.SPEAK_SAMPLE || '').toLowerCase() === 'off') return { success: false, error: 'sample-off', message: '지금은 체험을 쉬고 있어요' };
+      if (!SPEAK_SAMPLE_REFS.includes(reference)) return { success: false, error: 'sample-only', message: '체험은 정해진 다섯 개만 채점해요' };
+    } else {
+      const student = await tutorStudent(env, u.searchParams.get('code'));
+      if (student.error) return { success: false, error: student.error };
+    }
     const wav = await request.arrayBuffer();
     if (wav.byteLength < 2000) return { success: false, error: 'too-short', message: '소리가 너무 짧아요' };
     if (wav.byteLength > SPEAK_MAX_WAV) return { success: false, error: 'too-long', message: '녹음이 너무 길어요' };

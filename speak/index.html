@@ -4,8 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#a9dcf7">
-<link rel="icon" type="image/png" sizes="32x32" href="../voca/icons/favicon-32.png">
-<link rel="apple-touch-icon" href="../voca/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="웨일리 스피킹">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>웨일리 스피킹 · 고래영어</title>
@@ -335,27 +338,32 @@ details.pick summary::-webkit-details-marker{display:none}
     </div>
 
     <div class="card mission">
-      <div class="head"><span class="tag" id="mLevel"></span><span class="tag p">오늘의 항해</span><span class="tag g" id="mDone" hidden>✓ 오늘 했어요</span></div>
+      <div class="head"><span class="tag" id="mLevel"></span><span class="tag p" id="mKind">오늘의 항해</span><span class="tag g" id="mDone" hidden>✓ 오늘 했어요</span></div>
       <h2 id="mTitle"></h2>
       <div class="first" id="mFirst"></div>
       <div class="path">
         <div class="node n1"><div class="o">🔤</div><b>단어</b><span id="mW"></span></div>
         <div class="node n2"><div class="o">📖</div><b>문장</b><span id="mS"></span></div>
-        <div class="node n3"><div class="o">💬</div><b>AI 대화</b><span id="mT"></span></div>
-        <div class="node n4"><div class="o">🎁</div><b>완료</b><span>선생님께</span></div>
+        <div class="node n3" id="nodeT"><div class="o">💬</div><b>AI 대화</b><span id="mT"></span></div>
+        <div class="node n4"><div class="o">🎁</div><b>완료</b><span id="mEnd">선생님께</span></div>
       </div>
       <button class="b3 gold wide" type="button" id="bStart">출발! 🚀</button>
-      <details class="pick"><summary>다른 날짜 고르기 ▾</summary>
+      <details class="pick" id="pickBox"><summary>다른 날짜 고르기 ▾</summary>
         <div class="selrow"><select id="selLv" aria-label="레벨"></select><select id="selDay" aria-label="날짜"></select></div>
       </details>
       <p class="note" id="micNote"></p>
+    </div>
+
+    <div class="card install" id="installBox" hidden>
+      <div class="extra"><div class="o"><img src="icons/icon-192.png" alt="" style="width:48px;height:48px;border-radius:14px"></div><div style="flex:1"><b>휴대폰에 앱으로 설치하기</b><span id="installHow">홈 화면에서 바로 열 수 있어요</span></div></div>
+      <button class="b3 wide sm" type="button" id="bInstall" style="margin-top:12px">📲 설치하기</button>
     </div>
 
     <div class="card" id="recentBox" hidden>
       <div class="lab">최근 항해 기록</div>
       <div class="recent" id="recent"></div>
     </div>
-    <div class="card">
+    <div class="card" id="tutorBox">
       <a class="extra" href="../tutor/"><div class="o">🃏</div><div><b>문장 카드로 더 연습하기</b><span>그림 카드를 보고 영어로 말해요</span></div></a>
     </div>
   </main>
@@ -480,7 +488,9 @@ function readMe() {
   ['tutor.me', 'sbs.me'].forEach(function (k) { if (!m) { try { m = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {} } });
   return m && m.code ? m : null;
 }
-var me = readMe();
+var SAMPLE = new URLSearchParams(location.search).get('sample') === '1'; // 체험: 로그인 없이 240 Day1 다섯 개
+var SAMPLE_DAY = 'lv240-V1U1D1';
+var me = SAMPLE ? { name: '체험', code: 'SAMPLE' } : readMe();
 var DB = null, dayId = null, hist = null, vocaDay = null, S = null;
 var DIMS = [['pron', '발음'], ['accuracy', '정확도'], ['fluency', '유창성'], ['completeness', '완성도'], ['prosody', '운율']];
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -575,12 +585,18 @@ function loadDays() {
 }
 function dayIds(L) { return Object.keys(DB.days).filter(function (id) { return DB.days[id].L === L; }); }
 function day() { return DB.days[dayId]; }
-function itemsOf(id) {
+function sampleItems() {
+  var all = itemsOf(SAMPLE_DAY, true);
+  return all.filter(function (x) { return x.kind === 'word'; }).slice(0, 3).concat(all.filter(function (x) { return x.kind === 'sent'; }).slice(0, 2));
+}
+function itemsOf(id, raw) {
+  if (SAMPLE && !raw) return sampleItems();
   var words = [], sents = [];
   DB.days[id].items.forEach(function (it) { (it[2] === 'word' ? words : sents).push({ en: it[0], ko: it[1], kind: it[2] === 'word' ? 'word' : 'sent' }); });
   return words.concat(sents); // 단어로 입을 풀고 문장으로
 }
 function chooseDay() {
+  if (SAMPLE) return SAMPLE_DAY;
   var q = new URLSearchParams(location.search).get('d');
   if (q && DB.days[q]) return q;
   var last = LS.get('pick', null);
@@ -591,7 +607,7 @@ function chooseDay() {
 }
 function pickDay(id) { dayId = id; LS.set('pick', { id: id, date: todayStr() }); renderMission(); renderPick(); }
 function lvName(L) { var l = DB.levels[L]; return l ? l.short : L; }
-function talkCount() { var L = day().L; return L === 'phonics' || L === 'lv240' ? 2 : 3; }
+function talkCount() { if (SAMPLE) return 0; var L = day().L; return L === 'phonics' || L === 'lv240' ? 2 : 3; }
 
 /* ═══ 로그인 ═══ */
 function msg(t, ok) { var m = $('#whoMsg'); m.textContent = t; m.className = 'whomsg' + (ok ? ' ok' : ''); }
@@ -629,7 +645,16 @@ $('#meChip').onclick = function () {
 function canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
 function goHome() {
   S = null; show('vHome'); setWhale('#vHome [data-whaley]', 'happy');
-  $('#meChip').textContent = '🐳 ' + me.name + ' ▾';
+  $('#meChip').textContent = '🐳 ' + me.name + ' ▾'; $('#meChip').hidden = SAMPLE;
+  $('.stats').hidden = SAMPLE; $('#tutorBox').hidden = SAMPLE; $('#pickBox').hidden = SAMPLE; $('#nodeT').hidden = SAMPLE;
+  $('#mKind').textContent = SAMPLE ? '체험하기' : '오늘의 항해'; $('#mEnd').textContent = SAMPLE ? '점수 보기' : '선생님께';
+  renderInstall();
+  if (SAMPLE) {
+    $('#hello').innerHTML = '웨일리 스피킹 체험!<small>단어 3개, 문장 2개를 읽으면 발음을 분석해 줘요. 로그인 없이 해 볼 수 있어요.</small>';
+    dayId = chooseDay(); renderMission(); $('#recentBox').hidden = true;
+    $('#micNote').textContent = '체험 녹음은 저장되지 않아요 · 마이크 사용을 허용해 주세요';
+    return;
+  }
   var h = new Date().getHours();
   $('#hello').innerHTML = esc(me.name) + ', ' + (h < 12 ? '좋은 아침!' : h < 18 ? '반가워요!' : '오늘도 수고했어요!') + '<small>오늘 배운 단어랑 문장, 소리 내어 읽어 볼까요?</small>';
   dayId = chooseDay(); renderMission(); renderPick();
@@ -810,13 +835,14 @@ async function startSession() {
   }
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
   var d = day(), items = itemsOf(dayId);
-  var st = await post('/api/speak/start', { code: me.code, dayId: dayId, dayLabel: d.label, level: lvName(d.L) });
+  var st = SAMPLE ? { success: true, id: 'sample' } : await post('/api/speak/start', { code: me.code, dayId: dayId, dayLabel: d.label, level: lvName(d.L) });
   bs.disabled = false; bs.textContent = '출발! 🚀';
   if (!st || !st.success) { alert((st && st.error) || '인터넷 연결을 확인해 주세요.'); return; }
   sfx('start');
   var sess = { id: st.id, items: items, idx: 0, res: items.map(function () { return { tries: 0, best: null, last: null, clipN: null, sent: false }; }),
-    talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true };
+    talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true, sample: SAMPLE };
   S = sess;
+  if (SAMPLE) { openItem(0); return; }
   sess.qsP = post('/api/speak/talk', { code: me.code, mode: 'questions', level: lvName(d.L), count: talkCount(), items: items.map(function (x) { return x.en; }) })
     .then(function (j) { sess.qs = j && j.success && j.questions.length ? j.questions.slice(0, talkCount()) : localQuestions(sess); });
   openItem(0);
@@ -961,7 +987,7 @@ function renderResult(att, fresh) {
   var ws = vis(att.words), weakest = -1, min = 101;
   ws.forEach(function (w, k) { if (w.ph && w.ph.length && typeof w.acc === 'number' && w.acc < min) { min = w.acc; weakest = k; } });
   if (weakest >= 0 && (min < 85 || S.items[S.idx].kind === 'word')) showPhon(att, weakest);
-  $('#bNext').textContent = S.idx < S.items.length - 1 ? '계속하기' : '💬 AI 대화로!';
+  $('#bNext').textContent = S.idx < S.items.length - 1 ? '계속하기' : S.sample ? '🎁 점수 보기' : '💬 AI 대화로!';
   if (fresh) {
     if (att.noScore) { setWhale('#coachW', 'happy'); $('#coachSay').textContent = '잘 읽었어요! 다음으로 가요 🎧'; sfx('good'); }
     else if (p >= 90) { sfx('great'); confetti(110); setWhale('#coachW', 'cheer'); $('#coachSay').textContent = '우와! 원어민 같아요! 🎉'; }
@@ -1013,6 +1039,7 @@ $('#bNext').onclick = function () {
   leaveItem();
   var left = S.res.filter(function (x) { return !x.tries; }).length;
   if (S.idx < S.items.length - 1) return openItem(S.idx + 1);
+  if (S.sample) return finishSession('done');
   if (left) {
     if (!confirm('아직 안 읽은 게 ' + left + '개 있어요. 그래도 AI 대화로 갈까요?')) { for (var k = 0; k < S.items.length; k++) if (!S.res[k].tries) return openItem(k); }
   }
@@ -1025,7 +1052,7 @@ function leaveItem() {
   if (r.best && !r.sent) { r.sent = true; r.clipN = i; queueClip(S, i, r.best.clip); }
 }
 function queueClip(sess, n, blob) {
-  if (!blob) return;
+  if (!blob || sess.sample) return; // 체험 녹음은 올리지 않는다
   var code = me.code;
   sess.uploads.push((async function () {
     for (var t = 0; t < 3; t++) {
@@ -1140,6 +1167,13 @@ async function finishSession(status) {
   $$('#dWeak button').forEach(function (b) { b.onclick = function () { speak(b.dataset.w, { slow: true }); }; });
   $('#bReport').onclick = function () { location.href = REPORT + encodeURIComponent(s.id); };
   setTimeout(function () { sfx('great'); confetti(170); }, 250);
+  $('#bReport').hidden = !!s.sample;
+  if (s.sample) {
+    $('#dHello').textContent = '체험 성공! 🎉';
+    var box0 = $('#dSent'); box0.className = 'sent ok'; box0.textContent = '체험이라 저장하지 않았어요. 고래영어 원생은 매일 숙제로 선생님께 보내요!';
+    speak('잘했어요! 체험 끝!', { ko: true });
+    return;
+  }
   speak(stars === 3 ? '정말 대단해요! 선생님께 보낼게요.' : '오늘도 수고했어요! 선생님께 보낼게요.', { ko: true });
 
   var box = $('#dSent'); box.className = 'sent'; box.innerHTML = '<span class="spin"></span>선생님께 보내는 중…';
@@ -1163,12 +1197,31 @@ function summarize(items) {
   return out;
 }
 $('#bHome').onclick = function () { goHome(); };
+
+/* ═══ 휴대폰에 앱으로 설치 ═══ */
+var installEvt = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener('appinstalled', function () { installEvt = null; renderInstall(); toast('설치했어요! 홈 화면의 웨일리를 눌러 열어요 🐳'); });
+function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function renderInstall() {
+  var box = $('#installBox'); if (!box) return;
+  box.hidden = SAMPLE || isStandalone();
+  $('#installHow').textContent = isIOS() ? '사파리 아래 [공유 ⬆️] → [홈 화면에 추가]' : installEvt ? '버튼 한 번이면 홈 화면에 웨일리가 생겨요' : '크롬 메뉴(⋮) → [홈 화면에 추가] 또는 [앱 설치]';
+}
+$('#bInstall').onclick = function () {
+  if (installEvt) { installEvt.prompt(); installEvt.userChoice.then(function () { installEvt = null; renderInstall(); }); return; }
+  location.href = 'install.html';
+};
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+}
 $$('[data-quit]').forEach(function (b) {
   b.onclick = function () {
     if (!S || Rec.on) return;
     var read = doneCount();
     if (!confirm(read ? '그만할까요? 지금까지 읽은 ' + read + '개는 선생님께 보내져요.' : '그만할까요?')) return;
-    stopAudio(); if (read) finishSession('stopped'); else { S = null; goHome(); }
+    stopAudio(); if (read && !S.sample) finishSession('stopped'); else { S = null; goHome(); }
   };
 });
 
@@ -1201,6 +1254,7 @@ function boot() {
   mountWhales(); starsBg();
   if (!me) { show('vLogin'); return; }
   goHome();
+  if (SAMPLE) return;
   // 웨일리 보카에서 공부 중인 날짜를 조용히 받아 온다
   if (!new URLSearchParams(location.search).get('d')) {
     post('/api/voca/login', { code: me.code }).then(function (j) {

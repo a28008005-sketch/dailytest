@@ -214,4 +214,13 @@ Math.random = realRandom;
 assert.deepEqual(deleted.sort(), [id + '/0', id + '/1', id + '/3'].sort());
 assert.ok(records.get(id).audioGone); assert.equal(records.get(id).summary.pron, 80);
 
+// 14) 체험: 로그인 없이 정해진 다섯 개만, 자유 대화·다른 문장은 안 됨, 끌 수 있음
+azureCalls.length = 0;
+r = await call('/api/speak/assess?code=sample&ref=backpack', { method: 'POST', body: wav });
+assert.equal(r.success, true); assert.equal(azureCalls.length, 1);
+assert.equal((await call('/api/speak/assess?code=SAMPLE&ref=' + encodeURIComponent('Something else.'), { method: 'POST', body: wav })).error, 'sample-only');
+assert.equal((await call('/api/speak/assess?code=SAMPLE', { method: 'POST', body: wav })).error, 'sample-only');
+assert.equal((await call('/api/speak/assess?code=SAMPLE&ref=ruler', { method: 'POST', body: wav }, { ...env, SPEAK_SAMPLE: 'off' })).error, 'sample-off');
+assert.match((await postJson('/api/speak/start', { code: 'SAMPLE' })).error, /코드|찾을 수 없/);
+
 console.log('웨일리 스피킹: 모두 통과');
