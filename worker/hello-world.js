@@ -41,7 +41,7 @@ function iconTile(icon, color, cls) {
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Dashboard-Password',
 };
 
 // 노션 속성은 종류(제목/텍스트/선택/날짜…)마다 값의 모양이 달라서, 종류를 보고 읽는다.
@@ -669,7 +669,7 @@ async function findStudentByCode(env, code) {
   // 원생관리에만 등록된 학생의 코드(W로 시작)는 원생관리 명부에서 찾는다.
   if (/^W[A-Z0-9]{7}$/.test(clean)) {
     const hit = (await cloudStudents(env)).find(s => cloudCode(s.id) === clean);
-    if (hit) return { name: hit.name, code: clean };
+    if (hit) return { name: hit.name, code: clean, cls: clanOf(hit) };
   }
 
   const found = await notionQuery(env, DATABASES.students, {
@@ -681,7 +681,440 @@ async function findStudentByCode(env, code) {
   const page = found.results[0];
   if (textOf(page.properties['상태']) === '퇴원생') return { error: '지금은 쓸 수 없는 코드입니다' };
 
-  return { name: textOf(page.properties['이름']), code: clean };
+  return { name: textOf(page.properties['이름']), code: clean, cls: clanOf(page.properties) };
+}
+
+// 반(담당 선생님) 알아내기: 칸 이름에 반·담당·선생·class가 들어간 칸에서 Jinny/Binny(지니/비니)를 찾는다.
+// 못 찾으면 null — 앱이 아이에게 한 번 물어보고 그 답을 함께 보낸다.
+const CLANS = ['jinny', 'binny'];
+function clanOf(obj) {
+  for (const [label, v] of Object.entries(obj || {})) {
+    if (!/(반|담당|선생|teacher|class|cls|클래스)/i.test(label)) continue;
+    const t = v && typeof v === 'object' ? (v.type ? textOf(v) : JSON.stringify(v)) : String(v || '');
+    if (/jinny|지니/i.test(t)) return 'jinny';
+    if (/binny|비니/i.test(t)) return 'binny';
+  }
+  return null;
+}
+
+// ── 게임 순위표 (웨일리 아케이드 520·860, 바다 친구 잡기 파닉스·240) ──
+// 학생 한 명·레벨·게임·날짜마다 한 줄(kind=gamescore). 그날 최고 점수(best)와 함께 쌓은 양(amount: 계단 층수 등)을 둔다.
+//  · 오늘의 TOP 5: 같은 레벨·게임에서 오늘 최고 점수
+//  · 이번 달 누적 TOP 5: 같은 레벨·게임에서 이번 달 날마다의 최고 점수를 더한 값 (매일 와서 하는 친구가 올라가요)
+//  · 다 함께: 오늘 모든 레벨 학생이 그 게임에서 쌓은 양의 합 (예: 함께 오른 계단 ○○층)
+// 이름은 가운데 글자를 가려서(김O수) 보낸다. 주소만 알면 누구나 볼 수 있는 화면이라서.
+const GAME_LEVELS = ['phonics', 'lv240', 'lv520', 'lv860', 'lv1240', 'lv1680'];
+const GAME_KINDS = ['stairs', 'run', 'obby', 'sea', 'expedition'];
+function maskName(n) {
+  const a = Array.from(String(n || '').trim());
+  if (a.length <= 1) return a.join('') || '친구';
+  if (a.length === 2) return a[0] + 'O';
+  return a[0] + 'O'.repeat(a.length - 2) + a[a.length - 1];
+}
+// 틀린 단어를 { 단어: 횟수 }로 모은다 (많아도 30개까지)
+function mergeWrong(prev, add) {
+  const out = Object.assign({}, prev || {});
+  (Array.isArray(add) ? add : []).slice(0, 15).forEach(w => {
+    const k = String(w || '').trim().slice(0, 40); if (k) out[k] = (out[k] || 0) + 1;
+  });
+  return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30));
+}
+async function gameRows(env, game, month) {
+  const base = (env.SUPABASE_URL || STAFF_CLOUD_URL) + '/rest/v1/records';
+  const res = await fetch(base + '?kind=eq.gamescore&deleted=eq.false&data->>game=eq.' + encodeURIComponent(game)
+    + '&data->>month=eq.' + encodeURIComponent(month) + '&select=id,data&limit=5000', { headers: staffCloudHeaders(env.SUPABASE_SERVICE_KEY) });
+  if (!res.ok) throw new Error('학원 클라우드 응답 ' + res.status);
+  return (await res.json()).map(r => r.data || {});
+}
+function gameBoard(rows, level, today, me) {
+  const lv = rows.filter(r => r.level === level);
+  const todayRows = lv.filter(r => r.date === today).sort((a, b) => b.best - a.best);
+  const sum = {};
+  for (const r of lv) { const k = r.sid; (sum[k] = sum[k] || { sid: k, name: r.name, score: 0, days: 0 }); sum[k].score += Number(r.best) || 0; sum[k].days++; }
+  const monthList = Object.values(sum).sort((a, b) => b.score - a.score);
+  const pack = (list, f) => list.slice(0, 5).map((r, i) => ({ rank: i + 1, name: maskName(r.name), score: f(r), me: r.sid === me }));
+  const rankOf = (list) => { const i = list.findIndex(r => r.sid === me); return i < 0 ? null : i + 1; };
+  const team = rows.filter(r => r.date === today);
+  return {
+    today: pack(todayRows, r => r.best), month: pack(monthList, r => r.score),
+    myToday: me ? rankOf(todayRows) : null, myMonth: me ? rankOf(monthList) : null,
+    players: { today: todayRows.length, month: monthList.length },
+    team: { amount: team.reduce((t, r) => t + (Number(r.amount) || 0), 0), friends: new Set(team.map(r => r.sid)).size },
+  };
+}
+async function gameScore(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const game = String(payload.game || ''), level = String(payload.level || '');
+    if (!GAME_KINDS.includes(game) || !GAME_LEVELS.includes(level)) return { success: false, error: 'bad-game' };
+    const today = seoulToday(), month = today.slice(0, 7);
+    let me = null;
+    if (payload.code) {
+      const student = await findStudentByCode(env, payload.code);
+      if (student.error) return { success: false, error: student.error };
+      me = student.code;
+      const score = Math.max(0, Math.min(100000, Math.round(Number(payload.score) || 0)));
+      const amount = Math.max(0, Math.min(10000, Math.round(Number(payload.amount) || 0)));
+      const id = 'gs-' + me + '-' + level + '-' + game + '-' + today;
+      const base = (env.SUPABASE_URL || STAFF_CLOUD_URL) + '/rest/v1/records';
+      const got = await fetch(base + '?kind=eq.gamescore&id=eq.' + encodeURIComponent(id) + '&select=data', { headers: staffCloudHeaders(env.SUPABASE_SERVICE_KEY) });
+      const prev = got.ok ? ((await got.json())[0] || {}).data : null;
+      const data = {
+        id, sid: me, name: student.name, level, game, date: today, month,
+        best: Math.max(score, (prev && prev.best) || 0),
+        amount: ((prev && prev.amount) || 0) + amount,
+        plays: ((prev && prev.plays) || 0) + 1,
+        secs: ((prev && prev.secs) || 0) + Math.max(0, Math.min(3600, Math.round(Number(payload.sec) || 0))),
+        wrong: mergeWrong(prev && prev.wrong, payload.wrong),
+        updatedAt: new Date().toISOString(),
+      };
+      const put = await fetch(base, {
+        method: 'POST',
+        headers: Object.assign(staffCloudHeaders(env.SUPABASE_SERVICE_KEY), { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify([{ kind: 'gamescore', id, data, deleted: false }]),
+      });
+      if (!put.ok) throw new Error('순위 저장 실패 ' + put.status);
+    }
+    const rows = await gameRows(env, game, month);
+    return Object.assign({ success: true, date: today, saved: !!me }, gameBoard(rows, level, today, me));
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 고스트 배틀 · 반 대항전 (웨일리 원정대 1240·1680부터) ──
+// 고스트: 학생·Day마다 가장 잘한 판의 기록(kind=ghost). 문제마다 '몇 초에 맞혔는지/틀렸는지'(tl)만 남긴다.
+//   친구는 같은 Day·같은 문제 순서로 그 기록과 겨룬다. 같은 시간에 접속하지 않아도 된다.
+// 반 대항전: 학생·주마다 한 줄(kind=clanpt). 맞힌 문제 1개 = 1점, 고스트 승리 +5, 원정 탈출 +10.
+//   한 번에 최대 60점, 하루 최대 300점까지만 받는다(몰아서 점수 부풀리기 방지).
+function seoulWeek() {
+  const t = new Date(seoulToday() + 'T00:00:00Z'), dow = (t.getUTCDay() + 6) % 7;
+  t.setUTCDate(t.getUTCDate() - dow);
+  return t.toISOString().slice(0, 10);
+}
+function prevWeek(w) { const t = new Date(w + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - 7); return t.toISOString().slice(0, 10); }
+const cloudBase = env => (env.SUPABASE_URL || STAFF_CLOUD_URL) + '/rest/v1/records';
+async function cloudGet(env, query) {
+  const res = await fetch(cloudBase(env) + '?' + query, { headers: staffCloudHeaders(env.SUPABASE_SERVICE_KEY) });
+  if (!res.ok) throw new Error('학원 클라우드 응답 ' + res.status);
+  return (await res.json()).map(r => Object.assign({ _id: r.id }, r.data || {}));
+}
+async function cloudPut(env, kind, id, data) {
+  const res = await fetch(cloudBase(env), {
+    method: 'POST',
+    headers: Object.assign(staffCloudHeaders(env.SUPABASE_SERVICE_KEY), { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([{ kind, id, data, deleted: false }]),
+  });
+  if (!res.ok) throw new Error('저장 실패 ' + res.status);
+}
+async function battleStudent(env, payload) {
+  if (!payload.code) return null;
+  const st = await findStudentByCode(env, payload.code);
+  if (st.error) throw new Error(st.error);
+  const asked = CLANS.includes(payload.cls) ? payload.cls : null;
+  return { sid: st.code, name: st.name, cls: st.cls || asked };
+}
+const DAY_RE = /^lv\d+-V\d+U\d+D\d+$/;
+async function ghostList(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const level = String(payload.level || ''), dayId = String(payload.dayId || '');
+    if (!GAME_LEVELS.includes(level) || !DAY_RE.test(dayId)) return { success: false, error: 'bad-request' };
+    const me = await battleStudent(env, payload);
+    const rows = await cloudGet(env, 'kind=eq.ghost&deleted=eq.false&data->>level=eq.' + encodeURIComponent(level) + '&select=id,data&limit=2000');
+    const others = rows.filter(r => !me || r.sid !== me.sid);
+    const same = others.filter(r => r.dayId === dayId).sort((a, b) => b.score - a.score);
+    const rest = others.filter(r => r.dayId !== dayId).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    const list = same.concat(rest).slice(0, 12).map(r => ({
+      gid: r.id, name: maskName(r.name), cls: r.cls || null, score: r.score, acc: r.acc, ms: r.ms, tl: r.tl || [],
+      dayId: r.dayId, sameDay: r.dayId === dayId, wins: r.wins || 0,
+    }));
+    const mine = me ? rows.find(r => r.sid === me.sid && r.dayId === dayId) : null;
+    return { success: true, ghosts: list, me: me ? { name: me.name, cls: me.cls, best: mine ? mine.score : 0 } : null };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+async function ghostSave(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const level = String(payload.level || ''), dayId = String(payload.dayId || '');
+    if (!GAME_LEVELS.includes(level) || !DAY_RE.test(dayId)) return { success: false, error: 'bad-request' };
+    const me = await battleStudent(env, payload);
+    if (!me) return { success: false, error: 'no-code' };
+    const tl = (Array.isArray(payload.tl) ? payload.tl : []).slice(0, 40)
+      .map(x => [Math.max(0, Math.min(900000, Math.round(Number(x && x[0]) || 0))), x && x[1] ? 1 : 0]);
+    const score = Math.max(0, Math.min(100000, Math.round(Number(payload.score) || 0)));
+    const id = 'gh-' + me.sid + '-' + dayId;
+    const prev = (await cloudGet(env, 'kind=eq.ghost&id=eq.' + encodeURIComponent(id) + '&select=id,data'))[0] || null;
+    const better = !prev || score > (prev.score || 0);
+    const data = better ? {
+      id, sid: me.sid, name: me.name, cls: me.cls, level, dayId, score,
+      acc: Math.max(0, Math.min(100, Math.round(Number(payload.acc) || 0))),
+      ms: Math.max(0, Math.min(900000, Math.round(Number(payload.ms) || 0))), tl,
+    } : Object.assign({}, prev, { cls: me.cls || prev.cls });
+    delete data._id;
+    data.wins = ((prev && prev.wins) || 0) + (payload.win ? 1 : 0);
+    data.plays = ((prev && prev.plays) || 0) + 1;
+    data.date = seoulToday(); data.updatedAt = new Date().toISOString();
+    await cloudPut(env, 'ghost', id, data);
+    // 진 쪽 고스트 주인에게도 '방어 성공'을 적어 준다
+    if (payload.vs && !payload.win && /^gh-[A-Z0-9]+-lv/.test(String(payload.vs))) {
+      const opp = (await cloudGet(env, 'kind=eq.ghost&id=eq.' + encodeURIComponent(payload.vs) + '&select=id,data'))[0];
+      if (opp && opp.sid !== me.sid) { delete opp._id; opp.defends = (opp.defends || 0) + 1; await cloudPut(env, 'ghost', payload.vs, opp); }
+    }
+    return { success: true, best: data.score, improved: better, cls: me.cls };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+async function clanBoard(env, payload, add) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const week = seoulWeek(), last = prevWeek(week), today = seoulToday();
+    const me = await battleStudent(env, payload);
+    if (add && me && me.cls) {
+      const id = 'cp-' + me.sid + '-' + week;
+      const prev = (await cloudGet(env, 'kind=eq.clanpt&id=eq.' + encodeURIComponent(id) + '&select=id,data'))[0] || null;
+      const days = Object.assign({}, prev && prev.days);
+      const room = Math.max(0, 300 - (days[today] || 0));
+      const pts = Math.min(room, 60, Math.max(0, Math.round(Number(payload.pts) || 0)));
+      days[today] = (days[today] || 0) + pts;
+      const level = GAME_LEVELS.includes(payload.level) ? payload.level : ((prev && prev.level) || '');
+      await cloudPut(env, 'clanpt', id, { id, sid: me.sid, name: me.name, cls: me.cls, week, level, days,
+        pts: ((prev && prev.pts) || 0) + pts, updatedAt: new Date().toISOString() });
+    }
+    const rows = await cloudGet(env, 'kind=eq.clanpt&deleted=eq.false&data->>week=in.(' + week + ',' + last + ')&select=id,data&limit=5000');
+    const team = w => {
+      const out = {};
+      for (const c of CLANS) {
+        const m = rows.filter(r => r.week === w && r.cls === c).sort((a, b) => b.pts - a.pts);
+        out[c] = { pts: m.reduce((t, r) => t + (Number(r.pts) || 0), 0), members: m.length,
+          top: m.slice(0, 3).map(r => ({ name: maskName(r.name), pts: r.pts, me: !!me && r.sid === me.sid })) };
+      }
+      return out;
+    };
+    const now = team(week), before = team(last);
+    const lw = before.jinny.pts === before.binny.pts ? null : (before.jinny.pts > before.binny.pts ? 'jinny' : 'binny');
+    const mine = me ? rows.find(r => r.week === week && r.sid === me.sid) : null;
+    return { success: true, week, teams: now, lastWinner: lw, lastTeams: before,
+      me: me ? { name: me.name, cls: me.cls, pts: mine ? mine.pts : 0 } : null };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 꾸미기 자랑 · 계단 친구와 같이 오르기 ──
+// look: 학생마다 한 줄(kind=look). 아이가 '꾸미기 저장'을 누른 그 모습(wear)을 친구들이 구경하고 하트를 준다.
+// stairsghost: 학생·레벨마다 가장 높이 오른 기록(kind=stairsghost). 층마다 오른 시각(tl)으로 친구가 함께 오른다.
+const WEAR_SLOTS = ['skin', 'head', 'face', 'hand', 'back', 'fx'];
+function cleanWear(w) {
+  const out = {};
+  for (const k of WEAR_SLOTS) { const v = w && w[k]; if (typeof v === 'string' && /^[a-z0-9_]{1,30}$/.test(v)) out[k] = v; }
+  return out;
+}
+async function lookSave(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const me = await battleStudent(env, payload);
+    if (!me) return { success: false, error: 'no-code' };
+    const id = 'lk-' + me.sid;
+    const prev = (await cloudGet(env, 'kind=eq.look&id=eq.' + encodeURIComponent(id) + '&select=id,data'))[0] || null;
+    const level = GAME_LEVELS.includes(payload.level) ? payload.level : ((prev && prev.level) || '');
+    const data = { id, sid: me.sid, name: me.name, cls: me.cls, level, wear: cleanWear(payload.wear),
+      hearts: (prev && prev.hearts) || 0, likedBy: (prev && prev.likedBy) || [], updatedAt: new Date().toISOString() };
+    await cloudPut(env, 'look', id, data);
+    return { success: true };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+async function lookList(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const me = await battleStudent(env, payload).catch(() => null);
+    const rows = await cloudGet(env, 'kind=eq.look&deleted=eq.false&select=id,data&limit=1000');
+    const lv = GAME_LEVELS.includes(payload.level) ? payload.level : '';
+    const list = rows.filter(r => !lv || r.level === lv)
+      .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 80)
+      .map(r => ({ id: r.id, name: maskName(r.name), cls: r.cls || null, level: r.level, wear: r.wear || {}, hearts: r.hearts || 0,
+        me: !!me && r.sid === me.sid, liked: !!me && (r.likedBy || []).includes(me.sid) }));
+    return { success: true, looks: list };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+async function lookLike(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const me = await battleStudent(env, payload);
+    if (!me) return { success: false, error: 'no-code' };
+    const id = String(payload.id || '');
+    if (!/^lk-[A-Z0-9]+$/.test(id) || id === 'lk-' + me.sid) return { success: false, error: 'bad-request' };
+    const r = (await cloudGet(env, 'kind=eq.look&id=eq.' + encodeURIComponent(id) + '&select=id,data'))[0];
+    if (!r) return { success: false, error: 'not-found' };
+    delete r._id; r.likedBy = r.likedBy || [];
+    if (!r.likedBy.includes(me.sid)) { r.likedBy.push(me.sid); r.hearts = (r.hearts || 0) + 1; await cloudPut(env, 'look', id, r); }
+    return { success: true, hearts: r.hearts };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+async function stairsSave(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const level = String(payload.level || '');
+    if (!GAME_LEVELS.includes(level)) return { success: false, error: 'bad-request' };
+    const me = await battleStudent(env, payload);
+    if (!me) return { success: false, error: 'no-code' };
+    const floors = Math.max(0, Math.min(2000, Math.round(Number(payload.floors) || 0)));
+    const tl = (Array.isArray(payload.tl) ? payload.tl : []).slice(0, 400).map(x => Math.max(0, Math.min(3600000, Math.round(Number(x) || 0))));
+    const id = 'sg-' + me.sid + '-' + level;
+    const prev = (await cloudGet(env, 'kind=eq.stairsghost&id=eq.' + encodeURIComponent(id) + '&select=id,data'))[0] || null;
+    const better = !prev || floors > (prev.floors || 0);
+    const data = better ? { id, sid: me.sid, name: me.name, cls: me.cls, level, floors, tl } : Object.assign({}, prev);
+    delete data._id;
+    data.wear = cleanWear(payload.wear || (prev && prev.wear));
+    data.plays = ((prev && prev.plays) || 0) + 1; data.date = seoulToday(); data.updatedAt = new Date().toISOString();
+    await cloudPut(env, 'stairsghost', id, data);
+    return { success: true, best: data.floors, improved: better };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+async function stairsList(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const level = String(payload.level || '');
+    if (!GAME_LEVELS.includes(level)) return { success: false, error: 'bad-request' };
+    const me = await battleStudent(env, payload).catch(() => null);
+    const rows = await cloudGet(env, 'kind=eq.stairsghost&deleted=eq.false&data->>level=eq.' + encodeURIComponent(level) + '&select=id,data&limit=1000');
+    const list = rows.filter(r => !me || r.sid !== me.sid).sort((a, b) => b.floors - a.floors).slice(0, 20)
+      .map(r => ({ id: r.id, name: maskName(r.name), cls: r.cls || null, floors: r.floors, tl: r.tl || [], wear: r.wear || {} }));
+    const mine = me ? rows.find(r => r.sid === me.sid) : null;
+    return { success: true, friends: list, myBest: mine ? mine.floors : 0 };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+
+// ── 선생님 화면 · 학부모 주간 리포트 · 칭찬 우편함 · 주간 챌린지 · 배틀 스위치 ──
+// 선생님 화면은 원생관리와 같은 비밀번호(X-Dashboard-Password)로만 열린다.
+// 학습 시간 = 보카 학습 기록(kind=vocab)의 durationSec, 게임 시간 = 게임 기록(kind=gamescore)의 secs.
+function weekStart(day) { const t = new Date(day + 'T00:00:00Z'), dow = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dow); return t.toISOString().slice(0, 10); }
+function statBlank() { return { learnSec: 0, gameSec: 0, sessions: 0, done: 0, correct: 0, total: 0, plays: 0, days: new Set(), gameDays: new Set(), wrong: {}, games: {} }; }
+function addVocab(st, v) {
+  st.learnSec += Number(v.durationSec) || 0; st.sessions++;
+  if ((v.status || 'done') === 'done') { st.done++; st.days.add(v.date); }
+  st.correct += Number(v.correct) || 0; st.total += Number(v.total) || 0;
+}
+function addGame(st, g) {
+  st.gameSec += Number(g.secs) || 0; st.plays += Number(g.plays) || 0; st.gameDays.add(g.date);
+  st.games[g.game] = (st.games[g.game] || 0) + (Number(g.plays) || 0);
+  for (const [w, n] of Object.entries(g.wrong || {})) st.wrong[w] = (st.wrong[w] || 0) + n;
+}
+function statOut(st) {
+  const sum = st.learnSec + st.gameSec;
+  return {
+    learnMin: Math.round(st.learnSec / 60), gameMin: Math.round(st.gameSec / 60),
+    learnPct: sum ? Math.round(st.learnSec / sum * 100) : null,
+    sessions: st.sessions, done: st.done, acc: st.total ? Math.round(st.correct / st.total * 100) : null,
+    correct: st.correct, plays: st.plays, learnDays: st.days.size, games: st.games,
+    wrong: Object.entries(st.wrong).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w, n]) => ({ w, n })),
+  };
+}
+async function teacherOverview(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const today = seoulToday(), from = payload.range === 'today' ? today : weekStart(today);
+    const [roster, vocab, games, clan, setting] = await Promise.all([
+      cloudStudents(env),
+      cloudGet(env, 'kind=eq.vocab&deleted=eq.false&data->>date=gte.' + from + '&select=id,data&limit=10000'),
+      cloudGet(env, 'kind=eq.gamescore&deleted=eq.false&data->>date=gte.' + from + '&select=id,data&limit=10000'),
+      cloudGet(env, 'kind=eq.clanpt&deleted=eq.false&data->>week=eq.' + weekStart(today) + '&select=id,data&limit=5000'),
+      cloudGet(env, 'kind=eq.setting&id=eq.battle&select=id,data'),
+    ]);
+    const students = roster.map(s => {
+      const code = cloudCode(s.id), st = statBlank();
+      vocab.filter(v => v.studentId === s.id).forEach(v => addVocab(st, v));
+      games.filter(g => g.sid === code).forEach(g => addGame(st, g));
+      const cp = clan.find(c => c.sid === code);
+      const lv = (games.find(g => g.sid === code) || {}).level || '';
+      return Object.assign({ id: s.id, code, name: s.name, cls: clanOf(s) || (cp && cp.cls) || null, level: lv, clanPts: cp ? cp.pts : 0 }, statOut(st));
+    });
+    return { success: true, from, today, students, battle: Object.assign({ open: true }, setting[0] || {}) };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+async function battleSet(env, payload) {
+  try {
+    const data = { open: !!payload.open, by: String(payload.by || '').slice(0, 20), updatedAt: new Date().toISOString() };
+    await cloudPut(env, 'setting', 'battle', data);
+    return { success: true, battle: data };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+async function battleStatus(env) {
+  try {
+    const r = (await cloudGet(env, 'kind=eq.setting&id=eq.battle&select=id,data'))[0];
+    return { success: true, open: r ? r.open !== false : true };
+  } catch (error) { return { success: true, open: true }; }
+}
+// 학부모 주간 리포트 (아이 코드로 연다 — 부모님 휴대폰 뒤 4자리로 로그인하면 코드를 받는다)
+async function familyReport(env, payload) {
+  try {
+    if (!env.SUPABASE_SERVICE_KEY) return { success: false, error: 'not-configured' };
+    const st0 = await findStudentByCode(env, payload.code);
+    if (st0.error) return { success: false, error: st0.error };
+    const today = seoulToday(), from = weekStart(today), code = st0.code;
+    const roster = await cloudStudents(env);
+    const me = roster.find(s => cloudCode(s.id) === code) || roster.find(s => s.name === st0.name);
+    const [vocab, games, clan, praise, ch] = await Promise.all([
+      me ? cloudGet(env, 'kind=eq.vocab&deleted=eq.false&data->>studentId=eq.' + encodeURIComponent(me.id) + '&data->>date=gte.' + from + '&select=id,data&limit=500') : [],
+      cloudGet(env, 'kind=eq.gamescore&deleted=eq.false&data->>sid=eq.' + encodeURIComponent(code) + '&data->>date=gte.' + from + '&select=id,data&limit=500'),
+      cloudGet(env, 'kind=eq.clanpt&deleted=eq.false&id=eq.' + encodeURIComponent('cp-' + code + '-' + from) + '&select=id,data'),
+      cloudGet(env, 'kind=eq.praise&deleted=eq.false&data->>sid=eq.' + encodeURIComponent(code) + '&select=id,data&limit=200'),
+      cloudGet(env, 'kind=eq.challenge&id=eq.' + encodeURIComponent('ch-' + code + '-' + from) + '&select=id,data'),
+    ]);
+    const st = statBlank(); vocab.forEach(v => addVocab(st, v)); games.forEach(g => addGame(st, g));
+    // 요일별 막대 (월~일)
+    const days = []; for (let i = 0; i < 7; i++) { const t = new Date(from + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + i); days.push(t.toISOString().slice(0, 10)); }
+    const daily = days.map(d => ({ date: d,
+      learnMin: Math.round(vocab.filter(v => v.date === d).reduce((a, v) => a + (Number(v.durationSec) || 0), 0) / 60),
+      gameMin: Math.round(games.filter(g => g.date === d).reduce((a, g) => a + (Number(g.secs) || 0), 0) / 60),
+      done: vocab.some(v => v.date === d && (v.status || 'done') === 'done') }));
+    const challenge = ch[0] ? Object.assign({}, ch[0], { _id: undefined, doneDays: st.days.size }) : null;
+    return { success: true, name: st0.name, code, cls: me ? clanOf(me) : null, from, today, daily,
+      week: statOut(st), clanPts: clan[0] ? clan[0].pts : 0, challenge,
+      praise: praise.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 20).map(p => ({ id: p._id, from: p.from, fromName: p.fromName, text: p.text, at: p.at, read: !!p.read })) };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+async function praiseSend(env, payload, teacher) {
+  try {
+    const text = String(payload.text || '').trim().slice(0, 120);
+    if (!text) return { success: false, error: 'empty' };
+    let code;
+    if (teacher) code = String(payload.sid || '');
+    else { const st = await findStudentByCode(env, payload.code); if (st.error) return { success: false, error: st.error }; code = st.code; }
+    if (!/^[A-Z0-9]{4,12}$/.test(code)) return { success: false, error: 'bad-request' };
+    const at = new Date().toISOString(), id = 'pr-' + code + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await cloudPut(env, 'praise', id, { id, sid: code, from: teacher ? 'teacher' : 'parent', fromName: String(payload.fromName || (teacher ? '선생님' : '엄마·아빠')).slice(0, 12), text, at, date: seoulToday(), read: false });
+    return { success: true };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+// 아이 쪽: 우편함 열기(열면 읽음으로) + 이번 주 챌린지 + 배틀 스위치
+async function praiseInbox(env, payload) {
+  try {
+    const st = await findStudentByCode(env, payload.code); if (st.error) return { success: false, error: st.error };
+    const code = st.code, wk = weekStart(seoulToday());
+    const [list, ch, bt] = await Promise.all([
+      cloudGet(env, 'kind=eq.praise&deleted=eq.false&data->>sid=eq.' + encodeURIComponent(code) + '&select=id,data&limit=200'),
+      cloudGet(env, 'kind=eq.challenge&id=eq.' + encodeURIComponent('ch-' + code + '-' + wk) + '&select=id,data'),
+      battleStatus(env),
+    ]);
+    const items = list.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10);
+    if (payload.markRead) for (const p of items.filter(x => !x.read)) { const id = p._id; delete p._id; p.read = true; await cloudPut(env, 'praise', id, p); }
+    return { success: true, praise: items.map(p => ({ from: p.from, fromName: p.fromName, text: p.text, at: p.at, read: !!p.read })),
+      challenge: ch[0] ? { goal: ch[0].goal, reward: ch[0].reward } : null, battleOpen: bt.open };
+  } catch (error) { return { success: false, error: error.message }; }
+}
+async function challengeSet(env, payload) {
+  try {
+    const st = await findStudentByCode(env, payload.code); if (st.error) return { success: false, error: st.error };
+    const goal = Math.max(1, Math.min(7, Math.round(Number(payload.goal) || 5)));
+    const reward = String(payload.reward || '').trim().slice(0, 40);
+    const wk = weekStart(seoulToday()), id = 'ch-' + st.code + '-' + wk;
+    await cloudPut(env, 'challenge', id, { id, sid: st.code, week: wk, goal, reward, setAt: new Date().toISOString() });
+    return { success: true };
+  } catch (error) { return { success: false, error: error.message }; }
 }
 
 // ── 부모님 휴대폰 뒤 4자리 로그인 ──
@@ -820,6 +1253,65 @@ async function findStudentByPhone4(env, phone4, payload) {
 
   const one = picked[0];
   return { name: one.name, code: one.code || await ensureCode(env, one.page, pages) };
+}
+
+// ── 센텐스뱅크·파닉스 서바이벌 카드 로그인 ──
+// 아이가 부모님 휴대폰 뒤 4자리를 누르면 이름과 함께 원생관리 '학습 현황판'에 적힌 지금 교재(레벨·권·Unit)를 돌려준다.
+// 카드 앱은 그 교재를 바로 열고, 아이는 Unit 만 고른다.
+const SV_LEVELS = { 0: 'Phonics', 1: '240', 2: '520', 3: '860', 4: '1240', 5: '1680' };
+function svBookInfo(book) {
+  const m = /^WE-L(\d+)V(\d+)$/.exec(book || '');
+  if (!m || !SV_LEVELS[m[1]]) return null;
+  return { key: book, level: SV_LEVELS[m[1]], vol: +m[2] };
+}
+function svBookFromTitle(t) {
+  t = String(t || '');
+  let m = /phonics\s*(\d)/i.exec(t);
+  if (m) return 'WE-L0V' + m[1];
+  m = /^\s*(\d{3,4})\s*vol\.?\s*(\d)/i.exec(t);
+  if (m) for (const k in SV_LEVELS) if (SV_LEVELS[k] === m[1]) return 'WE-L' + k + 'V' + m[2];
+  return '';
+}
+function svBookOfBoard(r) {
+  if (!r) return null;
+  const wt = r.wt || {};
+  const key = (wt.book && svBookInfo(wt.book) && wt.done !== wt.book) ? wt.book : svBookFromTitle(r.current && r.current.title);
+  const info = svBookInfo(key);
+  if (!info) return null;
+  // 웨일튜터 기록에서 이 교재로 가장 많이 나간 회차 → 그 회차의 Unit
+  let n = 0;
+  const days = wt.days || {};
+  for (const d of Object.keys(days)) {
+    const mm = /^WE-L(\d+)V(\d+)U(\d)D(\d)$/.exec((days[d] || [])[0] || '');
+    if (mm && 'WE-L' + mm[1] + 'V' + mm[2] === key) n = Math.max(n, (+mm[3] - 1) * 5 + +mm[4]);
+  }
+  let unit = n ? Math.min(4, Math.ceil(Math.min(n, 20) / 5)) : 0;
+  if (!unit && r.current && r.current.total) unit = Math.min(4, Math.floor((+r.current.done || 0) / 5) + 1);
+  return { level: info.level, vol: info.vol, unit: unit || 1 };
+}
+async function svBookOf(env, name) {
+  const key = env.SUPABASE_SERVICE_KEY;
+  if (!key) return null;
+  const list = (await cloudStudents(env)).filter(s => s.name === name && s.status !== '퇴원생' && !s.archived);
+  if (list.length !== 1) return null;
+  const base = (env.SUPABASE_URL || STAFF_CLOUD_URL) + '/rest/v1/records';
+  const res = await fetch(base + '?kind=eq.board&deleted=eq.false&id=eq.' + encodeURIComponent(list[0].id) + '&select=data', { headers: staffCloudHeaders(key) });
+  if (!res.ok) return null;
+  return svBookOfBoard(((await res.json())[0] || {}).data);
+}
+async function svLogin(env, payload) {
+  try {
+    const p4 = String((payload && payload.phone4) || '').trim();
+    if (!/^\d{4}$/.test(p4)) return { success: false, error: '부모님 휴대폰 뒤 4자리를 눌러 주세요' };
+    const st = await findStudentByPhone4(env, p4, payload || {});
+    if (st.choices) return { success: false, choices: st.choices };
+    if (st.error) return { success: false, error: st.error };
+    let book = null;
+    try { book = await svBookOf(env, st.name); } catch (e) { book = null; }
+    return { success: true, name: st.name, code: st.code, book };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 }
 
 // 학생이 부모님 휴대폰 뒤 4자리(또는 예전 학습코드)를 넣으면 이름과 지난 진도를 돌려준다.
@@ -2338,6 +2830,9 @@ async function handleRequest(request, env, ctx) {
       const payload = await request.json().catch(() => ({}));
       return json(await reportVoca(env, payload));
     }
+    if (path === '/api/sv/login' && request.method === 'POST') {
+      return json(await svLogin(env, await request.json().catch(() => ({}))));
+    }
     if (path === '/api/voca/login' && request.method === 'POST') {
       const payload = await request.json().catch(() => ({}));
       return json(await vocaLogin(env, payload));
@@ -2357,6 +2852,62 @@ async function handleRequest(request, env, ctx) {
     if (path === '/api/speak/tts') return speakTts(env, request, ctx);
     if (path === '/api/tutor/turn' && request.method === 'POST') {
       return json(await tutorTurn(env, await request.json().catch(() => ({}))));
+    }
+    // 게임 순위표: 기록 올리기(학생 코드가 있으면 저장) + 순위 받기
+    if (path === '/api/game/score' && request.method === 'POST') {
+      return json(await gameScore(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/ghost/list' && request.method === 'POST') {
+      return json(await ghostList(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/ghost/save' && request.method === 'POST') {
+      return json(await ghostSave(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/clan/board' && request.method === 'POST') {
+      return json(await clanBoard(env, await request.json().catch(() => ({})), false));
+    }
+    if (path === '/api/teacher/overview' && request.method === 'POST') {
+      if (!passwordOk(request, env)) return json({ success: false, error: '비밀번호가 맞지 않아요' }, 401);
+      return json(await teacherOverview(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/teacher/battle' && request.method === 'POST') {
+      if (!env.DASHBOARD_PASSWORD || !passwordOk(request, env)) return json({ success: false, error: '비밀번호가 맞지 않아요' }, 401);
+      return json(await battleSet(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/teacher/praise' && request.method === 'POST') {
+      if (!env.DASHBOARD_PASSWORD || !passwordOk(request, env)) return json({ success: false, error: '비밀번호가 맞지 않아요' }, 401);
+      return json(await praiseSend(env, await request.json().catch(() => ({})), true));
+    }
+    if (path === '/api/battle/status') return json(await battleStatus(env));
+    if (path === '/api/family/report' && request.method === 'POST') {
+      return json(await familyReport(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/praise/send' && request.method === 'POST') {
+      return json(await praiseSend(env, await request.json().catch(() => ({})), false));
+    }
+    if (path === '/api/praise/inbox' && request.method === 'POST') {
+      return json(await praiseInbox(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/challenge/set' && request.method === 'POST') {
+      return json(await challengeSet(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/look/save' && request.method === 'POST') {
+      return json(await lookSave(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/look/list' && request.method === 'POST') {
+      return json(await lookList(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/look/like' && request.method === 'POST') {
+      return json(await lookLike(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/stairs/save' && request.method === 'POST') {
+      return json(await stairsSave(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/stairs/list' && request.method === 'POST') {
+      return json(await stairsList(env, await request.json().catch(() => ({}))));
+    }
+    if (path === '/api/clan/add' && request.method === 'POST') {
+      return json(await clanBoard(env, await request.json().catch(() => ({})), true));
     }
     if (path === '/api/voca/save' && request.method === 'POST') {
       const payload = await request.json().catch(() => ({}));
