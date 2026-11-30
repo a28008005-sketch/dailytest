@@ -1,0 +1,35 @@
+name: phone scorer build + parity
+on:
+  push:
+    paths: ["speak/whale-scorer.js", "voice-server/parity/**", ".github/workflows/phone-scorer.yml", "voice-server/words.txt"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: voice-server } }
+    env:
+      PHONE_MODEL_DIR: ${{ github.workspace }}/voice-server/data/models/hubert-phone-ctc
+      NLTK_DATA: ${{ github.workspace }}/voice-server/nltk_data
+      LEXICON_PATH: ${{ github.workspace }}/voice-server/lexicon.json
+      WHISPER_MODEL: "off"
+      ORT_LEAN: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt gtts==2.5.4
+      - run: python download_models.py
+      - run: python parity/make.py
+      - name: JS (phone) vs Python (server)
+        run: cd parity && npm init -y >/dev/null && npm i onnxruntime-web@1.20.1 >/dev/null && node check.mjs ../data/models/hubert-phone-ctc/model.int8.onnx
+      - name: save phone scorer files
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add speak/model/vocab.json speak/model/scorer.json speak/model/lexicon-ipa.json
+          git diff --cached --quiet || (git commit -m "휴대폰 채점기 사전·채점기 파일 (자동 생성)" && git push)
