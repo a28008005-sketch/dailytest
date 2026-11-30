@@ -20,8 +20,10 @@ for (let i = 0; i < 5; i++) {
   await p.click('#micBtn');
   await p.waitForFunction(() => document.querySelector('#micBtn').className === 'micbtn' && !document.querySelector('#resBox').hidden, null, { timeout: 30000 });
   const s = Date.now();
-  await p.waitForFunction(() => !/채점 중/.test(document.querySelector('#resMsg').textContent), null, { timeout: 60000 });
-  console.log(`item ${i + 1}: ${await p.textContent('#rTarget')} -> ${await p.textContent('#resScore')} (${Date.now() - s} ms after recording)`);
+  try { await p.waitForFunction(() => !/채점 중/.test(document.querySelector('#resMsg').textContent), null, { timeout: 60000 }); }
+  catch (e) { console.log('TIMEOUT state', await p.evaluate(() => JSON.stringify({ ps: { ready: PS.ready, failed: PS.failed, err: PS.err, pending: Object.keys(PS.cb).length }, res: S && S.res.map(r => ({ t: r.tries, p: r.pending, last: r.last && { pending: r.last.pending, s: r.last.scores, no: r.last.noScore } })) }))); throw e; }
+  const st = await p.evaluate(i => { const r = S.res[i]; return JSON.stringify({ last: r.last && { s: r.last.scores, w: (r.last.words || []).map(w => w.w + ':' + w.acc + ':' + w.err), no: r.last.noScore } }); }, i);
+  console.log(`item ${i + 1}: ${await p.textContent('#rTarget')} -> shown "${await p.textContent('#resScore')}" (${Date.now() - s} ms after recording) ${st}`);
   await p.click('#bNext');
 }
 await p.waitForSelector('#vDone:not([hidden])', { timeout: 60000 });
