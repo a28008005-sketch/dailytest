@@ -7,7 +7,7 @@
 
 채점은 공개 프로그램 pronunciation-service(Apache-2.0, dris1153)의 v2 엔진을 그대로 쓴다
 (HuBERT 음소 모델 ONNX INT8 + speechocean762 전문가 점수로 학습한 채점기). 원본 저작권 표시는 NOTICE·LICENSE.
-받아쓰기는 faster-whisper(MIT) base.en 모델.
+받아쓰기는 faster-whisper(MIT) tiny.en 모델 (무료 서버 메모리 512MB 에 맞춤, WHISPER_MODEL 로 바꿀 수 있음).
 
 열쇠: 환경 변수 WHALE_KEY 를 넣으면 X-Whale-Key 머리말이 맞는 요청만 받는다(비우면 누구나).
 """
@@ -45,7 +45,7 @@ def _assess_service():
 def _whisper():
     if _state["whisper"] is None:
         from faster_whisper import WhisperModel
-        name = os.environ.get("WHISPER_MODEL", "base.en")
+        name = os.environ.get("WHISPER_MODEL", "tiny.en")
         _state["whisper"] = WhisperModel(name, device="cpu", compute_type="int8",
                                          download_root=os.environ.get("WHISPER_DIR", "/app/whisper"))
     return _state["whisper"]
@@ -64,7 +64,9 @@ async def _warm() -> None:
 @app.get("/")
 @app.get("/health")
 async def health() -> dict:
+    import resource
     return {
+        "memMB": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024),
         "ok": _state["assess"] is not None,
         "assess": _state["assess"] is not None,
         "transcribe": _state["whisper"] is not None,

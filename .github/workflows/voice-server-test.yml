@@ -6,20 +6,32 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        whisper: [tiny.en, base.en]
     defaults: { run: { working-directory: voice-server } }
     env:
       PHONE_MODEL_DIR: ${{ github.workspace }}/voice-server/data/models/hubert-phone-ctc
       NLTK_DATA: ${{ github.workspace }}/voice-server/nltk_data
       WHISPER_DIR: ${{ github.workspace }}/voice-server/whisper
+      WHISPER_MODEL: ${{ matrix.whisper }}
       PHONE_MODEL_INT8: "true"
-      MAX_CONCURRENT_INFERENCES: "2"
+      MAX_CONCURRENT_INFERENCES: "1"
+      OMP_NUM_THREADS: "1"
+      MALLOC_ARENA_MAX: "2"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libsndfile1
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pip install -r requirements.txt gtts==2.5.4 httpx==0.28.1
       - run: python download_models.py
       - run: python tests/smoke.py
-      - name: docker image builds
-        run: docker build -t whale-voice . && docker run -d -p 7860:7860 --name wv whale-voice && for i in $(seq 1 60); do curl -sf localhost:7860/health && break; sleep 3; done; curl -s localhost:7860/health
+      - name: docker image runs within 512MB (like Render free)
+        run: |
+          docker build --build-arg X=1 -t whale-voice .
+          docker run -d -m 512m --memory-swap 512m -e PORT=10000 -e WHISPER_MODEL=${{ matrix.whisper }} -p 10000:10000 --name wv whale-voice
+          for i in $(seq 1 60); do curl -sf localhost:10000/health && break; sleep 3; done
+          cd tests && REMOTE_URL=http://localhost:10000 python smoke.py
+          curl -s localhost:10000/health; echo; docker stats --no-stream wv; docker inspect wv --format 'OOMKilled={{.State.OOMKilled}}'

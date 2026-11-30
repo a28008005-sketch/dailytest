@@ -1,8 +1,7 @@
-# 웨일리 음성 서버 — Hugging Face Spaces(무료 CPU)에서 그대로 돌아가게 만든 이미지
+# 웨일리 음성 서버 — Render 무료 서버(메모리 512MB)나 아무 Docker 서버에서 그대로 돌아가는 이미지
+# 서버가 정해 주는 PORT 로 열린다 (Render 10000, Hugging Face 7860)
 FROM python:3.11-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
- && rm -rf /var/lib/apt/lists/*
 
 RUN useradd -m -u 1000 user
 WORKDIR /app
@@ -14,8 +13,10 @@ ENV PHONE_MODEL_DIR=/app/data/models/hubert-phone-ctc \
     PHONE_MODEL_INT8=true \
     NLTK_DATA=/app/nltk_data \
     WHISPER_DIR=/app/whisper \
-    WHISPER_MODEL=base.en \
-    MAX_CONCURRENT_INFERENCES=2 \
+    WHISPER_MODEL=tiny.en \
+    MAX_CONCURRENT_INFERENCES=1 \
+    OMP_NUM_THREADS=1 \
+    MALLOC_ARENA_MAX=2 \
     HF_HUB_DISABLE_TELEMETRY=1 \
     PYTHONUNBUFFERED=1
 
@@ -27,4 +28,4 @@ RUN chown -R user:user /app
 USER user
 
 EXPOSE 7860
-CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "7860", "--workers", "1"]
+CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]

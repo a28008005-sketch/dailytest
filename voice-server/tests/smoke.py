@@ -112,4 +112,6 @@ with _client as c:
     if bad:
         print("FAILED:", bad)
         sys.exit(1)
+    import resource
+    print("PEAK_MEMORY_MB", round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024), "whisper=", os.environ.get("WHISPER_MODEL"))
     print("ALL OK")

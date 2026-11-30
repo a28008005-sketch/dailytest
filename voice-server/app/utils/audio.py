@@ -10,9 +10,7 @@ import tempfile
 from functools import lru_cache
 from pathlib import Path
 
-import librosa
 import numpy as np
-import soundfile as sf
 from loguru import logger
 
 from app.core.config import get_settings
@@ -52,6 +50,7 @@ _INMEMORY_DURATION_MIMES = frozenset({
 
 
 def _duration_from_soundfile_bytes(audio_bytes: bytes) -> float:
+    import soundfile as sf  # 웨일리: 필요할 때만 (메모리 절약)
     """Read duration from a WAV/FLAC byte string via soundfile.info()."""
     with sf.SoundFile(io.BytesIO(audio_bytes)) as f:
         return float(len(f) / f.samplerate)
@@ -358,6 +357,14 @@ def load_audio_from_bytes(
     settings = get_settings()
     target_sr = target_sr or settings.audio_sample_rate
 
+    # 웨일리: 앱이 보내는 16비트 모노 WAV 는 표준 라이브러리로 바로 읽는다 (librosa 없이, 메모리 절약)
+    fast = _read_pcm_wav(audio_bytes, target_sr)
+    if fast is not None:
+        return fast, target_sr
+
+    import librosa  # noqa: F811  다른 형식일 때만
+    import soundfile as sf  # noqa: F811
+
     suffix = _can_use_bytesio(audio_bytes)
     if suffix is not None:
         # Fast path — in-memory loading for container formats
@@ -405,11 +412,32 @@ def load_audio_from_bytes(
             Path(wav_path).unlink(missing_ok=True)
 
 
+def _read_pcm_wav(audio_bytes: bytes, target_sr: int) -> np.ndarray | None:
+    """16비트 PCM WAV → float32 모노, 필요하면 target_sr 로 선형 보간. 다른 형식이면 None."""
+    import wave
+
+    try:
+        with wave.open(io.BytesIO(audio_bytes)) as w:
+            if w.getsampwidth() != 2 or w.getcomptype() != "NONE":
+                return None
+            ch, sr = w.getnchannels(), w.getframerate()
+            data = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32768.0
+    except (wave.Error, EOFError):
+        return None
+    if ch > 1:
+        data = data.reshape(-1, ch).mean(axis=1)
+    if sr != target_sr and len(data):
+        n = int(round(len(data) * target_sr / sr))
+        data = np.interp(np.linspace(0, len(data) - 1, n), np.arange(len(data)), data).astype(np.float32)
+    return data
+
+
 def load_audio_from_path(
     path: str | Path,
     target_sr: int | None = None,
 ) -> tuple[np.ndarray, int]:
     """Load audio from a file path."""
+    import librosa  # noqa: F811
     settings = get_settings()
     target_sr = target_sr or settings.audio_sample_rate
     waveform, sr = librosa.load(str(path), sr=target_sr, mono=True)

@@ -23,6 +23,6 @@ print(G2p()("What is it?"))
 
 from faster_whisper import WhisperModel  # noqa: E402
 
-WhisperModel(os.environ.get("WHISPER_MODEL", "base.en"), device="cpu", compute_type="int8",
+WhisperModel(os.environ.get("WHISPER_MODEL", "tiny.en"), device="cpu", compute_type="int8",
              download_root=os.environ.get("WHISPER_DIR", "/app/whisper"))
 print("whisper ready")
