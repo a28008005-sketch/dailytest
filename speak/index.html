@@ -598,14 +598,16 @@ function itemsOf(id, raw) {
   DB.days[id].items.forEach(function (it) { (it[2] === 'word' ? words : sents).push({ en: it[0], ko: it[1], kind: it[2] === 'word' ? 'word' : 'sent' }); });
   return words.concat(sents); // 단어로 입을 풀고 문장으로
 }
+var dayFrom = '';
 function chooseDay() {
-  if (SAMPLE) return SAMPLE_DAY;
+  if (SAMPLE) { dayFrom = ''; return SAMPLE_DAY; }
   var q = new URLSearchParams(location.search).get('d');
-  if (q && DB.days[q]) return q;
+  if (q && DB.days[q]) { dayFrom = '선생님이 보낸 숙제 Day'; return q; }
   var last = LS.get('pick', null);
-  if (last && last.date === todayStr() && DB.days[last.id]) return last.id; // 오늘 직접 고른 날짜
-  if (vocaDay && DB.days[vocaDay]) return vocaDay;                          // 웨일리 보카에서 공부 중인 날짜
-  if (last && DB.days[last.id]) return last.id;
+  if (last && last.date === todayStr() && DB.days[last.id]) { dayFrom = '오늘 직접 고른 Day'; return last.id; }
+  if (vocaDay && DB.days[vocaDay]) { dayFrom = '📘 웨일리 보카 진도에 맞춘 Day'; return vocaDay; }
+  if (last && DB.days[last.id]) { dayFrom = '지난번에 한 Day'; return last.id; }
+  dayFrom = '';
   return dayIds('lv240')[0] || Object.keys(DB.days)[0];
 }
 function pickDay(id) { dayId = id; LS.set('pick', { id: id, date: todayStr() }); renderMission(); renderPick(); }
@@ -631,10 +633,20 @@ function login(extra) {
     msg((j && j.error) || '인터넷 연결을 확인해 주세요.');
   });
 }
+// 웨일리 보카에서 '오늘 공부한 Day'를 그대로 연다 (보카 앱과 같은 규칙)
+//  · 오늘 보카를 했으면 그 Day
+//  · 지난번에 하다 만 Day가 남아 있으면 보카가 다음 날로 넘기는 것처럼 그다음 Day
+//  · 그 밖에는 보카의 현재 Day
 function vocaFromLogin(j) {
   if (!j || !j.levelId || !DB) return;
   var ids = dayIds(j.levelId); if (!ids.length) return;
-  vocaDay = ids[Math.max(0, Math.min(ids.length - 1, Number(j.dayIdx) || 0))];
+  var idx = Math.max(0, Math.min(ids.length - 1, Number(j.dayIdx) || 0));
+  var pt = j.progress && j.progress.partial;
+  if (pt && pt.dayId && DB.days[pt.dayId]) {
+    if (pt.date === todayStr()) { vocaDay = pt.dayId; return; }
+    if (ids[idx] === pt.dayId) idx = Math.min(idx + 1, ids.length - 1);
+  }
+  vocaDay = ids[idx];
 }
 $('#ph4Go').onclick = function () { login(); };
 $('#ph4').onkeydown = function (e) { if (e.key === 'Enter') login(); };
@@ -683,7 +695,7 @@ function renderMission() {
   $('#mLevel').textContent = lvName(d.L);
   $('#mTitle').textContent = d.label;
   var s = its.filter(function (x) { return x.kind === 'sent'; })[0];
-  $('#mFirst').textContent = s ? '“' + s.en + '” 외' : '';
+  $('#mFirst').innerHTML = (s ? esc('“' + s.en + '” 외') : '') + (dayFrom ? '<br><span style="font-size:13px;color:var(--blue-d)">' + esc(dayFrom) + '</span>' : '');
   $('#mW').textContent = its.filter(function (x) { return x.kind === 'word'; }).length + '개';
   $('#mS').textContent = its.filter(function (x) { return x.kind === 'sent'; }).length + '개';
   $('#mT').textContent = talkCount() + '문제';
