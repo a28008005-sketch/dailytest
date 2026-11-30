@@ -6,10 +6,10 @@
  * - 그림·아이콘·글꼴은 보관본을 먼저 쓴다.
  * - 학원 서버(로그인·채점·녹음 전송)는 절대 보관하지 않는다.
  */
-var VERSION = 'speak-2026-11-30';
+var VERSION = 'speak-2026-11-30b';
 var SHELL = [
   './', './index.html', './report.html', './install.html', './manifest.webmanifest',
-  './whale-scorer.js', './scorer-worker.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
+  './audio-map.js', './whale-scorer.js', './scorer-worker.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   '../arcade/img/bgSea.jpg',
   '../arcade/img/whale.webp', '../arcade/img/whale_happy.webp', '../arcade/img/whale_sad.webp',
@@ -55,5 +55,5 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== location.origin) return;
   if (req.mode === 'navigate' || /\.html$|\/$/.test(url.pathname) || /\.webmanifest$/.test(url.pathname)) { event.respondWith(networkFirst(req)); return; }
   if (/\.(js|json)$/.test(url.pathname)) { event.respondWith(networkFirst(req)); return; }
-  if (/\.(png|jpg|webp|svg|woff2?)$/.test(url.pathname)) { event.respondWith(cacheFirst(req)); return; }
+  if (/\.(png|jpg|webp|svg|woff2?|mp3)$/.test(url.pathname)) { event.respondWith(cacheFirst(req)); return; }
 });

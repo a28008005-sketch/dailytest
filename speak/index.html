@@ -476,6 +476,7 @@ details.pick summary::-webkit-details-marker{display:none}
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="audio-map.js"></script>
 <script>
 'use strict';
 var API = 'https://hello-world.a28008005.workers.dev';
@@ -751,11 +752,16 @@ function phoneAssess(wavBlob, ref) {
 /* ═══ 원어민 소리 ═══ */
 var player = null, speakRun = 0;
 function stopAudio() { speakRun++; if (player) { try { player.pause(); } catch (e) {} player = null; } try { speechSynthesis.cancel(); } catch (e) {} }
+// 원어민 녹음: 데일리 듣기 음원을 문장·단어별로 잘라 둔 것 (speak/audio-map.js, _src/speak/build_audio.py)
+function audNorm(t) { return String(t).toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function nativeClip(text) { var m = window.SPEAK_AUD || {}; return m[audNorm(text)] || null; }
 function speak(text, opt) {
   opt = opt || {}; stopAudio(); var my = speakRun;
+  var clip = !opt.ko && nativeClip(text);
   return new Promise(function (done) {
     var fin = false, end = function () { if (!fin) { fin = true; done(); } };
-    var a = new Audio(API + '/api/speak/tts?t=' + encodeURIComponent(text) + (opt.slow ? '&slow=1' : '') + (opt.ko ? '&lang=ko' : ''));
+    var a = new Audio(clip || (API + '/api/speak/tts?t=' + encodeURIComponent(text) + (opt.slow ? '&slow=1' : '') + (opt.ko ? '&lang=ko' : '')));
+    if (clip && opt.slow) { a.playbackRate = 0.7; a.preservesPitch = true; a.mozPreservesPitch = true; a.webkitPreservesPitch = true; }
     player = a; a.onended = end;
     var fallback = function () { if (my !== speakRun) return end(); deviceSay(text, opt).then(end); };
     a.onerror = fallback; a.play().catch(fallback);
