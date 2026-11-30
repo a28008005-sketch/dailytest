@@ -354,6 +354,7 @@ details.pick summary::-webkit-details-marker{display:none}
         <div class="selrow"><select id="selLv" aria-label="레벨"></select><select id="selDay" aria-label="날짜"></select></div>
       </details>
       <p class="note" id="micNote"></p>
+      <p class="note" id="phoneNote" hidden></p>
     </div>
 
     <div class="card install" id="installBox" hidden>
@@ -650,7 +651,7 @@ function goHome() {
   $('#meChip').textContent = '🐳 ' + me.name + ' ▾'; $('#meChip').hidden = SAMPLE;
   $('.stats').hidden = SAMPLE; $('#tutorBox').hidden = SAMPLE; $('#pickBox').hidden = SAMPLE; $('#nodeT').hidden = SAMPLE;
   $('#mKind').textContent = SAMPLE ? '체험하기' : '오늘의 항해'; $('#mEnd').textContent = SAMPLE ? '점수 보기' : '선생님께';
-  renderInstall();
+  renderInstall(); phoneScorerStart(); phoneNote();
   if (SAMPLE) {
     $('#hello').innerHTML = '웨일리 스피킹 체험!<small>단어 3개, 문장 2개를 읽으면 발음을 분석해 줘요. 로그인 없이 해 볼 수 있어요.</small>';
     dayId = chooseDay(); renderMission(); $('#recentBox').hidden = true;
@@ -694,6 +695,45 @@ function renderPick() {
   sd.innerHTML = dayIds(L).map(function (id) { return '<option value="' + id + '"' + (id === dayId ? ' selected' : '') + '>' + esc(DB.days[id].label) + '</option>'; }).join('');
   sl.onchange = function () { pickDay(dayIds(sl.value)[0]); };
   sd.onchange = function () { pickDay(sd.value); };
+}
+
+/* ═══ 휴대폰 채점기 (서버 없이 휴대폰에서 바로 채점, 안 되면 서버로) ═══ */
+var PS = { w: null, ready: false, failed: false, p: 0, cb: {}, n: 0 };
+function phoneNote() {
+  var el = $('#phoneNote'); if (!el) return;
+  el.hidden = !PS.w && !PS.failed;
+  el.textContent = PS.ready ? '⚡ 휴대폰 채점 준비 완료 — 점수가 바로 나와요'
+    : PS.failed ? '휴대폰 채점을 쓸 수 없어서 학원 서버로 채점해요 (조금 느려요)'
+    : '⚡ 휴대폰 채점기 준비 중 ' + Math.round(PS.p * 100) + '% (처음 한 번 약 120MB, 와이파이 권장)';
+}
+function phoneScorerStart() {
+  if (PS.w || PS.failed || !window.Worker || !window.WebAssembly) return;
+  var c = navigator.connection; if (c && (c.saveData)) return; // 데이터 절약 모드면 받지 않는다
+  try { PS.w = new Worker('scorer-worker.js'); } catch (e) { PS.failed = true; return; }
+  PS.w.onmessage = function (e) {
+    var m = e.data || {};
+    if (m.type === 'progress') { PS.p = m.p; phoneNote(); }
+    else if (m.type === 'ready') { PS.ready = true; phoneNote(); }
+    else if (m.type === 'fail') { PS.failed = true; PS.ready = false; phoneNote(); }
+    else if (m.type === 'result' && PS.cb[m.id]) { var f = PS.cb[m.id]; delete PS.cb[m.id]; f(m.r); }
+  };
+  PS.w.onerror = function () { PS.failed = true; PS.ready = false; phoneNote(); };
+  PS.w.postMessage({ type: 'load' }); phoneNote();
+}
+function wavToFloat(buf) { // encodeWav 가 만든 16kHz 16비트 WAV (머리 44바이트)
+  var v = new DataView(buf), n = (buf.byteLength - 44) / 2, out = new Float32Array(n);
+  for (var i = 0; i < n; i++) out[i] = v.getInt16(44 + i * 2, true) / 32768;
+  return out;
+}
+function phoneAssess(wavBlob, ref) {
+  return wavBlob.arrayBuffer().then(function (buf) {
+    return new Promise(function (resolve) {
+      var id = ++PS.n, wave = wavToFloat(buf);
+      PS.cb[id] = resolve;
+      PS.w.postMessage({ type: 'assess', id: id, wave: wave, ref: ref }, [wave.buffer]);
+      setTimeout(function () { if (PS.cb[id]) { delete PS.cb[id]; resolve({ success: false, error: 'timeout' }); } }, 25000);
+    });
+  });
 }
 
 /* ═══ 원어민 소리 ═══ */
@@ -950,6 +990,10 @@ async function readTake() {
 
   var p = (async function () {
     var j = null;
+    if (PS.ready) {
+      j = await phoneAssess(take.wav, it.en);
+      if (!(j && (j.success || j.error === 'no-speech'))) j = null; // 사전에 없는 단어 등 → 서버로
+    }
     for (var t = 0; t < 2 && !(j && (j.success || j.error === 'no-speech')); t++) {
       try {
         var r = await fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code) + '&ref=' + encodeURIComponent(it.en), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav });

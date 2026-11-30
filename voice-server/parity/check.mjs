@@ -13,7 +13,7 @@ let worst = 0, bad = 0;
 for (let k = 0; k < exp.length; k++) {
   const b = fs.readFileSync(`wav/${k}.wav`), dv = new DataView(b.buffer, b.byteOffset);
   let off = 12; while (b.toString('ascii', off, off + 4) !== 'data') off += 8 + dv.getUint32(off + 4, true);
-  const n = dv.getUint32(off + 4, true) / 2, wave = new Float32Array(n);
+  const n = Math.floor(Math.min(dv.getUint32(off + 4, true), b.length - off - 8) / 2), wave = new Float32Array(n);
   for (let i = 0; i < n; i++) wave[i] = dv.getInt16(off + 8 + i * 2, true) / 32768;
   const t = Date.now(); const r = await sc.assess(wave, exp[k].ref); const ms = Date.now() - t;
   const e = exp[k];

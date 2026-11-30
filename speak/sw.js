@@ -6,9 +6,10 @@
  * - 그림·아이콘·글꼴은 보관본을 먼저 쓴다.
  * - 학원 서버(로그인·채점·녹음 전송)는 절대 보관하지 않는다.
  */
-var VERSION = 'speak-2026-11-29';
+var VERSION = 'speak-2026-11-30';
 var SHELL = [
   './', './index.html', './report.html', './install.html', './manifest.webmanifest',
+  './whale-scorer.js', './scorer-worker.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   '../arcade/img/bgSea.jpg',
   '../arcade/img/whale.webp', '../arcade/img/whale_happy.webp', '../arcade/img/whale_sad.webp',
@@ -16,7 +17,7 @@ var SHELL = [
   '../arcade/img/crab_happy.webp', '../arcade/img/octo_happy.webp', '../arcade/img/turtle_happy.webp',
   '../arcade/img/seal_happy.webp', '../arcade/img/clown_happy.webp'
 ];
-var STATIC_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+var STATIC_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(VERSION).then(function (cache) {
@@ -53,5 +54,6 @@ self.addEventListener('fetch', function (event) {
   if (STATIC_HOSTS.indexOf(url.hostname) >= 0) { event.respondWith(cacheFirst(req)); return; }
   if (url.origin !== location.origin) return;
   if (req.mode === 'navigate' || /\.html$|\/$/.test(url.pathname) || /\.webmanifest$/.test(url.pathname)) { event.respondWith(networkFirst(req)); return; }
+  if (/\.(js|json)$/.test(url.pathname)) { event.respondWith(networkFirst(req)); return; }
   if (/\.(png|jpg|webp|svg|woff2?)$/.test(url.pathname)) { event.respondWith(cacheFirst(req)); return; }
 });
