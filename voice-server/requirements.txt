@@ -1,0 +1,14 @@
+# 웨일리 음성 서버 — PyTorch 없이 가볍게 (원본 requirements.txt 에서 v2 에 필요한 것만)
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+onnxruntime==1.20.1
+librosa==0.10.2.post1
+soundfile==0.13.1
+g2p-en==2.1.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+numpy==1.26.4
+loguru==0.7.3
+huggingface_hub==0.26.5
+faster-whisper==1.1.0

@@ -1,0 +1,25 @@
+name: voice-server test
+on:
+  push:
+    paths: ["voice-server/**", ".github/workflows/voice-server-test.yml"]
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: voice-server } }
+    env:
+      PHONE_MODEL_DIR: ${{ github.workspace }}/voice-server/data/models/hubert-phone-ctc
+      NLTK_DATA: ${{ github.workspace }}/voice-server/nltk_data
+      WHISPER_DIR: ${{ github.workspace }}/voice-server/whisper
+      PHONE_MODEL_INT8: "true"
+      MAX_CONCURRENT_INFERENCES: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libsndfile1
+      - run: pip install -r requirements.txt gtts==2.5.4 httpx==0.28.1
+      - run: python download_models.py
+      - run: python tests/smoke.py
+      - name: docker image builds
+        run: docker build -t whale-voice . && docker run -d -p 7860:7860 --name wv whale-voice && for i in $(seq 1 60); do curl -sf localhost:7860/health && break; sleep 3; done; curl -s localhost:7860/health
