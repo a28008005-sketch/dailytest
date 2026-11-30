@@ -7,7 +7,8 @@
 
 채점은 공개 프로그램 pronunciation-service(Apache-2.0, dris1153)의 v2 엔진을 그대로 쓴다
 (HuBERT 음소 모델 ONNX INT8 + speechocean762 전문가 점수로 학습한 채점기). 원본 저작권 표시는 NOTICE·LICENSE.
-받아쓰기는 faster-whisper(MIT) tiny.en 모델 (무료 서버 메모리 512MB 에 맞춤, WHISPER_MODEL 로 바꿀 수 있음).
+받아쓰기(자유 대화)는 기본으로 꺼 둔다(WHISPER_MODEL=off). 무료 서버 512MB 에 맞추려고 학원 워커가 Cloudflare 무료 AI 로 받아쓴다.
+메모리가 넉넉한 서버라면 WHISPER_MODEL=tiny.en 이나 base.en 으로 켤 수 있다.
 
 열쇠: 환경 변수 WHALE_KEY 를 넣으면 X-Whale-Key 머리말이 맞는 요청만 받는다(비우면 누구나).
 """
@@ -43,9 +44,11 @@ def _assess_service():
 
 
 def _whisper():
+    if os.environ.get("WHISPER_MODEL", "off") == "off":
+        raise RuntimeError("whisper off")
     if _state["whisper"] is None:
         from faster_whisper import WhisperModel
-        name = os.environ.get("WHISPER_MODEL", "tiny.en")
+        name = os.environ.get("WHISPER_MODEL")
         _state["whisper"] = WhisperModel(name, device="cpu", compute_type="int8",
                                          download_root=os.environ.get("WHISPER_DIR", "/app/whisper"))
     return _state["whisper"]
@@ -54,7 +57,10 @@ def _whisper():
 @app.on_event("startup")
 async def _warm() -> None:
     # 첫 아이가 기다리지 않게 미리 불러 둔다. 실패해도 서버는 뜨고 /health 에 이유가 보인다.
-    for name, fn in (("assess", _assess_service), ("whisper", _whisper)):
+    jobs = [("assess", _assess_service)]
+    if os.environ.get("WHISPER_MODEL", "off") != "off":
+        jobs.append(("whisper", _whisper))
+    for name, fn in jobs:
         try:
             await asyncio.to_thread(fn)
         except Exception as exc:  # noqa: BLE001

@@ -13,14 +13,16 @@ ENV PHONE_MODEL_DIR=/app/data/models/hubert-phone-ctc \
     PHONE_MODEL_INT8=true \
     NLTK_DATA=/app/nltk_data \
     WHISPER_DIR=/app/whisper \
-    WHISPER_MODEL=tiny.en \
+    WHISPER_MODEL=off \
+    ORT_LEAN=1 \
+    LEXICON_PATH=/app/lexicon.json \
     MAX_CONCURRENT_INFERENCES=1 \
     OMP_NUM_THREADS=1 \
     MALLOC_ARENA_MAX=2 \
     HF_HUB_DISABLE_TELEMETRY=1 \
     PYTHONUNBUFFERED=1
 
-COPY download_models.py .
+COPY download_models.py words.txt ./
 RUN python download_models.py
 
 COPY . .

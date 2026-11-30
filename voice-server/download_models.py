@@ -19,10 +19,20 @@ for res in ("averaged_perceptron_tagger", "averaged_perceptron_tagger_eng", "cmu
 
 from g2p_en import G2p  # noqa: E402  사전을 미리 풀어 둔다
 
-print(G2p()("What is it?"))
+g2p = G2p()
+print(g2p("What is it?"))
 
-from faster_whisper import WhisperModel  # noqa: E402
+# 교재 단어 발음 사전: 서버가 g2p_en 을 메모리에 올리지 않아도 되게 미리 만들어 둔다
+import json  # noqa: E402
 
-WhisperModel(os.environ.get("WHISPER_MODEL", "tiny.en"), device="cpu", compute_type="int8",
-             download_root=os.environ.get("WHISPER_DIR", "/app/whisper"))
-print("whisper ready")
+words = [w.strip() for w in open("words.txt", encoding="utf-8") if w.strip()]
+lex = {w: [p for p in g2p(w) if p.strip()] for w in words}
+json.dump(lex, open(os.environ.get("LEXICON_PATH", "lexicon.json"), "w", encoding="utf-8"), ensure_ascii=False)
+print("lexicon words:", len(lex))
+
+if os.environ.get("WHISPER_MODEL", "off") != "off":
+    from faster_whisper import WhisperModel  # noqa: E402
+
+    WhisperModel(os.environ["WHISPER_MODEL"], device="cpu", compute_type="int8",
+                 download_root=os.environ.get("WHISPER_DIR", "/app/whisper"))
+    print("whisper ready")

@@ -19,7 +19,13 @@ class PhoneModel:
         opts.intra_op_num_threads = intra_op_threads
         opts.inter_op_num_threads = 1
         opts.enable_mem_pattern = False  # input length differs per request
-        opts.enable_cpu_mem_arena = True
+        # 웨일리: 무료 서버(512MB)용 — 메모리 풀·가중치 미리 펼치기를 끄면 속도는 조금 느려지고 메모리는 크게 준다
+        import os
+        lean = os.environ.get("ORT_LEAN", "1") == "1"
+        opts.enable_cpu_mem_arena = not lean
+        if lean:
+            opts.add_session_config_entry("session.disable_prepacking", "1")
+            opts.add_session_config_entry("session.use_device_allocator_for_initializers", "1")
         model_path = model_dir / ("model.int8.onnx" if int8 else "model.onnx")
         # onnxruntime raises its own NoSuchFile, which callers can't tell from a corrupt model
         for path in (model_path, model_dir / "vocab.json"):

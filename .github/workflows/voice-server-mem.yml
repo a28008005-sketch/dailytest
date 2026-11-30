@@ -15,6 +15,9 @@ jobs:
       MAX_CONCURRENT_INFERENCES: "1"
       OMP_NUM_THREADS: "1"
       MALLOC_ARENA_MAX: "2"
+      LEXICON_PATH: ${{ github.workspace }}/voice-server/lexicon.json
+      ORT_LEAN: "1"
+      WHISPER_MODEL: "off"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,4 +25,16 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pip install -r requirements.txt gtts==2.5.4 httpx==0.28.1
       - run: python download_models.py && ls -la data/models/hubert-phone-ctc
-      - run: WITH_WHISPER=1 python tests/memprofile.py
+      - run: python tests/memprofile.py
+      - run: python tests/smoke.py
+      - name: real container under a hard 512MB limit (like Render free)
+        run: |
+          docker build -t whale-voice .
+          docker run -d -m 512m --memory-swap 512m -e PORT=10000 -p 10000:10000 --name wv whale-voice
+          for i in $(seq 1 80); do curl -sf localhost:10000/health && break; sleep 3; done; echo
+          docker logs wv 2>&1 | tail -5
+          REMOTE_URL=http://localhost:10000 python tests/smoke.py
+          curl -s localhost:10000/health; echo
+          docker stats --no-stream wv
+          docker inspect wv --format 'OOMKilled={{.State.OOMKilled}} Running={{.State.Running}}'
+

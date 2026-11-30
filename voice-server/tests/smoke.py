@@ -91,7 +91,7 @@ with _client as c:
             print(f"{label:45s} {ms:5d}ms FAIL {r}")
     r = c.post("/assess", files={"audio": ("s.wav", silence(), "audio/wav")}, data={"ref": "pen"}).json()
     print("silence ->", r)
-    for text in ("My bag is blue.", "I like red skirts because they are pretty."):
+    for text in (("My bag is blue.", "I like red skirts because they are pretty.") if os.environ.get("WHISPER_MODEL", "off") != "off" else ()):
         t0 = time.time()
         r = c.post("/transcribe", files={"audio": ("t.wav", wav16k(text), "audio/wav")}).json()
         print(f"transcribe {round((time.time()-t0)*1000)}ms:", text, "->", r)

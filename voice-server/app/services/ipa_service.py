@@ -72,13 +72,29 @@ class IPAService:
     """Converts English text ↔ IPA phonemes."""
 
     def __init__(self) -> None:
-        _ensure_nltk_data()
+        # 웨일리: 교재 단어(약 2,900개)는 미리 만든 작은 발음 사전(lexicon.json)에서 바로 찾는다.
+        # g2p_en(사전+품사 모델, 메모리 약 130MB)은 사전에 없는 단어가 처음 나올 때만 불러온다.
+        import json
+        import os
 
-        # Lazy import to avoid heavy load at module level
-        from g2p_en import G2p
+        self._g2p = None
+        self._lex: dict[str, list[str]] = {}
+        path = os.environ.get("LEXICON_PATH", "lexicon.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                self._lex = json.load(f)
+            logger.info("IPAService lexicon: {} words", len(self._lex))
+        else:
+            self._load_g2p()
 
-        self._g2p = G2p()
-        logger.info("IPAService initialised (g2p_en)")
+    def _load_g2p(self) -> None:
+        if self._g2p is None:
+            _ensure_nltk_data()
+            # Lazy import to avoid heavy load at module level
+            from g2p_en import G2p
+
+            self._g2p = G2p()
+            logger.info("IPAService initialised (g2p_en)")
 
     # ── public API ───────────────────────────────────────────
 
@@ -137,7 +153,10 @@ class IPAService:
            of the instance — but that scenario does not apply in this
            architecture.
         """
-        raw = self._g2p(word)
+        raw = self._lex.get(word)
+        if raw is None:
+            self._load_g2p()
+            raw = self._g2p(word)
         ipa_chars: list[str] = []
         phonemes: list[str] = []
         for p in raw:

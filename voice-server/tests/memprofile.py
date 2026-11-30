@@ -29,7 +29,7 @@ mark("onnxruntime import")
 from app.services.ipa_service import get_ipa_service  # noqa: E402
 ipa = get_ipa_service()
 ipa.word_to_phoneme_list("ruler")
-mark("g2p_en loaded (cmudict + tagger)")
+mark("ipa service (lexicon=" + str(bool(ipa._lex)) + ", g2p loaded=" + str(ipa._g2p is not None) + ")")
 from app.services.v2.analyser import get_v2_analyser  # noqa: E402
 an = get_v2_analyser()
 mark("HuBERT onnx session")
