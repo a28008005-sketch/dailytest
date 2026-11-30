@@ -4,7 +4,7 @@ const [,, base, voice] = process.argv;
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + voice, '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, permissions: ['microphone'] });
 const p = await ctx.newPage();
-const errs = []; p.on('pageerror', e => errs.push(e.message));
+const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('console:', m.text().slice(0, 300)); }); p.on('requestfailed', r => console.log('reqfail:', r.url().slice(0, 120), r.failure() && r.failure().errorText));
 let serverAssess = 0;
 await p.route('https://hello-world.a28008005.workers.dev/**', r => {
   if (r.request().url().includes('/api/speak/assess')) { serverAssess++; return r.fulfill({ json: { success: false, error: 'server-should-not-be-used' } }); }
@@ -13,7 +13,7 @@ await p.route('https://hello-world.a28008005.workers.dev/**', r => {
 await p.goto(base + '/speak/?sample=1');
 const t0 = Date.now();
 await p.waitForFunction(() => /준비 완료|쓸 수 없어서/.test(document.querySelector('#phoneNote').textContent), null, { timeout: 300000 });
-console.log('phone scorer:', await p.textContent('#phoneNote'), 'in', Date.now() - t0, 'ms');
+console.log('phone scorer:', await p.textContent('#phoneNote'), 'in', Date.now() - t0, 'ms', '| err:', await p.getAttribute('#phoneNote', 'title'));
 await p.click('#bStart');
 for (let i = 0; i < 5; i++) {
   await p.waitForFunction(() => { const b = document.querySelector('#micBtn'); return b && !b.disabled && b.className === 'micbtn' && !document.querySelector('#vRead').hidden; }, null, { timeout: 30000 });

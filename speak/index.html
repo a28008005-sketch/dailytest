@@ -700,7 +700,7 @@ function renderPick() {
 /* ═══ 휴대폰 채점기 (서버 없이 휴대폰에서 바로 채점, 안 되면 서버로) ═══ */
 var PS = { w: null, ready: false, failed: false, p: 0, cb: {}, n: 0 };
 function phoneNote() {
-  var el = $('#phoneNote'); if (!el) return;
+  var el = $('#phoneNote'); if (!el) return; el.title = PS.err || '';
   el.hidden = !PS.w && !PS.failed;
   el.textContent = PS.ready ? '⚡ 휴대폰 채점 준비 완료 — 점수가 바로 나와요'
     : PS.failed ? '휴대폰 채점을 쓸 수 없어서 학원 서버로 채점해요 (조금 느려요)'
@@ -714,10 +714,10 @@ function phoneScorerStart() {
     var m = e.data || {};
     if (m.type === 'progress') { PS.p = m.p; phoneNote(); }
     else if (m.type === 'ready') { PS.ready = true; phoneNote(); }
-    else if (m.type === 'fail') { PS.failed = true; PS.ready = false; phoneNote(); }
+    else if (m.type === 'fail') { PS.failed = true; PS.ready = false; PS.err = m.error; phoneNote(); }
     else if (m.type === 'result' && PS.cb[m.id]) { var f = PS.cb[m.id]; delete PS.cb[m.id]; f(m.r); }
   };
-  PS.w.onerror = function () { PS.failed = true; PS.ready = false; phoneNote(); };
+  PS.w.onerror = function (ev) { PS.failed = true; PS.ready = false; PS.err = 'worker: ' + (ev && (ev.message || ev.filename) || ''); phoneNote(); };
   PS.w.postMessage({ type: 'load' }); phoneNote();
 }
 function wavToFloat(buf) { // encodeWav 가 만든 16kHz 16비트 WAV (머리 44바이트)
