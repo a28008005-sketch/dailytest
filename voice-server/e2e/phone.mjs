@@ -1,0 +1,30 @@
+// 실제 브라우저로: 체험 화면 → 휴대폰 채점기 내려받기 → 5개 읽기 → 서버 채점 없이 점수가 나오는지, 얼마나 빠른지
+import { chromium } from 'playwright';
+const [,, base, voice] = process.argv;
+const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + voice, '--autoplay-policy=no-user-gesture-required'] });
+const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, permissions: ['microphone'] });
+const p = await ctx.newPage();
+const errs = []; p.on('pageerror', e => errs.push(e.message));
+let serverAssess = 0;
+await p.route('https://hello-world.a28008005.workers.dev/**', r => {
+  if (r.request().url().includes('/api/speak/assess')) { serverAssess++; return r.fulfill({ json: { success: false, error: 'server-should-not-be-used' } }); }
+  return r.fulfill({ status: 404, body: '' });
+});
+await p.goto(base + '/speak/?sample=1');
+const t0 = Date.now();
+await p.waitForFunction(() => /준비 완료|쓸 수 없어서/.test(document.querySelector('#phoneNote').textContent), null, { timeout: 300000 });
+console.log('phone scorer:', await p.textContent('#phoneNote'), 'in', Date.now() - t0, 'ms');
+await p.click('#bStart');
+for (let i = 0; i < 5; i++) {
+  await p.waitForFunction(() => { const b = document.querySelector('#micBtn'); return b && !b.disabled && b.className === 'micbtn' && !document.querySelector('#vRead').hidden; }, null, { timeout: 30000 });
+  await p.click('#micBtn');
+  await p.waitForFunction(() => document.querySelector('#micBtn').className === 'micbtn' && !document.querySelector('#resBox').hidden, null, { timeout: 30000 });
+  const s = Date.now();
+  await p.waitForFunction(() => !/채점 중/.test(document.querySelector('#resMsg').textContent), null, { timeout: 60000 });
+  console.log(`item ${i + 1}: ${await p.textContent('#rTarget')} -> ${await p.textContent('#resScore')} (${Date.now() - s} ms after recording)`);
+  await p.click('#bNext');
+}
+await p.waitForSelector('#vDone:not([hidden])', { timeout: 60000 });
+console.log('done:', await p.textContent('#dBig'), '| server assess calls:', serverAssess, '| errors:', errs);
+await b.close();
+if (serverAssess) process.exit(1);

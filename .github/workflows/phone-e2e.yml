@@ -1,0 +1,22 @@
+name: phone scorer in real browser
+on:
+  push:
+    paths: ["speak/**", "voice-server/e2e/**", ".github/workflows/phone-e2e.yml"]
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install gtts==2.5.4
+      - name: fake voice (speech, then silence, repeating)
+        run: |
+          python -c "from gtts import gTTS; gTTS('ruler', lang='en').save('v.mp3')"
+          ffmpeg -loglevel error -i v.mp3 -af "apad=pad_dur=2.6" -ac 1 -ar 48000 one.wav
+          ffmpeg -loglevel error -stream_loop 9 -i one.wav -c copy voice.wav
+      - run: cd voice-server/e2e && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - run: (python -m http.server 8765 >/dev/null 2>&1 &) && sleep 2 && cd voice-server/e2e && node phone.mjs http://localhost:8765 $GITHUB_WORKSPACE/voice.wav
