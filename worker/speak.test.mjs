@@ -6,6 +6,7 @@ const records = new Map();   // 학원 클라우드 records 표 (kind 'speaking'
 const objects = new Map();   // 녹음 저장소
 const azureCalls = [];
 const superCalls = [];
+const whaleCalls = [];
 const deleted = [];
 let azureMode = 'ok';
 
@@ -68,6 +69,14 @@ globalThis.fetch = async (url, init = {}) => {
               { word: 'a', scores: { overall: 0, pronunciation: 0 }, dp_type: 'omission', phonemes: [] }] } });
   }
   if (url.includes('/storage/v1/object/speaking') && method === 'DELETE') { deleted.push(...JSON.parse(init.body).prefixes); return ok([]); }
+  // 웨일리 음성 서버
+  if (url.startsWith('https://whale.test/')) {
+    whaleCalls.push({ url, ref: init.body && init.body.get ? init.body.get('ref') : null, key: (init.headers || {})['X-Whale-Key'] });
+    if (url.endsWith('/health')) return ok({ ok: true });
+    if (url.endsWith('/transcribe')) return ok({ success: true, heard: 'My bag is blue.' });
+    return ok({ success: true, engine: 'whale', scores: { pron: 81.2, accuracy: 84, fluency: 79, completeness: 100, prosody: 72 },
+      words: [{ w: 'pen', acc: 64, err: 'Mispronunciation', ph: [{ p: 'p', acc: 50 }, { p: 'ɛ', acc: 88 }, { p: 'n', acc: 90 }] }] });
+  }
   // AI
   if (url === 'https://api.anthropic.com/v1/messages') {
     const body = JSON.parse(init.body);
@@ -222,5 +231,22 @@ assert.equal((await call('/api/speak/assess?code=SAMPLE&ref=' + encodeURICompone
 assert.equal((await call('/api/speak/assess?code=SAMPLE', { method: 'POST', body: wav })).error, 'sample-only');
 assert.equal((await call('/api/speak/assess?code=SAMPLE&ref=ruler', { method: 'POST', body: wav }, { ...env, SPEAK_SAMPLE: 'off' })).error, 'sample-off');
 assert.match((await postJson('/api/speak/start', { code: 'SAMPLE' })).error, /코드|찾을 수 없/);
+
+// 15) 웨일리 음성 서버(무료): Azure 없이 채점·받아쓰기, 출발할 때 미리 깨우기
+const envW = { ...env, AZURE_SPEECH_KEY: '', WHALE_VOICE_URL: 'https://whale.test/' };
+r = await call('/api/speak/assess?code=GR2831&ref=pen', { method: 'POST', body: wav }, envW);
+assert.equal(r.success, true); assert.equal(r.engine, 'whale'); assert.equal(r.scores.pron, 81.2);
+assert.equal(r.words[0].ph[0].acc, 50); assert.equal(whaleCalls[0].url, 'https://whale.test/assess'); assert.equal(whaleCalls[0].ref, 'pen');
+r = await call('/api/speak/assess?code=GR2831', { method: 'POST', body: wav }, envW);
+assert.equal(r.success, true); assert.equal(r.heard, 'My bag is blue.');
+whaleCalls.length = 0;
+await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D1' }, envW);
+assert.ok(whaleCalls.some(c => c.url === 'https://whale.test/health'));
+assert.equal((await call('/api/health', {}, envW)).speakEngine.main, 'whale');
+// Azure 열쇠가 생기면 Azure 가 먼저, 비교 모드면 둘 다
+assert.equal((await call('/api/health', {}, { ...envW, AZURE_SPEECH_KEY: 'az' })).speakEngine.main, 'azure');
+const hc = (await call('/api/health', {}, { ...envW, AZURE_SPEECH_KEY: 'az', SPEAK_ENGINE: 'compare' })).speakEngine;
+assert.deepEqual(hc, { main: 'azure', alt: 'whale' });
+assert.equal((await call('/api/health', {}, { ...envW, AZURE_SPEECH_KEY: 'az', SPEAK_ENGINE: 'whale' })).speakEngine.main, 'whale');
 
 console.log('웨일리 스피킹: 모두 통과');

@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 from gtts import gTTS
 
 sys.path.insert(0, ".")
-import server  # noqa: E402
+if not __import__("os").environ.get("REMOTE_URL"):
+    import server  # noqa: E402
 
 
 def wav16k(text: str, slow: bool = False) -> bytes:
@@ -31,7 +32,40 @@ def silence(sec=1.5) -> bytes:
     return buf.getvalue()
 
 
-with TestClient(server.app) as c:
+import os  # noqa: E402
+
+REMOTE = os.environ.get("REMOTE_URL", "").rstrip("/")
+if REMOTE:  # 이미 올라간 서버(Hugging Face)를 밖에서 점검
+    import httpx
+
+    class _Remote:
+        def __init__(self, base):
+            self.c = httpx.Client(base_url=base, timeout=180)
+
+        def get(self, path, **kw):
+            return self.c.get(path, **kw)
+
+        def post(self, path, **kw):
+            return self.c.post(path, **kw)
+
+        def __enter__(self):
+            for _ in range(40):  # 잠에서 깨는 데 1~2분
+                try:
+                    if self.c.get("/health").json().get("ok"):
+                        break
+                except Exception:  # noqa: BLE001
+                    pass
+                time.sleep(6)
+            return self
+
+        def __exit__(self, *a):
+            self.c.close()
+
+    _client = _Remote(REMOTE)
+else:
+    _client = TestClient(server.app)
+
+with _client as c:
     print("health", c.get("/health").json())
     cases = [
         ("right: What is it?", "What is it?", "What is it?"),

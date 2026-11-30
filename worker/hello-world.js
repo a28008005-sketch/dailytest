@@ -2426,17 +2426,55 @@ async function azureRecognize(env, wav, assess) {
   return { ok: res.ok, status: res.status, json, text };
 }
 
-// 채점 엔진: Azure(기본) · SpeechSuper · 둘 다(비교) — 워커 변수 SPEAK_ENGINE 으로 고른다
-//  azure | speechsuper | compare(아이에게는 Azure 점수를 보여 주고, SpeechSuper 점수는 선생님 비교용으로 같이 저장)
+// 채점 엔진 — 워커 변수 SPEAK_ENGINE 으로 고른다
+//  whale(학원 무료 음성 서버) | azure | speechsuper | compare(아이에게는 첫째 엔진 점수, 둘째는 선생님 비교용으로 같이 저장)
+//  비우면: Azure 열쇠가 있으면 Azure, 없으면 웨일리 음성 서버
+// 웨일리 음성 서버 주소: 워커 변수 WHALE_VOICE_URL (비우면 아래 기본 주소)
+const WHALE_VOICE_DEFAULT = '';
+function whaleUrl(env) { return String(env.WHALE_VOICE_URL || WHALE_VOICE_DEFAULT || '').replace(/\/+$/, ''); }
 function speakEngines(env) {
-  const hasA = Boolean(env.AZURE_SPEECH_KEY);
-  const hasS = Boolean(env.SPEECHSUPER_APP_KEY && env.SPEECHSUPER_SECRET_KEY);
+  const has = { azure: Boolean(env.AZURE_SPEECH_KEY), whale: Boolean(whaleUrl(env)),
+    speechsuper: Boolean(env.SPEECHSUPER_APP_KEY && env.SPEECHSUPER_SECRET_KEY) };
   const want = String(env.SPEAK_ENGINE || '').trim().toLowerCase();
-  if (want === 'compare' && hasA && hasS) return { main: 'azure', alt: 'speechsuper' };
-  if (want === 'speechsuper' && hasS) return { main: 'speechsuper', alt: null };
-  if (hasA) return { main: 'azure', alt: null };
-  if (hasS) return { main: 'speechsuper', alt: null };
-  return { main: null, alt: null };
+  if (want === 'compare') {
+    const two = ['azure', 'whale', 'speechsuper'].filter(k => has[k]);
+    if (two.length >= 2) return { main: two[0], alt: two[1] };
+  }
+  if (has[want]) return { main: want, alt: null };
+  const main = ['azure', 'whale', 'speechsuper'].find(k => has[k]) || null;
+  return { main, alt: null };
+}
+
+// 웨일리 음성 서버 (Hugging Face 무료 서버에서 도는 공개 채점 엔진). 첫 요청에 잠에서 깨는 데 시간이 걸릴 수 있다.
+async function whaleCall(env, path, wav, reference) {
+  const form = new FormData();
+  form.append('audio', new Blob([wav], { type: 'audio/wav' }), 'a.wav');
+  if (reference) form.append('ref', reference);
+  const headers = env.WHALE_VOICE_KEY ? { 'X-Whale-Key': env.WHALE_VOICE_KEY } : {};
+  const res = await fetch(whaleUrl(env) + path, { method: 'POST', headers, body: form });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) { /* 아래에서 오류 */ }
+  if (!res.ok || !json) return { success: false, error: 'whale-' + res.status, message: text.slice(0, 200) };
+  return json;
+}
+async function whaleAssess(env, wav, reference) {
+  const r = await whaleCall(env, '/assess', wav, reference);
+  if (!r.success) return r;
+  return { success: true, engine: 'whale', heard: '', reference, scores: r.scores || {},
+    words: (r.words || []).map(w => ({ w: String(w.w || ''), acc: speakNum(w.acc), err: String(w.err || 'None'),
+      ph: (w.ph || []).map(p => ({ p: String(p.p || ''), acc: speakNum(p.acc) })) })) };
+}
+async function whaleTranscribe(env, wav) {
+  const r = await whaleCall(env, '/transcribe', wav, '');
+  if (!r.success) return r;
+  return { success: true, engine: 'whale', heard: clip(r.heard, 300), reference: '', scores: {}, words: [] };
+}
+// 아이가 [출발!]을 누르면 음성 서버를 미리 깨워 둔다 (기다리지 않게)
+function whaleWake(env, ctx) {
+  if (!whaleUrl(env)) return;
+  const p = fetch(whaleUrl(env) + '/health').catch(() => null);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(p);
 }
 
 async function azureAssess(env, wav, reference) {
@@ -2533,7 +2571,9 @@ async function superAssess(env, wav, reference) {
 }
 
 function runEngine(env, name, wav, reference) {
-  return name === 'speechsuper' ? superAssess(env, wav, reference) : azureAssess(env, wav, reference);
+  if (name === 'speechsuper') return superAssess(env, wav, reference);
+  if (name === 'whale') return whaleAssess(env, wav, reference);
+  return azureAssess(env, wav, reference);
 }
 
 // 체험(?sample=1): 로그인 없이 240 Vol.1 Unit1 Day1 의 이 다섯 개만 채점한다. 사용료가 새지 않게 문장을 정해 둔다.
@@ -2543,7 +2583,7 @@ const SPEAK_SAMPLE_REFS = ['ruler', 'pencil case', 'backpack', 'What is it?', "I
 async function speakAssess(env, request) {
   try {
     const eng = speakEngines(env);
-    if (!eng.main) return { success: false, error: 'not-configured', message: '발음 채점 열쇠(AZURE_SPEECH_KEY 또는 SPEECHSUPER_APP_KEY)가 워커에 없습니다' };
+    if (!eng.main) return { success: false, error: 'not-configured', message: '발음 채점 엔진(웨일리 음성 서버 주소 또는 AZURE_SPEECH_KEY)이 워커에 없습니다' };
     const u = new URL(request.url);
     const reference = clip(u.searchParams.get('ref'), 300);
     if (String(u.searchParams.get('code') || '').trim().toUpperCase() === 'SAMPLE') {
@@ -2557,10 +2597,11 @@ async function speakAssess(env, request) {
     if (wav.byteLength < 2000) return { success: false, error: 'too-short', message: '소리가 너무 짧아요' };
     if (wav.byteLength > SPEAK_MAX_WAV) return { success: false, error: 'too-long', message: '녹음이 너무 길어요' };
 
-    // 자유 대화(대본 없음)는 말한 글자를 받아야 하므로 Azure 만 쓴다
+    // 자유 대화(대본 없음)는 말한 글자를 받는다: Azure 가 있으면 Azure, 없으면 웨일리 음성 서버의 받아쓰기
     if (!reference) {
-      if (!env.AZURE_SPEECH_KEY) return { success: false, error: 'not-configured', message: '자유 대화 받아쓰기는 Azure 열쇠가 필요합니다' };
-      return await azureAssess(env, wav, '');
+      if (env.AZURE_SPEECH_KEY) return await azureAssess(env, wav, '');
+      if (whaleUrl(env)) return await whaleTranscribe(env, wav);
+      return { success: false, error: 'not-configured', message: '자유 대화 받아쓰기 엔진이 없습니다' };
     }
     const [main, alt] = await Promise.all([
       runEngine(env, eng.main, wav, reference),
@@ -2969,6 +3010,7 @@ async function handleRequest(request, env, ctx) {
         hasSpeechKey: Boolean(env.AZURE_SPEECH_KEY),
         hasSpeechSuper: Boolean(env.SPEECHSUPER_APP_KEY && env.SPEECHSUPER_SECRET_KEY),
         speakEngine: speakEngines(env),
+        whaleVoice: whaleUrl(env) || null,
         today: seoulToday(),
       });
     }
@@ -2989,7 +3031,7 @@ async function handleRequest(request, env, ctx) {
       return json(await vocaPoints(env, await request.json().catch(() => ({}))));
     }
     // 웨일리 스피킹 (학생 앱·결과 보기 페이지가 쓰는 공개 창구. 학생 코드 또는 기록 아이디로 확인한다)
-    if (path === '/api/speak/start' && request.method === 'POST') return json(await speakStart(env, await request.json().catch(() => ({}))));
+    if (path === '/api/speak/start' && request.method === 'POST') { whaleWake(env, ctx); return json(await speakStart(env, await request.json().catch(() => ({})))); }
     if (path === '/api/speak/assess' && request.method === 'POST') return json(await speakAssess(env, request));
     if (path === '/api/speak/talk' && request.method === 'POST') return json(await speakTalk(env, await request.json().catch(() => ({}))));
     if (path === '/api/speak/finish' && request.method === 'POST') return json(await speakFinish(env, await request.json().catch(() => ({}))));

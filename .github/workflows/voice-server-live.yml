@@ -1,0 +1,21 @@
+name: voice-server live check
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "음성 서버 주소 (https://...hf.space)", required: true }
+  push:
+    paths: [".github/voice-live-url"]
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: voice-server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install gtts==2.5.4 httpx==0.28.1 fastapi==0.115.6
+      - run: |
+          URL="${{ github.event.inputs.url }}"
+          if [ -z "$URL" ]; then URL="$(cat ../.github/voice-live-url)"; fi
+          REMOTE_URL="$URL" python tests/smoke.py
