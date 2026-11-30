@@ -23,4 +23,14 @@ license: apache-2.0
 - 채점: [pronunciation-service](https://github.com/dris1153/pronunciation-service) v2 (Apache-2.0) —
   HuBERT 음소 모델(ONNX INT8) + speechocean762 전문가 점수로 학습한 채점기. 원본 표시는 `NOTICE`, `LICENSE`.
 - 받아쓰기: faster-whisper `base.en` (MIT).
-- PyTorch 없이 돌려서 무료 CPU(2코어)에서도 짧은 문장 하나에 0.3초 안팎.
+- PyTorch 없이, 교재 단어 발음 사전(`words.txt` → `lexicon.json`)과 가벼운 ONNX 설정으로 **메모리 약 250MB**.
+  Render 무료 서버(512MB)에서 돌아간다. 한 문장 0.2~0.5초.
+- 자유 대화 받아쓰기는 기본으로 꺼 둠(`WHISPER_MODEL=off`). 학원 워커가 Cloudflare 무료 AI 로 받아쓴다.
+
+## Render 무료 서버에 올리기 (카드 없음)
+1. render.com 가입 → **New + → Web Service** → **Public Git Repository**: `https://github.com/a28008005-sketch/dailytest`
+2. Name `whale-voice` · Region **Singapore** · Branch `main` · Root Directory `voice-server` · Language **Docker** · Instance **Free**
+3. **Deploy** → 몇 분 뒤 `https://whale-voice….onrender.com/health` 에서 `"ok":true`
+4. 학원 워커 변수 `WHALE_VOICE_URL` 에 그 주소를 넣는다.
+
+무료 서버는 15분 동안 아무도 안 쓰면 잠든다. 아이가 [출발!]을 누르면 워커가 먼저 깨운다(30초~1분).

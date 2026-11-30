@@ -2470,6 +2470,18 @@ async function whaleTranscribe(env, wav) {
   if (!r.success) return r;
   return { success: true, engine: 'whale', heard: clip(r.heard, 300), reference: '', scores: {}, words: [] };
 }
+// Cloudflare 무료 AI(Workers AI)의 Whisper 로 받아쓰기. 워커 Settings → Bindings → Workers AI, 이름 AI
+async function cfTranscribe(env, wav) {
+  try {
+    const out = await env.AI.run('@cf/openai/whisper', { audio: [...new Uint8Array(wav)] });
+    const text = clip(out && (out.text || (out.result && out.result.text)), 300);
+    if (!text) return { success: false, error: 'no-speech', message: '목소리를 알아듣지 못했어요' };
+    return { success: true, engine: 'cloudflare', heard: text, reference: '', scores: {}, words: [] };
+  } catch (e) {
+    return { success: false, error: 'cf-ai', message: String(e && e.message || e).slice(0, 200) };
+  }
+}
+
 // 아이가 [출발!]을 누르면 음성 서버를 미리 깨워 둔다 (기다리지 않게)
 function whaleWake(env, ctx) {
   if (!whaleUrl(env)) return;
@@ -2597,9 +2609,14 @@ async function speakAssess(env, request) {
     if (wav.byteLength < 2000) return { success: false, error: 'too-short', message: '소리가 너무 짧아요' };
     if (wav.byteLength > SPEAK_MAX_WAV) return { success: false, error: 'too-long', message: '녹음이 너무 길어요' };
 
-    // 자유 대화(대본 없음)는 말한 글자를 받는다: Azure 가 있으면 Azure, 없으면 웨일리 음성 서버의 받아쓰기
+    // 자유 대화(대본 없음)는 말한 글자를 받는다:
+    //  Azure 가 있으면 Azure → Cloudflare 무료 AI(워커 바인딩 AI) → 웨일리 음성 서버 받아쓰기(켜 둔 경우)
     if (!reference) {
       if (env.AZURE_SPEECH_KEY) return await azureAssess(env, wav, '');
+      if (env.AI && env.AI.run) {
+        const t = await cfTranscribe(env, wav);
+        if (t.success || !whaleUrl(env)) return t;
+      }
       if (whaleUrl(env)) return await whaleTranscribe(env, wav);
       return { success: false, error: 'not-configured', message: '자유 대화 받아쓰기 엔진이 없습니다' };
     }
@@ -3011,6 +3028,7 @@ async function handleRequest(request, env, ctx) {
         hasSpeechSuper: Boolean(env.SPEECHSUPER_APP_KEY && env.SPEECHSUPER_SECRET_KEY),
         speakEngine: speakEngines(env),
         whaleVoice: whaleUrl(env) || null,
+        hasWorkersAI: Boolean(env.AI && env.AI.run),
         today: seoulToday(),
       });
     }

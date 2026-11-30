@@ -249,4 +249,16 @@ const hc = (await call('/api/health', {}, { ...envW, AZURE_SPEECH_KEY: 'az', SPE
 assert.deepEqual(hc, { main: 'azure', alt: 'whale' });
 assert.equal((await call('/api/health', {}, { ...envW, AZURE_SPEECH_KEY: 'az', SPEAK_ENGINE: 'whale' })).speakEngine.main, 'whale');
 
+// 16) 자유 대화 받아쓰기: Azure 없으면 Cloudflare 무료 AI(바인딩 AI)
+const aiCalls = [];
+const envAI = { ...envW, AI: { run: async (model, input) => { aiCalls.push({ model, n: input.audio.length }); return { text: ' My socks are white. ' }; } } };
+r = await call('/api/speak/assess?code=GR2831', { method: 'POST', body: wav }, envAI);
+assert.equal(r.success, true); assert.equal(r.heard, 'My socks are white.'); assert.equal(r.engine, 'cloudflare');
+assert.equal(aiCalls[0].model, '@cf/openai/whisper'); assert.equal(aiCalls[0].n, wav.length);
+assert.equal((await call('/api/health', {}, envAI)).hasWorkersAI, true);
+// AI 가 실패하면 웨일리 서버 받아쓰기로
+const envAIbad = { ...envW, AI: { run: async () => { throw new Error('quota'); } } };
+r = await call('/api/speak/assess?code=GR2831', { method: 'POST', body: wav }, envAIbad);
+assert.equal(r.heard, 'My bag is blue.');
+
 console.log('웨일리 스피킹: 모두 통과');
