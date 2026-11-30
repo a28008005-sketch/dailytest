@@ -1,0 +1,25 @@
+name: voice-server memory
+on:
+  push:
+    paths: ["voice-server/**", ".github/workflows/voice-server-mem.yml"]
+  workflow_dispatch:
+jobs:
+  mem:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: voice-server } }
+    env:
+      PHONE_MODEL_DIR: ${{ github.workspace }}/voice-server/data/models/hubert-phone-ctc
+      NLTK_DATA: ${{ github.workspace }}/voice-server/nltk_data
+      WHISPER_DIR: ${{ github.workspace }}/voice-server/whisper
+      PHONE_MODEL_INT8: "true"
+      MAX_CONCURRENT_INFERENCES: "1"
+      OMP_NUM_THREADS: "1"
+      MALLOC_ARENA_MAX: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt gtts==2.5.4 httpx==0.28.1
+      - run: python download_models.py && ls -la data/models/hubert-phone-ctc
+      - run: WITH_WHISPER=1 python tests/memprofile.py

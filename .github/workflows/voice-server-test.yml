@@ -1,7 +1,7 @@
 name: voice-server test
 on:
   push:
-    paths: ["voice-server/**", ".github/workflows/voice-server-test.yml"]
+    paths: [".github/workflows/voice-server-test.yml"]
   workflow_dispatch:
 jobs:
   smoke:
