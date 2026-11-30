@@ -171,6 +171,8 @@ details.pick summary::-webkit-details-marker{display:none}
 .nums button.m{background:var(--yellow);color:#fff;box-shadow:0 3px 0 #db8c00}
 .nums button.l{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--red-d)}
 .nums button.d{background:#8a90ad;color:#fff;box-shadow:0 3px 0 #6c7290}
+.nums button.p{background:#d6ecff;color:var(--blue);box-shadow:0 3px 0 #a9cff5;animation:pp 1.2s ease-in-out infinite}
+@keyframes pp{50%{opacity:.55}}
 .nums button.cur{background:var(--ink);color:#fff;box-shadow:0 3px 0 #000;transform:scale(1.1)}
 
 /* ═══ 읽기 카드 ═══ */
@@ -866,7 +868,7 @@ function renderTop() {
 }
 function renderNums() {
   $('#nums').innerHTML = S.items.map(function (it, i) {
-    var r = S.res[i], c = i === S.idx ? 'cur' : r.best ? (typeof (r.best.scores || {}).pron === 'number' ? grade(r.best.scores.pron) : 'd') : '';
+    var r = S.res[i], c = i === S.idx ? 'cur' : r.best && typeof (r.best.scores || {}).pron === 'number' ? grade(r.best.scores.pron) : r.pending ? 'p' : r.best ? 'd' : '';
     return '<button type="button" class="' + c + '" data-i="' + i + '" aria-label="' + (i + 1) + '번">' + (i + 1) + '</button>';
   }).join('');
   $$('#nums button').forEach(function (b) { b.onclick = function () { if (!Rec.on) { leaveItem(); openItem(+b.dataset.i); } }; });
@@ -874,7 +876,7 @@ function renderNums() {
 }
 function renderList() {
   $('#list').innerHTML = S.items.map(function (it, i) {
-    var r = S.res[i], sc = r.best ? (typeof (r.best.scores || {}).pron === 'number' ? '<span class="sc ' + grade(r.best.scores.pron) + '">' + r0(r.best.scores.pron) + '</span>' : '<span class="sc d">✓</span>') : '';
+    var r = S.res[i], sc = r.best && typeof (r.best.scores || {}).pron === 'number' ? '<span class="sc ' + grade(r.best.scores.pron) + '">' + r0(r.best.scores.pron) + '</span>' : r.pending ? '<span class="sc d">⏳</span>' : r.best ? '<span class="sc d">✓</span>' : '';
     return '<li class="' + (i === S.idx ? 'cur' : '') + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t">' + esc(it.en) + '</span>' + sc + '</li>';
   }).join('');
   $$('#list li').forEach(function (li) { li.onclick = function () { if (!Rec.on) { leaveItem(); openItem(+li.dataset.i); } }; });
@@ -930,34 +932,61 @@ $('#bAll').onclick = async function () {
   delete b.dataset.on; b.textContent = '▶ 전체 듣기';
 };
 
+// 녹음이 끝나면 채점은 뒤에서 한다. 무료 채점 서버는 느릴 수 있어서(10초 안팎),
+// 아이는 기다리지 않고 다음 문장으로 넘어가고, 점수는 도착하는 대로 번호·목록에 채워진다.
 async function readTake() {
   stopAudio(); var i = S.idx, it = S.items[i], sess = S;
   var take = await recordOnce($('#micBtn'), $('#micLab'), $('#eq'), $('#pulse'), '#coachW', it.kind === 'word' ? 6 : 16);
   if (S !== sess || S.idx !== i) return;
   if (!take.wav) { micIdle(); setWhale('#coachW', 'oops'); $('#coachSay').textContent = '목소리가 잘 안 들렸어요. 조금 더 크게!'; return; }
-  var b = $('#micBtn'); b.className = 'micbtn busy'; b.disabled = true; $('#micLab').innerHTML = '<span class="spin"></span>웨일리가 발음을 듣는 중…';
-  $('#coachSay').textContent = '음… 잘 듣고 있어요 👂';
-  var j = null;
-  try {
-    var r = await fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code) + '&ref=' + encodeURIComponent(it.en), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav });
-    j = await r.json();
-  } catch (e) { j = null; }
-  if (S !== sess || S.idx !== i) return;
-  var res = S.res[i];
-  if (j && j.success) {
-    var att = { scores: j.scores || {}, words: j.words || [], heard: j.heard, clip: take.clip, alt: j.alt || null };
-    res.tries++; res.last = att;
-    if (!res.best || res.best.noScore || (att.scores.pron || 0) >= (res.best.scores.pron || 0)) { res.best = att; res.sent = false; }
-  } else if (j && j.error === 'no-speech') {
-    micIdle(); setWhale('#coachW', 'oops'); $('#coachSay').textContent = '잘 못 알아들었어요. 또박또박 다시!'; return;
-  } else {
-    var att2 = { scores: {}, words: [], heard: '', clip: take.clip, noScore: true };
-    res.tries++; res.last = att2; if (!res.best || res.best.noScore) { res.best = att2; res.sent = false; }
-    if (S.azure) { S.azure = false; toast(j && j.error === 'not-configured' ? '점수 채점은 준비 중이에요. 녹음은 선생님께 보내져요 🎧' : '지금은 점수를 못 받았어요. 녹음은 그대로 보내져요 🎧'); }
-  }
-  renderTarget(it, res.last); renderResult(res.last, true); renderTop(); renderNums(); renderList(); micIdle();
+  var res = S.res[i], seq = (res.seq = (res.seq || 0) + 1);
+  res.tries++; res.pending = (res.pending || 0) + 1;
+  res.last = { pending: true, scores: {}, words: [], clip: take.clip };
+  if (!res.best) { res.best = { noScore: true, placeholder: true, scores: {}, words: [], clip: take.clip }; res.sent = false; }
+  renderTarget(it, null); renderResult(res.last, true); renderTop(); renderNums(); renderList(); micIdle();
   $('#rTry').textContent = (res.tries + 1) + '번째 도전';
+  setWhale('#coachW', 'happy'); $('#coachSay').textContent = '녹음 완료! 웨일리가 채점하는 동안 다음으로 가도 돼요 👍';
   setTimeout(function () { $('#resBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+
+  var p = (async function () {
+    var j = null;
+    for (var t = 0; t < 2 && !(j && (j.success || j.error === 'no-speech')); t++) {
+      try {
+        var r = await fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code) + '&ref=' + encodeURIComponent(it.en), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav });
+        j = await r.json();
+      } catch (e) { j = null; }
+    }
+    res.pending--;
+    var latest = seq === res.seq, before = res.best;
+    if (j && j.success) {
+      var att = { scores: j.scores || {}, words: j.words || [], heard: j.heard, clip: take.clip, alt: j.alt || null };
+      if (latest) res.last = att;
+      if (!res.best || res.best.noScore || (att.scores.pron || 0) >= (res.best.scores.pron || 0)) res.best = att;
+    } else if (j && j.error === 'no-speech') {
+      res.tries = Math.max(0, res.tries - 1); // 못 알아들은 녹음은 횟수에 넣지 않는다
+      if (latest) res.last = null;
+      if (res.best && res.best.placeholder && res.best.clip === take.clip && !res.pending) res.best = null;
+      if (S === sess && S.idx === i && !$('#vRead').hidden) { setWhale('#coachW', 'oops'); $('#coachSay').textContent = '방금 녹음은 잘 못 알아들었어요. 또박또박 다시!'; }
+    } else {
+      var att2 = { scores: {}, words: [], heard: '', clip: take.clip, noScore: true };
+      if (latest) res.last = att2;
+      if (res.best && res.best.placeholder) res.best = att2;
+      if (sess.azure) { sess.azure = false; toast(j && j.error === 'not-configured' ? '점수 채점은 준비 중이에요. 녹음은 선생님께 보내져요 🎧' : '지금은 점수를 못 받았어요. 녹음은 그대로 보내져요 🎧'); }
+    }
+    if (S !== sess) return;
+    // 이미 다른 문장으로 넘어갔는데 더 잘한 녹음이 도착하면 선생님께 다시 올린다
+    if (res.best !== before && res.sent && res.best && res.best.clip) { res.clipN = i; queueClip(sess, i, res.best.clip); }
+    if (S.idx === i && !$('#vRead').hidden) {
+      if (res.last) { renderTarget(it, res.last.pending ? null : res.last); renderResult(res.last, true); }
+      else $('#resBox').hidden = true;
+      if (!Rec.on) micIdle();
+      $('#rTry').textContent = (res.tries + 1) + '번째 도전';
+    } else if (j && j.success && latest) {
+      toast((i + 1) + '번 점수 도착: ' + r0(j.scores && j.scores.pron) + '점');
+    }
+    if (!$('#vRead').hidden) { renderTop(); renderNums(); renderList(); }
+  })();
+  (sess.pendingPs = sess.pendingPs || []).push(p);
 }
 
 function headline(p) {
@@ -974,7 +1003,16 @@ function tilesHtml(sc) {
   return h + '<div class="tile avg"><b>' + r0(avg) + '</b><span>평균</span></div>';
 }
 function renderResult(att, fresh) {
-  var box = $('#resBox'), sc = att.scores || {}, p = sc.pron, g = att.noScore ? 'na' : grade(p);
+  var box = $('#resBox'), sc = att.scores || {}, p = sc.pron, g = att.noScore || att.pending ? 'na' : grade(p);
+  if (att.pending) {
+    box.hidden = false; box.className = 'card res na';
+    $('#resMsg').innerHTML = '<span class="spin"></span>웨일리가 채점 중이에요';
+    $('#resScore').textContent = ''; setWhale('#resW', 'think');
+    $('#tiles').innerHTML = ''; $('#radarBox').innerHTML = ''; $('#phon').hidden = true;
+    $('#heard').textContent = '점수는 조금 뒤에 도착해요. 기다리지 말고 다음으로 가도 돼요!';
+    $('#bNext').textContent = S.idx < S.items.length - 1 ? '계속하기' : S.sample ? '🎁 점수 보기' : '💬 AI 대화로!';
+    return;
+  }
   box.hidden = false; box.className = 'card res ' + g;
   if (fresh) { box.style.animation = 'none'; void box.offsetWidth; box.style.animation = ''; }
   $('#resMsg').textContent = headline(att.noScore ? null : p);
@@ -1138,7 +1176,14 @@ async function talkTake() {
 /* ═══ 항해 마치기 ═══ */
 async function finishSession(status) {
   if (!S) return; leaveItem(); stopAudio();
-  var s = S; S = null;
+  var s = S;
+  if (s.pendingPs && s.res.some(function (r) { return r.pending; })) {
+    if (status === 'done') { show('vDone'); $('#dHello').textContent = '웨일리가 마지막 채점 중…'; $('#dBig').innerHTML = '<span class="spin"></span>'; $('#dStars').innerHTML = ''; $('#dTiles').innerHTML = ''; $('#dRadar').innerHTML = ''; $('#dWeakBox').hidden = true; $('#dSub').textContent = '조금만 기다려 주세요'; $('#dSent').className = 'sent'; $('#dSent').innerHTML = '<span class="spin"></span>채점을 마무리하는 중…'; }
+    await Promise.race([Promise.all(s.pendingPs), sleep(60000)]);
+  }
+  // 채점이 끝난 뒤 가장 잘한 녹음으로 다시 올린다
+  s.res.forEach(function (r, i) { if (r.best && r.best.clip && (!r.sent || r.clipN !== i)) { r.sent = true; r.clipN = i; queueClip(s, i, r.best.clip); } });
+  S = null;
   var items = s.items.map(function (it, i) {
     var r = s.res[i], b = r.best;
     return { kind: it.kind, en: it.en, ko: it.ko, tries: r.tries, clip: r.clipN, scores: b && !b.noScore ? b.scores : {},
