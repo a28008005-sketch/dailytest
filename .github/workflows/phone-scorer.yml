@@ -31,5 +31,10 @@ jobs:
         working-directory: .
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add speak/model/vocab.json speak/model/scorer.json speak/model/lexicon-ipa.json
-          git diff --cached --quiet || (git commit -m "휴대폰 채점기 사전·채점기 파일 (자동 생성)" && git push)
+          M=voice-server/data/models/hubert-phone-ctc/model.int8.onnx
+          H=$(( ($(stat -c %s $M) + 1) / 2 ))
+          head -c $H $M > speak/model/model.int8.onnx.part0
+          tail -c +$((H + 1)) $M > speak/model/model.int8.onnx.part1
+          cat speak/model/model.int8.onnx.part0 speak/model/model.int8.onnx.part1 | cmp - $M && ls -la speak/model
+          git add speak/model/vocab.json speak/model/scorer.json speak/model/lexicon-ipa.json speak/model/model.int8.onnx.part0 speak/model/model.int8.onnx.part1
+          git diff --cached --quiet || (git commit -m "휴대폰 채점기 모델·사전·채점기 파일 (자동 생성)" && git pull --rebase -q && git push)

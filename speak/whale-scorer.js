@@ -262,19 +262,20 @@
   }
 
   // ── 브라우저: 모델 내려받기(처음 한 번, 기기에 보관) ──
-  var MODEL_BASE = 'https://huggingface.co/dris1153/pronunciation-v2/resolve/main/';
+  // 모델(122MB)은 우리 사이트에 두 조각으로 올려 두었다 (한 파일 100MB 제한). 받아서 이어 붙인다.
+  var MODEL_PARTS = ['model/model.int8.onnx.part0', 'model/model.int8.onnx.part1'];
   var CACHE = 'whale-scorer-v1';
-  async function cachedFetch(url, onProgress) {
+  async function cachedFetch(url, onBytes) {
     var cache = null;
-    try { cache = await caches.open(CACHE); var hit = await cache.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch (e) { cache = null; }
-    var res = await fetch(url, { mode: 'cors' });
-    if (!res.ok) throw new Error('download ' + res.status);
+    try { cache = await caches.open(CACHE); var hit = await cache.match(url); if (hit) { var hb = new Uint8Array(await hit.arrayBuffer()); onBytes(hb.length, hb.length); return hb; } } catch (e) { cache = null; }
+    var res = await fetch(url);
+    if (!res.ok) throw new Error('download ' + res.status + ' ' + url);
     var total = Number(res.headers.get('content-length')) || 0, got = 0, chunks = [];
     if (res.body && res.body.getReader) {
       var rd = res.body.getReader();
-      for (;;) { var r = await rd.read(); if (r.done) break; chunks.push(r.value); got += r.value.length; if (onProgress && total) onProgress(got / total); }
-    } else { chunks.push(new Uint8Array(await res.arrayBuffer())); }
-    var buf = new Uint8Array(got || chunks[0].length), o = 0;
+      for (;;) { var r = await rd.read(); if (r.done) break; chunks.push(r.value); got += r.value.length; onBytes(got, total); }
+    } else { var whole = new Uint8Array(await res.arrayBuffer()); chunks.push(whole); got = whole.length; onBytes(got, got); }
+    var buf = new Uint8Array(got), o = 0;
     chunks.forEach(function (c) { buf.set(c, o); o += c.length; });
     if (cache) { try { await cache.put(url, new Response(buf, { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) { /* 저장 공간 부족: 다음에 다시 받음 */ } }
     return buf;
@@ -291,7 +292,17 @@
       fetch(base + 'model/scorer.json').then(function (r) { return r.json(); }),
       fetch(base + 'model/lexicon-ipa.json').then(function (r) { return r.json(); })
     ]);
-    var bytes = await cachedFetch(opts.modelUrl || MODEL_BASE + 'model.int8.onnx', opts.onProgress);
+    var parts = opts.modelParts || MODEL_PARTS, prog = parts.map(function () { return [0, 0]; });
+    var report = function () {
+      if (!opts.onProgress) return;
+      var g = 0, t = 0; prog.forEach(function (x) { g += x[0]; t += x[1] || 61000000; });
+      opts.onProgress(Math.min(1, g / t));
+    };
+    var pieces = await Promise.all(parts.map(function (u, k) {
+      return cachedFetch(base + u, function (got, total) { prog[k] = [got, total]; report(); });
+    }));
+    var size = pieces.reduce(function (s, p) { return s + p.length; }, 0), bytes = new Uint8Array(size), off = 0;
+    pieces.forEach(function (p) { bytes.set(p, off); off += p.length; });
     var session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
     return create({ ort: ort, session: session, vocab: meta[0], scorer: meta[1], lexicon: meta[2] });
   }
