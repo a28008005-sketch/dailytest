@@ -261,4 +261,23 @@ const envAIbad = { ...envW, AI: { run: async () => { throw new Error('quota'); }
 r = await call('/api/speak/assess?code=GR2831', { method: 'POST', body: wav }, envAIbad);
 assert.equal(r.heard, 'My bag is blue.');
 
+// 17) 소리별 점수 저장 + 월간 분석지
+r = await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D2', dayLabel: 'Vol.1 Unit1 Day2', level: '240' });
+const id3 = r.id;
+await postJson('/api/speak/finish', { id: id3, code: 'GR2831', kind: 'free', durationSec: 300, items: [
+  { kind: 'sent', en: 'This is a ruler.', ko: '', tries: 1, clip: 0, scores: { pron: 70, accuracy: 72, fluency: 75, completeness: 100, prosody: 60 },
+    words: [{ w: 'ruler', acc: 55, err: 'Mispronunciation', ph: [{ p: 'ɹ', acc: 30 }, { p: 'u', acc: 90 }] }, { w: 'this', acc: 90, err: 'None', ph: [['ð', 40], ['ɪ', 95]] }] }] });
+assert.deepEqual(records.get(id3).items[0].words[0].ph, [['ɹ', 30], ['u', 90]]);
+assert.equal(records.get(id3).kind, 'free');
+records.get(id3).date = records.get(id3).date; // 이번 달
+assert.equal((await call('/api/speak/monthly')).success, false); // 비밀번호 필요
+r = await call('/api/speak/monthly?month=' + records.get(id3).date.slice(0, 7), { headers: { 'X-Dashboard-Password': encodeURIComponent('고래') } });
+assert.equal(r.success, true);
+const st = r.students.find(x => x.name === '김하윤');
+assert.ok(st.sessions >= 1 && st.free >= 1 && st.days >= 1);
+assert.ok(Array.isArray(st.dates) && st.avg && 'pron' in st.avg);
+assert.equal(st.weakWords[0].k, 'ruler');
+const page2 = await (await worker.fetch(new Request('https://w.test/'), env)).text();
+assert.ok(page2.includes('월간 분석지 뽑기'));
+
 console.log('웨일리 스피킹: 모두 통과');

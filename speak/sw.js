@@ -6,10 +6,10 @@
  * - 그림·아이콘·글꼴은 보관본을 먼저 쓴다.
  * - 학원 서버(로그인·채점·녹음 전송)는 절대 보관하지 않는다.
  */
-var VERSION = 'speak-2026-11-30b';
+var VERSION = 'speak-2026-12-01';
 var SHELL = [
   './', './index.html', './report.html', './install.html', './manifest.webmanifest',
-  './audio-map.js', './whale-scorer.js', './scorer-worker.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
+  './audio-map.js', './free-sets.js', './whale-scorer.js', './scorer-worker.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   '../arcade/img/bgSea.jpg',
   '../arcade/img/whale.webp', '../arcade/img/whale_happy.webp', '../arcade/img/whale_sad.webp',

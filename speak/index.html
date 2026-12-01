@@ -143,6 +143,27 @@ details.pick summary::-webkit-details-marker{display:none}
 .extra b{font-family:var(--f-t);font-weight:400;font-size:18px;display:block}
 .extra span{font-size:13px;color:var(--muted);font-weight:700}
 
+/* ═══ 자유 학습 ═══ */
+.sechead{display:flex;align-items:center;justify-content:space-between;margin:26px 2px 4px}
+.sechead h3{font-family:var(--f-t);font-weight:400;font-size:25px;margin:0;color:#163e86;text-shadow:0 2px 0 rgba(255,255,255,.8)}
+.fchips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none}
+.fchips::-webkit-scrollbar{display:none}
+.fchips button{flex:none;border:0;border-radius:999px;padding:8px 14px;font-weight:900;font-size:14px;background:rgba(255,255,255,.85);color:#5f7896}
+.fchips button[aria-pressed=true]{background:#163e86;color:#fff}
+.fset{display:block;width:100%;text-align:left;border:2px solid #fff;cursor:pointer;margin-top:12px;font:inherit;color:inherit}
+.fset .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fset .tg{border-radius:999px;padding:4px 11px;font-weight:900;font-size:13px}
+.tg.lv{background:var(--greenbg);color:var(--greenink)}.tg.df{background:var(--purplebg);color:#6d3fe0}.tg.tp{background:#fff4dc;color:#a36500}.tg.pub{background:var(--sky);color:var(--blue-d)}.tg.mine{background:#ffe6f1;color:#c2185b}
+.fset .cnt{color:var(--muted);font-weight:800;font-size:13px}
+.fset h4{font-family:var(--f-e);font-weight:900;font-size:22px;margin:10px 0 2px}
+.fset .first{color:var(--ink2);font-size:16px;font-weight:600}
+.fset .st{margin-top:8px;font-weight:900;font-size:14px;color:#7c3aed}
+.fset .del{float:right;border:0;background:transparent;color:#b0b3c6;font-size:18px;padding:0 4px}
+.make textarea,.make input{width:100%;border:2px solid #e6dccb;border-radius:16px;padding:12px 14px;font-size:17px;font-family:var(--f-e);font-weight:700;-webkit-user-select:text;user-select:text}
+.make textarea{min-height:220px;line-height:1.7;resize:vertical}
+.make textarea:focus,.make input:focus{border-color:var(--blue);outline:0}
+.make .warn{margin-top:8px;font-size:14px;font-weight:700;color:var(--yellowink);background:var(--yellowbg);border-radius:12px;padding:8px 12px}
+
 /* ═══ 로그인 ═══ */
 .pinrow{display:flex;gap:10px}
 .pinrow input{flex:1;min-width:0;border:3px solid #e6dccb;border-radius:18px;padding:13px;font-family:var(--f-e);font-size:28px;font-weight:900;letter-spacing:.35em;text-align:center;-webkit-user-select:text;user-select:text}
@@ -362,6 +383,13 @@ details.pick summary::-webkit-details-marker{display:none}
       <button class="b3 wide sm" type="button" id="bInstall" style="margin-top:12px">📲 설치하기</button>
     </div>
 
+    <div id="freeBox" hidden>
+      <div class="sechead"><h3>🌈 자유 학습</h3><button class="b3 purple sm" type="button" id="bMake">+ 문장 만들기</button></div>
+      <div class="fchips" id="fChips"></div>
+      <div id="fList"></div>
+      <button class="b3 white sm wide" type="button" id="fMore" style="margin-top:12px" hidden>더 보기</button>
+    </div>
+
     <div class="card" id="recentBox" hidden>
       <div class="lab">최근 항해 기록</div>
       <div class="recent" id="recent"></div>
@@ -369,6 +397,23 @@ details.pick summary::-webkit-details-marker{display:none}
     <div class="card" id="tutorBox">
       <a class="extra" href="../tutor/"><div class="o">🃏</div><div><b>문장 카드로 더 연습하기</b><span>그림 카드를 보고 영어로 말해요</span></div></a>
     </div>
+  </main>
+</div>
+
+<!-- ②-1 문장 만들기 -->
+<div id="vMake" hidden>
+  <div class="lbar"><div class="in"><button class="x" type="button" id="mkBack" aria-label="뒤로">✕</button><b style="font-family:var(--f-t);font-weight:400;font-size:22px;color:#163e86">나만의 문장 만들기</b></div></div>
+  <main class="wrap make">
+    <div class="coach"><div data-whaley="happy" style="width:86px;height:86px;flex:none"></div><div class="bub">연습하고 싶은 영어 문장을 한 줄에 하나씩 써 봐요!</div></div>
+    <section class="card">
+      <div class="lab">제목</div>
+      <input id="mkTitle" maxlength="40" placeholder="예: My Pet Cat" autocomplete="off">
+      <div class="lab" style="margin-top:16px">문장 (한 줄에 하나, 10개까지)</div>
+      <textarea id="mkText" placeholder="I have a cat.&#10;My cat is small.&#10;It likes to play."></textarea>
+      <div class="warn" id="mkWarn" hidden></div>
+      <p class="note">교재에 없는 낱말은 휴대폰 채점 대신 학원 서버로 채점해서 조금 느릴 수 있어요. 원어민 소리 대신 기기 음성으로 읽어 줘요.</p>
+      <button class="b3 green wide" type="button" id="mkSave" style="margin-top:14px">저장하고 연습하기</button>
+    </section>
   </main>
 </div>
 
@@ -477,6 +522,7 @@ details.pick summary::-webkit-details-marker{display:none}
 <div class="toast" id="toast" hidden></div>
 
 <script src="audio-map.js"></script>
+<script src="free-sets.js"></script>
 <script>
 'use strict';
 var API = 'https://hello-world.a28008005.workers.dev';
@@ -508,7 +554,7 @@ function post(path, body) {
 var toastT = 0;
 function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 2800); }
 function todayStr() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
-function show(id) { ['vLogin', 'vHome', 'vRead', 'vTalk', 'vDone'].forEach(function (v) { $('#' + v).hidden = v !== id; }); window.scrollTo(0, 0); }
+function show(id) { ['vLogin', 'vHome', 'vMake', 'vRead', 'vTalk', 'vDone'].forEach(function (v) { $('#' + v).hidden = v !== id; }); window.scrollTo(0, 0); }
 
 /* ═══ 웨일리 (게임과 같은 그림, 표정별) ═══ */
 var IMG = '../arcade/img/';
@@ -613,7 +659,7 @@ function chooseDay() {
 }
 function pickDay(id) { dayId = id; LS.set('pick', { id: id, date: todayStr() }); renderMission(); renderPick(); }
 function lvName(L) { var l = DB.levels[L]; return l ? l.short : L; }
-function talkCount() { if (SAMPLE) return 0; var L = day().L; return L === 'phonics' || L === 'lv240' ? 2 : 3; }
+function talkCount() { if (SAMPLE || (S && S.free)) return 0; var L = day().L; return L === 'phonics' || L === 'lv240' ? 2 : 3; }
 
 /* ═══ 로그인 ═══ */
 function msg(t, ok) { var m = $('#whoMsg'); m.textContent = t; m.className = 'whomsg' + (ok ? ' ok' : ''); }
@@ -673,7 +719,7 @@ function goHome() {
   }
   var h = new Date().getHours();
   $('#hello').innerHTML = esc(me.name) + ', ' + (h < 12 ? '좋은 아침!' : h < 18 ? '반가워요!' : '오늘도 수고했어요!') + '<small>오늘 배운 단어랑 문장, 소리 내어 읽어 볼까요?</small>';
-  dayId = chooseDay(); renderMission(); renderPick();
+  dayId = chooseDay(); renderMission(); renderPick(); renderFree();
   $('#micNote').textContent = canRecord() ? '처음 한 번 마이크 사용을 허용해 주세요 · 조용한 곳에서 또박또박!' : '이 기기에서는 녹음이 안 돼요. 안드로이드 크롬이나 최신 아이패드·아이폰 사파리로 열어 주세요.';
   post('/api/speak/history', { code: me.code }).then(function (j) {
     if (!j || !j.success) return;
@@ -748,6 +794,72 @@ function phoneAssess(wavBlob, ref) {
     });
   });
 }
+
+/* ═══ 자유 학습 (주제별 문장 세트 + 나만의 문장) ═══ */
+var FILTER = null, SHOW_N = 6;
+function lvShortOf(L) { return L === 'phonics' ? '파닉스' : String(L || '').replace('lv', ''); }
+function mySets() { return LS.get('mysets', []); }
+function allSets() {
+  var mine = mySets().map(function (x) { return Object.assign({ mine: true, emoji: '✏️', ko: '내 문장', diff: '' }, x); });
+  return mine.concat(window.FREE_SETS || []);
+}
+function renderFree() {
+  var box = $('#freeBox'); if (!box) return;
+  box.hidden = SAMPLE || !(window.FREE_SETS || []).length;
+  if (box.hidden) return;
+  if (FILTER == null) FILTER = dayId && DB.days[dayId] ? lvShortOf(DB.days[dayId].L) : '전체';
+  var opts = ['전체', '내 문장', '파닉스', '240', '520', '860', '1240', '1680'];
+  $('#fChips').innerHTML = opts.map(function (o) { return '<button type="button" aria-pressed="' + (o === FILTER) + '" data-f="' + o + '">' + o + '</button>'; }).join('');
+  $$('#fChips button').forEach(function (b) { b.onclick = function () { FILTER = b.dataset.f; SHOW_N = 6; renderFree(); }; });
+  var list = allSets().filter(function (x) { return FILTER === '전체' || (FILTER === '내 문장' ? x.mine : x.level === FILTER); });
+  var best = LS.get('freeBest', {});
+  $('#fList').innerHTML = list.length ? list.slice(0, SHOW_N).map(function (x) {
+    var b = best[x.id];
+    return '<button type="button" class="card fset" data-id="' + esc(x.id) + '">' +
+      (x.mine ? '<span class="del" data-del="' + esc(x.id) + '" role="button" aria-label="지우기">✕</span>' : '') +
+      '<div class="tags">' + (x.mine ? '<span class="tg mine">내 문장</span>' : '<span class="tg lv">' + esc(x.level) + '</span><span class="tg df">' + esc(x.diff) + '</span><span class="tg tp">' + esc(x.ko) + '</span><span class="tg pub">📗 공용</span>') +
+      '<span class="cnt">' + x.items.length + '문장</span></div>' +
+      '<h4>' + esc(x.emoji || '') + ' ' + esc(x.title) + '</h4><div class="first">' + esc(x.items[0][0]) + '</div>' +
+      '<div class="st">' + (typeof b === 'number' ? '🏆 최고 ' + r0(b) + '점' : '새 콘텐츠 ✨') + '</div></button>';
+  }).join('') : '<div class="card muted" style="text-align:center">' + (FILTER === '내 문장' ? '아직 만든 문장이 없어요. [+ 문장 만들기]를 눌러 보세요!' : '이 레벨의 세트가 없어요.') + '</div>';
+  $('#fMore').hidden = list.length <= SHOW_N;
+  $$('#fList .fset').forEach(function (el) {
+    el.onclick = function (ev) {
+      var del = ev.target.closest('[data-del]');
+      if (del) { ev.stopPropagation(); if (confirm('이 문장 세트를 지울까요?')) { LS.set('mysets', mySets().filter(function (m) { return m.id !== del.dataset.del; })); renderFree(); } return; }
+      var set = allSets().filter(function (m) { return m.id === el.dataset.id; })[0];
+      if (set && canRecord()) startSession(set);
+    };
+  });
+}
+$('#fMore').onclick = function () { SHOW_N += 6; renderFree(); };
+var LEX = null;
+function loadLex() { if (LEX) return Promise.resolve(LEX); return fetch('model/lexicon-ipa.json').then(function (r) { return r.json(); }).then(function (j) { LEX = j; return j; }).catch(function () { LEX = {}; return LEX; }); }
+function mkLines() { return $('#mkText').value.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 10); }
+function mkCheck() {
+  var lines = mkLines(), warn = [];
+  var bad = lines.filter(function (l) { return /[가-힣]/.test(l) || !/[a-zA-Z]/.test(l); });
+  if (bad.length) warn.push('영어로만 써 주세요: “' + bad[0] + '”');
+  if (LEX) {
+    var unk = {};
+    lines.forEach(function (l) { audNorm(l).split(' ').forEach(function (w) { if (w && !LEX[w]) unk[w] = 1; }); });
+    var u = Object.keys(unk); if (u.length) warn.push('교재에 없는 낱말(서버 채점): ' + u.slice(0, 8).join(', '));
+  }
+  $('#mkWarn').hidden = !warn.length; $('#mkWarn').textContent = warn.join(' · ');
+  return !bad.length;
+}
+$('#bMake').onclick = function () { show('vMake'); mountWhales(); $('#mkTitle').value = ''; $('#mkText').value = ''; $('#mkWarn').hidden = true; loadLex().then(mkCheck); };
+$('#mkBack').onclick = function () { goHome(); };
+$('#mkText').oninput = function () { mkCheck(); };
+$('#mkSave').onclick = function () {
+  var lines = mkLines();
+  if (!lines.length) { toast('문장을 한 줄 이상 써 주세요'); return; }
+  if (!mkCheck()) return;
+  var set = { id: 'my-' + Date.now().toString(36), title: $('#mkTitle').value.trim() || 'My Sentences', level: '내 문장', items: lines.map(function (l) { return [l, '']; }) };
+  var all = mySets(); all.unshift(set); LS.set('mysets', all.slice(0, 30));
+  FILTER = '내 문장'; goHome();
+  if (canRecord()) startSession(set);
+};
 
 /* ═══ 원어민 소리 ═══ */
 var player = null, speakRun = 0;
@@ -885,7 +997,8 @@ function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
 }
 
 /* ═══ 학습 시작 ═══ */
-async function startSession() {
+async function startSession(freeSet) {
+  if (freeSet && freeSet.type) freeSet = null; // 버튼 클릭 이벤트가 넘어온 경우
   var bs = $('#bStart'); bs.disabled = true; bs.innerHTML = '<span class="spin"></span>준비 중…';
   try { await Rec.init(); }
   catch (e) {
@@ -894,15 +1007,17 @@ async function startSession() {
     return;
   }
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
-  var d = day(), items = itemsOf(dayId);
-  var st = SAMPLE ? { success: true, id: 'sample' } : await post('/api/speak/start', { code: me.code, dayId: dayId, dayLabel: d.label, level: lvName(d.L) });
+  var d = day(), items = freeSet ? freeSet.items.map(function (x) { return { en: x[0], ko: x[1] || '', kind: 'sent' }; }) : itemsOf(dayId);
+  var st = SAMPLE ? { success: true, id: 'sample' } : await post('/api/speak/start', freeSet
+    ? { code: me.code, dayId: 'free-' + freeSet.id, dayLabel: '자유 학습 · ' + freeSet.title, level: freeSet.level || '내 문장' }
+    : { code: me.code, dayId: dayId, dayLabel: d.label, level: lvName(d.L) });
   bs.disabled = false; bs.textContent = '출발! 🚀';
   if (!st || !st.success) { alert((st && st.error) || '인터넷 연결을 확인해 주세요.'); return; }
   sfx('start');
   var sess = { id: st.id, items: items, idx: 0, res: items.map(function () { return { tries: 0, best: null, last: null, clipN: null, sent: false }; }),
-    talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true, sample: SAMPLE };
+    talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true, sample: SAMPLE, free: freeSet || null };
   S = sess;
-  if (SAMPLE) { openItem(0); return; }
+  if (SAMPLE || freeSet) { openItem(0); return; }
   sess.qsP = post('/api/speak/talk', { code: me.code, mode: 'questions', level: lvName(d.L), count: talkCount(), items: items.map(function (x) { return x.en; }) })
     .then(function (j) { sess.qs = j && j.success && j.questions.length ? j.questions.slice(0, talkCount()) : localQuestions(sess); });
   openItem(0);
@@ -1072,7 +1187,7 @@ function renderResult(att, fresh) {
     $('#resScore').textContent = ''; setWhale('#resW', 'think');
     $('#tiles').innerHTML = ''; $('#radarBox').innerHTML = ''; $('#phon').hidden = true;
     $('#heard').textContent = '점수는 조금 뒤에 도착해요. 기다리지 말고 다음으로 가도 돼요!';
-    $('#bNext').textContent = S.idx < S.items.length - 1 ? '계속하기' : S.sample ? '🎁 점수 보기' : '💬 AI 대화로!';
+    $('#bNext').textContent = S.idx < S.items.length - 1 ? '계속하기' : S.sample || S.free ? '🎁 점수 보기' : '💬 AI 대화로!';
     return;
   }
   box.hidden = false; box.className = 'card res ' + g;
@@ -1087,7 +1202,7 @@ function renderResult(att, fresh) {
   var ws = vis(att.words), weakest = -1, min = 101;
   ws.forEach(function (w, k) { if (w.ph && w.ph.length && typeof w.acc === 'number' && w.acc < min) { min = w.acc; weakest = k; } });
   if (weakest >= 0 && (min < 85 || S.items[S.idx].kind === 'word')) showPhon(att, weakest);
-  $('#bNext').textContent = S.idx < S.items.length - 1 ? '계속하기' : S.sample ? '🎁 점수 보기' : '💬 AI 대화로!';
+  $('#bNext').textContent = S.idx < S.items.length - 1 ? '계속하기' : S.sample || S.free ? '🎁 점수 보기' : '💬 AI 대화로!';
   if (fresh) {
     if (att.noScore) { setWhale('#coachW', 'happy'); $('#coachSay').textContent = '잘 읽었어요! 다음으로 가요 🎧'; sfx('good'); }
     else if (p >= 90) { sfx('great'); confetti(110); setWhale('#coachW', 'cheer'); $('#coachSay').textContent = '우와! 원어민 같아요! 🎉'; }
@@ -1139,7 +1254,7 @@ $('#bNext').onclick = function () {
   leaveItem();
   var left = S.res.filter(function (x) { return !x.tries; }).length;
   if (S.idx < S.items.length - 1) return openItem(S.idx + 1);
-  if (S.sample) return finishSession('done');
+  if (S.sample || S.free) return finishSession('done');
   if (left) {
     if (!confirm('아직 안 읽은 게 ' + left + '개 있어요. 그래도 AI 대화로 갈까요?')) { for (var k = 0; k < S.items.length; k++) if (!S.res[k].tries) return openItem(k); }
   }
@@ -1249,12 +1364,12 @@ async function finishSession(status) {
   var items = s.items.map(function (it, i) {
     var r = s.res[i], b = r.best;
     return { kind: it.kind, en: it.en, ko: it.ko, tries: r.tries, clip: r.clipN, scores: b && !b.noScore ? b.scores : {},
-      words: b && b.words ? vis(b.words).map(function (w) { return { w: w.w, acc: w.acc, err: w.err }; }) : [],
+      words: b && b.words ? vis(b.words).map(function (w) { return { w: w.w, acc: w.acc, err: w.err, ph: (w.ph || []).map(function (p) { return [p.p, typeof p.acc === 'number' ? Math.round(p.acc) : null]; }) }; }) : [],
       alt: b && b.alt ? b.alt : undefined };
   });
   var talk = s.talk.filter(Boolean), dur = function () { return Math.round((Date.now() - s.t0) / 1000); };
   if (status !== 'done') {
-    Promise.all(s.uploads).then(function () { post('/api/speak/finish', { id: s.id, code: me.code, items: items, talk: talk, durationSec: dur(), status: status }); });
+    Promise.all(s.uploads).then(function () { post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', items: items, talk: talk, durationSec: dur(), status: status }); });
     goHome(); toast('지금까지 읽은 것을 선생님께 보낼게요'); return;
   }
   show('vDone');
@@ -1275,6 +1390,10 @@ async function finishSession(status) {
   $('#bReport').onclick = function () { location.href = REPORT + encodeURIComponent(s.id); };
   setTimeout(function () { sfx('great'); confetti(170); }, 250);
   $('#bReport').hidden = !!s.sample;
+  if (s.free) {
+    $('#dHello').textContent = '자유 학습 완료! 🎉';
+    if (sum.total != null) { var fb = LS.get('freeBest', {}); if (!fb[s.free.id] || fb[s.free.id] < sum.total) { fb[s.free.id] = sum.total; LS.set('freeBest', fb); } }
+  }
   if (s.sample) {
     $('#dHello').textContent = '체험 성공! 🎉';
     var box0 = $('#dSent'); box0.className = 'sent ok'; box0.textContent = '체험이라 저장하지 않았어요. 고래영어 원생은 매일 숙제로 선생님께 보내요!';
@@ -1286,7 +1405,7 @@ async function finishSession(status) {
   var box = $('#dSent'); box.className = 'sent'; box.innerHTML = '<span class="spin"></span>선생님께 보내는 중…';
   var ups = await Promise.all(s.uploads), fin = null;
   for (var t = 0; t < 3 && !(fin && fin.success); t++) {
-    fin = await post('/api/speak/finish', { id: s.id, code: me.code, items: items, talk: talk, durationSec: dur(), status: 'done' });
+    fin = await post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', items: items, talk: talk, durationSec: dur(), status: 'done' });
     if (!(fin && fin.success)) await sleep(1500);
   }
   var lost = ups.filter(function (x) { return !x; }).length;

@@ -2155,6 +2155,7 @@ function renderDashboard() {
   const speakPanel = '<div id="speaking" class="tab-content"><div class="card">' +
     '<div class="card-title">' + iconTile('🎙️', '#fbcfe8', 'title-ico') + '말하기 숙제 (데일리 읽기 · AI 대화)</div>' +
     '<div class="muted" style="margin-bottom:10px">이름을 누르면 점수와 아이 목소리를 문장별로 들을 수 있어요. 결과 주소는 부모님께 그대로 보내도 됩니다.</div>' +
+    '<a href="https://a28008005-sketch.github.io/dailytest/speak/monthly.html" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:12px;padding:10px 16px;border-radius:12px;background:#2f7bff;color:#fff;font-weight:800;text-decoration:none">📊 월간 분석지 뽑기</a>' +
     '<div id="speak-list"><div class="muted">불러오는 중…</div></div></div></div>';
 
   return dashboardHTML
@@ -2855,7 +2856,12 @@ async function speakFinish(env, payload) {
       tries: Math.max(0, Math.min(99, Number(it.tries) || 0)),
       clip: Number.isInteger(it.clip) ? it.clip : null,
       scores: cleanScores(it.scores),
-      words: (Array.isArray(it.words) ? it.words : []).slice(0, 40).map(w => ({ w: clip(w.w, 40), acc: speakNum(w.acc), err: clip(w.err, 20) })),
+      words: (Array.isArray(it.words) ? it.words : []).slice(0, 40).map(w => {
+        const o = { w: clip(w.w, 40), acc: speakNum(w.acc), err: clip(w.err, 20) };
+        // 소리(음소)별 점수: 월간 분석지의 '약한 소리'에 쓴다. [소리, 점수]
+        if (Array.isArray(w.ph)) o.ph = w.ph.slice(0, 16).map(p => [clip(p[0] != null ? p[0] : p.p, 4), speakNum(p[1] != null ? p[1] : p.acc)]).filter(p => p[0]);
+        return o;
+      }),
       // 비교 모드: 다른 엔진(SpeechSuper) 점수
       alt: it.alt && it.alt.scores ? {
         engine: clip(it.alt.engine, 20),
@@ -2879,6 +2885,7 @@ async function speakFinish(env, payload) {
       talk,
       summary: speakSummary(items),
       engine: speakEngines(env).main || '',
+      kind: payload.kind === 'free' ? 'free' : 'homework',
       altSummary: items.some(it => it.alt) ? Object.assign(speakSummary(items.filter(it => it.alt).map(it => it.alt)), { engine: (items.find(it => it.alt).alt.engine) }) : undefined,
       read: items.filter(it => it.tries > 0).length,
       total: items.length,
@@ -2975,6 +2982,102 @@ async function speakHistory(env, payload) {
     if (!speakCloud(env)) return { success: true, stats: speakStats([], seoulToday()) };
     const rows = await speakRows(env, '&data->>code=eq.' + encodeURIComponent(student.code));
     return { success: true, name: student.name, stats: speakStats(rows, seoulToday()) };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 10) 월간 분석지 (선생님용, 비밀번호 필요) ──
+// 한 달 동안 학생별: 연습한 날, 숙제·자유 학습 횟수, 영역별 평균(지난달과 비교), 날짜별 점수, 약한 소리·단어, AI 대화
+function monthRange(month) {
+  const m = /^(\d{4})-(\d{2})$/.test(String(month || '')) ? String(month) : seoulToday().slice(0, 7);
+  const [y, mo] = m.split('-').map(Number);
+  const iso = (yy, mm) => yy + '-' + String(mm).padStart(2, '0') + '-01';
+  const prev = mo === 1 ? iso(y - 1, 12) : iso(y, mo - 1);
+  const next = mo === 12 ? iso(y + 1, 1) : iso(y, mo + 1);
+  return { month: m, start: iso(y, mo), prev, next };
+}
+
+function speakMonthStats(rows, start) {
+  const DIM = ['pron', 'accuracy', 'fluency', 'completeness', 'prosody', 'total'];
+  const avgOf = list => {
+    const o = {};
+    for (const d of DIM) {
+      const v = list.map(r => r.summary && r.summary[d]).filter(x => typeof x === 'number');
+      o[d] = v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null;
+    }
+    return o;
+  };
+  const cur = rows.filter(r => r.date >= start), prev = rows.filter(r => r.date < start);
+  const byDate = {}, practiced = new Set();
+  for (const r of cur) {
+    practiced.add(r.date);
+    if (!r.summary || typeof r.summary.total !== 'number') continue;
+    (byDate[r.date] = byDate[r.date] || []).push(r.summary.total);
+  }
+  const sounds = {}, words = {};
+  let omit = 0, readItems = 0, totalItems = 0, minutes = 0, talkN = 0, starSum = 0, starN = 0;
+  for (const r of cur) {
+    minutes += (r.durationSec || 0) / 60;
+    readItems += r.read || 0; totalItems += r.total || 0;
+    for (const t of r.talk || []) { talkN++; if (t.stars) { starSum += t.stars; starN++; } }
+    for (const it of r.items || []) {
+      for (const w of it.words || []) {
+        if (w.err === 'Omission') { omit++; continue; }
+        const key = String(w.w || '').toLowerCase().replace(/[^a-z']/g, '');
+        if (key.length > 2 && typeof w.acc === 'number') {
+          const x = words[key] = words[key] || { n: 0, sum: 0 };
+          x.n++; x.sum += w.acc;
+        }
+        for (const p of w.ph || []) {
+          if (typeof p[1] !== 'number') continue;
+          const x = sounds[p[0]] = sounds[p[0]] || { n: 0, sum: 0 };
+          x.n++; x.sum += p[1];
+        }
+      }
+    }
+  }
+  const rank = (obj, min) => Object.keys(obj).filter(k => obj[k].n >= min)
+    .map(k => ({ k, avg: Math.round(obj[k].sum / obj[k].n), n: obj[k].n }));
+  const soundList = rank(sounds, 3);
+  return {
+    sessions: cur.length,
+    homework: cur.filter(r => r.kind !== 'free').length,
+    free: cur.filter(r => r.kind === 'free').length,
+    days: practiced.size,
+    practiced: [...practiced].sort(),
+    dates: Object.keys(byDate).sort().map(d => ({ date: d, total: Math.round(byDate[d].reduce((a, b) => a + b, 0) / byDate[d].length * 10) / 10 })),
+    minutes: Math.round(minutes),
+    readItems, totalItems, omissions: omit,
+    avg: avgOf(cur), prevAvg: avgOf(prev), prevSessions: prev.length,
+    weakSounds: soundList.filter(x => x.avg < 85).sort((a, b) => a.avg - b.avg).slice(0, 6),
+    strongSounds: soundList.slice().sort((a, b) => b.avg - a.avg).slice(0, 4),
+    weakWords: rank(words, 1).filter(x => x.avg < 75).sort((a, b) => a.avg - b.avg).slice(0, 10),
+    talk: { answered: talkN, avgStars: starN ? Math.round(starSum / starN * 10) / 10 : null },
+    recent: cur.slice(0, 12).map(r => ({ id: r.id, date: r.date, label: (r.level ? r.level + ' ' : '') + (r.dayLabel || ''), total: r.summary ? r.summary.total : null, kind: r.kind || 'homework' })),
+  };
+}
+
+async function speakMonthly(env, month) {
+  try {
+    const c = speakCloud(env);
+    if (!c) return { success: false, error: '학원 클라우드 열쇠(SUPABASE_SERVICE_KEY)가 없습니다' };
+    const r = monthRange(month);
+    const res = await fetch(c.base + '/rest/v1/records?kind=eq.speaking&deleted=eq.false&data->>date=gte.' + r.prev +
+      '&data->>date=lt.' + r.next + '&select=data&order=data->>startedAt.desc&limit=5000', { headers: c.headers });
+    if (!res.ok) throw new Error('학원 클라우드 응답 ' + res.status);
+    const rows = (await res.json()).map(x => x.data).filter(d => d && (d.status === 'done' || d.status === 'stopped'));
+    const by = new Map();
+    for (const d of rows) {
+      const k = d.code || d.name;
+      if (!by.has(k)) by.set(k, { name: d.name, rows: [] });
+      by.get(k).rows.push(d);
+    }
+    const students = [...by.values()]
+      .map(s => Object.assign({ name: s.name }, speakMonthStats(s.rows, r.start)))
+      .filter(s => s.sessions > 0)
+      .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+    return { success: true, month: r.month, students };
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -3129,6 +3232,7 @@ async function handleRequest(request, env, ctx) {
 
     if (path === '/api/voca/progress') return json(await getVocaProgress(env));
     if (path === '/api/speak/list') return json(await speakList(env));
+    if (path === '/api/speak/monthly') return json(await speakMonthly(env, new URL(request.url).searchParams.get('month')));
     if (path === '/api/voca/codes' && request.method === 'POST') return json(await issueCodes(env));
     if (path === '/api/students') return json(await getStudents(env));
     if (path === '/api/attendance/today') return json(await getTodayAttendance(env));

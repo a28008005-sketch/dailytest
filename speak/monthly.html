@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<title>웨일리 스피킹 월간 분석지 · 고래영어</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b2347;--ink2:#4b5274;--muted:#8a90ad;--line:#e6edf5;--navy:#163e86;--blue:#2f7bff;--purple:#7c3aed;
+  --good:#2f7d0b;--goodbg:#e9fbdc;--mid:#a36500;--midbg:#fff2d2;--low:#c9332a;--lowbg:#ffe3df;
+  --f-t:"Jua","Noto Sans KR",sans-serif;--f-e:"Nunito","Noto Sans KR",sans-serif;--f-b:"Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:#eef4fb;color:var(--ink);font-family:var(--f-b);word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar b{font-family:var(--f-t);font-weight:400;font-size:22px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.bar b img{width:36px;height:36px;object-fit:contain}
+.bar .sp{flex:1}
+.bar select,.bar input{border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:800;background:#fff}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:900;background:var(--blue);color:#fff;cursor:pointer}
+.btn.w{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.wrap{display:grid;grid-template-columns:260px 1fr;gap:16px;padding:16px;max-width:1200px;margin:0 auto}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}}
+.list{background:#fff;border-radius:18px;padding:10px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;cursor:pointer;font-weight:800}
+.list .it:hover{background:#f4f8fd}.list .it.on{background:var(--navy);color:#fff}
+.list .it small{font-weight:700;opacity:.7}
+.msg{padding:40px;text-align:center;font-weight:700;color:var(--muted)}
+/* ── A4 한 장 ── */
+.sheet{background:#fff;width:210mm;min-height:297mm;margin:0 auto 20px;padding:14mm 13mm;box-shadow:0 10px 30px rgba(40,80,140,.12);position:relative;overflow:hidden}
+.head{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--navy);padding-bottom:10px}
+.head img{width:54px;height:54px;object-fit:contain}
+.head h1{font-family:var(--f-t);font-weight:400;font-size:26px;margin:0;color:var(--navy);line-height:1.2}
+.head h1 small{display:block;font-family:var(--f-b);font-size:13px;font-weight:700;color:var(--muted)}
+.head .who{margin-left:auto;text-align:right}
+.head .who b{display:block;font-size:24px;font-weight:900}
+.head .who span{font-weight:800;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.kpi{border-radius:14px;background:#f4f8fd;padding:10px 6px;text-align:center}
+.kpi b{display:block;font-family:var(--f-e);font-size:26px;font-weight:900;line-height:1.1}
+.kpi span{font-size:11.5px;font-weight:800;color:var(--muted)}
+.kpi .d{font-size:12px;font-weight:900}
+.up{color:var(--good)}.dn{color:var(--low)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.box{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.box h3{font-size:14px;font-weight:900;margin:0 0 8px;color:var(--navy)}
+.dim{display:grid;grid-template-columns:54px 1fr 64px;align-items:center;gap:8px;margin:6px 0;font-size:13px;font-weight:800}
+.dim .tr{height:12px;border-radius:99px;background:#eef2f8;position:relative;overflow:hidden}
+.dim .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#7d5cff,#ff5fa2)}
+.dim .tr em{position:absolute;top:-2px;bottom:-2px;width:3px;background:#2f7bff;border-radius:2px}
+.dim b{text-align:right;font-family:var(--f-e)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:11px;text-align:center}
+.cal .h{font-weight:900;color:var(--muted)}
+.cal .c{border-radius:6px;padding:4px 0;background:#f4f6fa;color:#b0b6c8;font-weight:800}
+.cal .c.g{background:var(--goodbg);color:var(--good)}.cal .c.m{background:var(--midbg);color:var(--mid)}.cal .c.l{background:var(--lowbg);color:var(--low)}.cal .c.d{background:#e3ecfb;color:var(--navy)}
+.snd{display:flex;gap:8px;align-items:flex-start;margin:5px 0;font-size:12.5px;line-height:1.5}
+.snd b{flex:none;min-width:52px;text-align:center;border-radius:10px;padding:3px 6px;font-size:15px;font-family:"Noto Sans",var(--f-e),sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{border-radius:99px;padding:3px 10px;font-weight:800;font-size:12.5px}
+.sum{margin-top:12px;background:#f7f4ff;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.75;font-weight:600}
+.sum b{color:var(--purple)}
+.memo{margin-top:12px;border:1.5px dashed #c9d5e6;border-radius:14px;padding:10px 12px}
+.memo h3{font-size:14px;font-weight:900;margin:0 0 6px;color:var(--navy)}
+.memo textarea{width:100%;border:0;resize:vertical;min-height:70px;font-size:13.5px;line-height:1.7;outline:0;background:transparent}
+.foot{position:absolute;left:13mm;right:13mm;bottom:8mm;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700}
+.pw{max-width:360px;margin:60px auto;background:#fff;border-radius:18px;padding:22px;text-align:center}
+.pw input{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;font-size:18px;text-align:center}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  .bar,.list,.noprint{display:none!important}
+  .wrap{display:block;padding:0;max-width:none}
+  .sheet{box-shadow:none;margin:0;page-break-after:always;break-after:page}
+  .memo textarea{border:0}
+}
+</style>
+</head>
+<body>
+<div class="pw" id="pwBox" hidden>
+  <h2 style="font-family:var(--f-t);font-weight:400;color:var(--navy);margin:0">선생님 확인</h2>
+  <p style="color:var(--muted);font-weight:700">학원 대시보드 비밀번호를 넣어 주세요.</p>
+  <input id="pw" type="password" autocomplete="current-password">
+  <button class="btn" id="pwGo" type="button" style="width:100%">들어가기</button>
+  <p id="pwMsg" style="color:var(--low);font-weight:700"></p>
+</div>
+
+<div id="app" hidden>
+  <div class="bar">
+    <b><img src="../arcade/img/whale_happy.webp" alt="">월간 분석지</b>
+    <select id="month" aria-label="달"></select>
+    <span class="sp"></span>
+    <button class="btn w" type="button" id="bAll">👥 모든 학생 인쇄</button>
+    <button class="btn" type="button" id="bPrint">🖨️ 이 학생 인쇄 · PDF</button>
+  </div>
+  <div class="wrap">
+    <div class="list" id="list"><div class="msg">불러오는 중…</div></div>
+    <div id="sheets"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+var API = 'https://hello-world.a28008005.workers.dev';
+var $ = function (s) { return document.querySelector(s); };
+var DATA = null, CUR = null;
+var DIMS = [['pron', '발음'], ['accuracy', '정확도'], ['fluency', '유창성'], ['completeness', '완성도'], ['prosody', '운율']];
+var TIPS = {
+  'θ': '혀끝을 이 사이에 살짝 물고 바람만 (think)', 'ð': '혀끝을 이 사이에 물고 목을 울려요 (this)', 'f': '윗니를 아랫입술에 대고 바람 (fish)',
+  'v': '윗니를 아랫입술에 대고 목을 울려요 (very)', 'ɹ': '혀끝이 입천장에 닿지 않게 말아요 (red)', 'l': '혀끝을 윗니 뒤에 꼭 붙여요 (like)',
+  'z': '“ㅈ”이 아니라 “즈~” 떨리게 (zoo)', 'ʒ': '입술을 내밀고 부드럽게 “쥐” (television)', 'ʃ': '입술을 내밀고 “쉬” (she)',
+  'tʃ': '입술을 내밀고 짧게 “취” (chair)', 'dʒ': '입술을 내밀고 짧게 “쥐” (jump)', 'æ': '입을 옆·아래로 크게 “애” (cat)',
+  'ɪ': '힘을 빼고 짧게 “이” (sit)', 'i': '입꼬리를 올리고 길게 “이-” (see)', 'ʊ': '입술을 둥글게 짧게 “우” (book)', 'u': '입술을 모아 길게 “우-” (blue)',
+  'ə': '힘을 빼고 아주 짧게 “어” (about)', 'ʌ': '짧고 힘 있게 “어” (cup)', 'ɑ': '입을 크게 “아” (hot)', 'ɔ': '입술을 둥글게 “오” (dog)',
+  'ŋ': '혀 뒤쪽을 올리고 코로 “응” (sing)', 'w': '입술을 동그랗게 모았다 펴요 (water)', 'j': '“이”를 짧게 붙여 (yes)', 'h': '목에서 바람만 (hat)',
+  'p': '입술을 붙였다 터뜨려요 (pen)', 'b': '입술을 붙였다 목을 울려요 (bag)', 't': '혀끝을 윗니 뒤에 댔다 떼요 (top)', 'd': '혀끝을 댔다 떼며 목을 울려요 (dog)',
+  'k': '혀 뒤쪽으로 막았다 터뜨려요 (cat)', 'ɡ': '혀 뒤쪽으로 막았다 목을 울려요 (go)', 's': '이를 모으고 바람 (sun)', 'm': '입술을 닫고 코로 (mom)',
+  'n': '혀끝을 윗니 뒤에 대고 코로 (no)', 'eɪ': '“에이”를 이어서 (cake)', 'aɪ': '“아이”를 이어서 (like)', 'oʊ': '“오우”를 이어서 (go)',
+  'aʊ': '“아우”를 이어서 (now)', 'ɔɪ': '“오이”를 이어서 (boy)', 'ɝ': '혀를 말고 “얼” (bird)', 'ɚ': '혀를 살짝 말고 약하게 “얼” (teacher)', 'ɛ': '입을 살짝 벌려 “에” (bed)'
+};
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function r0(v) { return typeof v === 'number' ? String(Math.round(v)) : '-'; }
+function g(v) { return typeof v !== 'number' ? '' : v >= 80 ? 'g' : v >= 60 ? 'm' : 'l'; }
+function pw() { try { return localStorage.getItem('speak.dashPw') || ''; } catch (e) { return ''; } }
+function setPw(v) { try { localStorage.setItem('speak.dashPw', v); } catch (e) {} }
+
+function months() {
+  var out = [], d = new Date(Date.now() + 9 * 3600e3);
+  for (var i = 0; i < 12; i++) { var y = d.getUTCFullYear(), m = d.getUTCMonth() + 1 - i; while (m <= 0) { m += 12; y--; } out.push(y + '-' + String(m).padStart(2, '0')); }
+  return out;
+}
+function load() {
+  $('#list').innerHTML = '<div class="msg">불러오는 중…</div>'; $('#sheets').innerHTML = '';
+  return fetch(API + '/api/speak/monthly?month=' + $('#month').value, { headers: { 'X-Dashboard-Password': encodeURIComponent(pw()) } })
+    .then(function (r) { if (r.status === 401) throw new Error('pw'); return r.json(); })
+    .then(function (j) {
+      if (!j.success) throw new Error(j.error || '불러오지 못했어요');
+      DATA = j; renderList();
+      if (j.students.length) select(0); else $('#sheets').innerHTML = '<div class="msg">이 달에는 말하기 기록이 없어요.</div>';
+    })
+    .catch(function (e) {
+      if (e.message === 'pw') { setPw(''); askPw('비밀번호가 맞지 않아요'); return; }
+      $('#list').innerHTML = '<div class="msg">' + esc(e.message || '인터넷 연결을 확인해 주세요') + '</div>';
+    });
+}
+function renderList() {
+  $('#list').innerHTML = DATA.students.map(function (s, i) {
+    return '<div class="it" data-i="' + i + '"><span>' + esc(s.name) + '</span><small>' + s.days + '일 · ' + r0(s.avg.total) + '점</small></div>';
+  }).join('') || '<div class="msg">기록 없음</div>';
+  document.querySelectorAll('#list .it').forEach(function (el) { el.onclick = function () { select(+el.dataset.i); }; });
+}
+function select(i) {
+  CUR = i;
+  document.querySelectorAll('#list .it').forEach(function (el) { el.classList.toggle('on', +el.dataset.i === i); });
+  $('#sheets').innerHTML = sheet(DATA.students[i]); bindMemo();
+}
+function memoKey(s) { return 'speak.memo.' + DATA.month + '.' + s.name; }
+function bindMemo() {
+  document.querySelectorAll('.memo textarea').forEach(function (t) {
+    try { t.value = localStorage.getItem(t.dataset.k) || ''; } catch (e) {}
+    t.oninput = function () { try { localStorage.setItem(t.dataset.k, t.value); } catch (e) {} };
+  });
+}
+
+function trend(s) {
+  var pts = s.dates.filter(function (d) { return typeof d.total === 'number'; });
+  if (pts.length < 2) return '<div style="color:var(--muted);font-size:12.5px;font-weight:700;padding:28px 0;text-align:center">점수 기록이 2번 이상 쌓이면 그래프가 나와요</div>';
+  var W = 330, H = 120, P = 22, n = pts.length;
+  var x = function (k) { return P + (W - 2 * P) * (n === 1 ? .5 : k / (n - 1)); }, y = function (v) { return H - P - (H - 2 * P) * Math.max(0, Math.min(100, v)) / 100; };
+  var line = pts.map(function (p, k) { return (k ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(p.total).toFixed(1); }).join(' ');
+  var grid = [40, 60, 80, 100].map(function (v) { return '<line x1="' + P + '" x2="' + (W - P) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eef2f8"/><text x="2" y="' + (y(v) + 4) + '" font-size="9" fill="#a0a8c0">' + v + '</text>'; }).join('');
+  var dots = pts.map(function (p, k) { return '<circle cx="' + x(k).toFixed(1) + '" cy="' + y(p.total).toFixed(1) + '" r="3.5" fill="#7c3aed"/>'; }).join('');
+  var lab = [0, n - 1].map(function (k) { return '<text x="' + x(k) + '" y="' + (H - 4) + '" font-size="9.5" fill="#8a90ad" text-anchor="' + (k ? 'end' : 'start') + '">' + pts[k].date.slice(5).replace('-', '/') + '</text>'; }).join('');
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%">' + grid + '<path d="' + line + '" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linejoin="round"/>' + dots + lab + '</svg>';
+}
+function calendar(s) {
+  var y = +DATA.month.slice(0, 4), m = +DATA.month.slice(5, 7), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  var score = {}; s.dates.forEach(function (d) { score[d.date] = d.total; });
+  var done = {}; (s.practiced || []).forEach(function (d) { done[d] = 1; });
+  var h = ['일', '월', '화', '수', '목', '금', '토'].map(function (d) { return '<div class="h">' + d + '</div>'; }).join('');
+  for (var i = 0; i < first; i++) h += '<div></div>';
+  for (var dd = 1; dd <= days; dd++) {
+    var key = DATA.month + '-' + String(dd).padStart(2, '0'), v = score[key];
+    h += '<div class="c ' + (typeof v === 'number' ? g(v) : done[key] ? 'd' : '') + '">' + dd + '</div>';
+  }
+  return '<div class="cal">' + h + '</div>';
+}
+function summary(s) {
+  var a = s.avg, p = s.prevAvg, t = [];
+  var dims = DIMS.filter(function (d) { return typeof a[d[0]] === 'number'; });
+  if (!dims.length) return '이번 달에는 점수가 기록된 연습이 없어요. 녹음은 선생님이 직접 들어 확인했어요.';
+  var best = dims.slice().sort(function (x, y) { return a[y[0]] - a[x[0]]; })[0], worst = dims.slice().sort(function (x, y) { return a[x[0]] - a[y[0]]; })[0];
+  t.push('이번 달 <b>' + s.days + '일</b> 동안 <b>' + s.sessions + '번</b> 말하기 연습을 했어요' + (s.free ? ' (자유 학습 ' + s.free + '번 포함)' : '') + '.');
+  if (typeof a.total === 'number') {
+    var diff = typeof p.total === 'number' ? Math.round(a.total - p.total) : null;
+    t.push('평균 점수는 <b>' + r0(a.total) + '점</b>' + (diff == null ? '이에요.' : diff > 0 ? '으로 지난달보다 <b>' + diff + '점 올랐어요</b>.' : diff < 0 ? '으로 지난달보다 ' + (-diff) + '점 낮아요.' : '으로 지난달과 같아요.'));
+  }
+  t.push('가장 좋은 영역은 <b>' + best[1] + '(' + r0(a[best[0]]) + ')</b>' + (worst[0] !== best[0] ? ', 더 연습하면 좋은 영역은 <b>' + worst[1] + '(' + r0(a[worst[0]]) + ')</b>이에요.' : '이에요.'));
+  if (s.weakSounds.length) t.push('특히 <b>/' + esc(s.weakSounds[0].k) + '/</b> 소리' + (s.weakSounds[1] ? '와 <b>/' + esc(s.weakSounds[1].k) + '/</b> 소리' : '') + '를 집에서 원어민 소리를 들으며 따라 해 보면 좋아요.');
+  if (worst[0] === 'fluency') t.push('문장을 끊지 않고 한 번에 읽는 연습(전체 듣기 → 따라 읽기)을 추천해요.');
+  if (worst[0] === 'prosody') t.push('문장 끝 억양과 강세를 살려 읽는 연습을 추천해요.');
+  if (worst[0] === 'completeness') t.push('빠뜨리는 단어가 없도록 천천히 또박또박 읽는 연습을 추천해요.');
+  return t.join(' ');
+}
+function sheet(s) {
+  var a = s.avg, p = s.prevAvg;
+  var d = function (k) { if (typeof a[k] !== 'number' || typeof p[k] !== 'number') return ''; var v = Math.round(a[k] - p[k]); return v > 0 ? '<span class="d up">▲' + v + '</span>' : v < 0 ? '<span class="d dn">▼' + (-v) + '</span>' : '<span class="d">-</span>'; };
+  var ym = DATA.month.replace(/^(\d+)-(\d+)$/, function (_, y, m) { return y + '년 ' + Number(m) + '월'; });
+  var kpis = [
+    ['연습한 날', s.days + '<small style="font-size:14px">일</small>', ''],
+    ['숙제', s.homework + '<small style="font-size:14px">회</small>', ''],
+    ['자유 학습', s.free + '<small style="font-size:14px">회</small>', ''],
+    ['평균 점수', r0(a.total), d('total')],
+    ['연습 시간', s.minutes + '<small style="font-size:14px">분</small>', '']
+  ].map(function (k) { return '<div class="kpi"><b>' + k[1] + '</b><span>' + k[0] + '</span> ' + k[2] + '</div>'; }).join('');
+  var dims = DIMS.map(function (x) {
+    var v = a[x[0]], pv = p[x[0]];
+    return '<div class="dim"><span>' + x[1] + '</span><div class="tr"><i style="width:' + (typeof v === 'number' ? v : 0) + '%"></i>' + (typeof pv === 'number' ? '<em style="left:' + pv + '%"></em>' : '') + '</div><b>' + r0(v) + ' ' + d(x[0]) + '</b></div>';
+  }).join('') + '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-top:4px">막대 = 이번 달 평균 · <span style="color:#2f7bff">파란 선</span> = 지난달</div>';
+  var weak = s.weakSounds.length ? s.weakSounds.slice(0, 4).map(function (x) {
+    return '<div class="snd"><b style="background:' + (x.avg < 60 ? 'var(--lowbg);color:var(--low)' : 'var(--midbg);color:var(--mid)') + '">/' + esc(x.k) + '/<br><small style="font-size:10px">' + x.avg + '점</small></b><span>' + esc(TIPS[x.k] || '원어민 소리를 천천히 듣고 따라 해요') + '</span></div>';
+  }).join('') : '<div style="color:var(--muted);font-size:12.5px;font-weight:700">소리별 기록이 아직 적어요 (이번 달부터 쌓여요)</div>';
+  var strong = s.strongSounds.length ? '<div class="chips" style="margin-top:6px">' + s.strongSounds.map(function (x) { return '<span style="background:var(--goodbg);color:var(--good)">/' + esc(x.k) + '/ ' + x.avg + '</span>'; }).join('') + '</div>' : '';
+  var words = s.weakWords.length ? '<div class="chips">' + s.weakWords.map(function (x) { return '<span style="background:' + (x.avg < 60 ? 'var(--lowbg);color:var(--low)' : 'var(--midbg);color:var(--mid)') + '">' + esc(x.k) + ' ' + x.avg + '</span>'; }).join('') + '</div>' : '<div style="color:var(--good);font-size:12.5px;font-weight:800">크게 어려워한 단어가 없어요 👍</div>';
+  return '<div class="sheet">' +
+    '<div class="head"><img src="../arcade/img/whale_happy.webp" alt=""><h1>웨일리 스피킹 월간 분석지<small>고래영어 초전캠퍼스 · AI 발음 분석</small></h1><div class="who"><b>' + esc(s.name) + '</b><span>' + ym + '</span></div></div>' +
+    '<div class="kpis">' + kpis + '</div>' +
+    '<div class="row"><div class="box"><h3>영역별 점수</h3>' + dims + '</div><div class="box"><h3>날짜별 점수</h3>' + trend(s) + '</div></div>' +
+    '<div class="row"><div class="box"><h3>연습한 날 (색 = 그날 점수)</h3>' + calendar(s) + '</div><div class="box"><h3>더 연습하면 좋은 소리</h3>' + weak + (strong ? '<h3 style="margin-top:8px">잘하는 소리</h3>' + strong : '') + '</div></div>' +
+    '<div class="row"><div class="box"><h3>다시 연습하면 좋은 단어</h3>' + words + '</div><div class="box"><h3>읽기 · AI 대화</h3><div style="font-size:13px;line-height:1.9;font-weight:700">읽은 문장·단어 <b>' + s.readItems + '</b> / ' + s.totalItems + '<br>빠뜨린 단어 <b>' + s.omissions + '</b>개<br>AI 대화 대답 <b>' + s.talk.answered + '</b>개' + (s.talk.avgStars ? ' · 평균 ⭐ ' + s.talk.avgStars : '') + '</div></div></div>' +
+    '<div class="sum">🐳 ' + summary(s) + '</div>' +
+    '<div class="memo"><h3>✏️ 선생님 한마디</h3><textarea data-k="' + esc(memoKey(s)) + '" placeholder="여기에 적은 말도 함께 인쇄돼요"></textarea></div>' +
+    '<div class="foot"><span>고래영어 초전캠퍼스 · 경남 진주시 초전동 1639-2 · 010-3803-8335</span><span>점수는 AI 발음 평가 기준이에요</span></div>' +
+    '</div>';
+}
+
+function askPw(m) { $('#app').hidden = true; $('#pwBox').hidden = false; $('#pwMsg').textContent = m || ''; $('#pw').focus(); }
+$('#pwGo').onclick = function () { setPw($('#pw').value); $('#pwBox').hidden = true; $('#app').hidden = false; load(); };
+$('#pw').onkeydown = function (e) { if (e.key === 'Enter') $('#pwGo').onclick(); };
+$('#month').innerHTML = months().map(function (m) { return '<option value="' + m + '">' + m.replace('-', '년 ') + '월</option>'; }).join('');
+var qm = new URLSearchParams(location.search).get('month'); if (qm) $('#month').value = qm;
+$('#month').onchange = load;
+$('#bPrint').onclick = function () { if (CUR != null) window.print(); };
+$('#bAll').onclick = function () {
+  if (!DATA || !DATA.students.length) return;
+  $('#sheets').innerHTML = DATA.students.map(sheet).join(''); bindMemo();
+  setTimeout(function () { window.print(); if (CUR != null) select(CUR); }, 400);
+};
+if (pw()) { $('#app').hidden = false; load(); } else askPw();
+</script>
+</body>
+</html>
