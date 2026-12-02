@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import worker from './hello-world.js';
 
-const records = new Map();   // 학원 클라우드 records 표 (kind 'speaking')
+const records = new Map(), kinds = new Map();   // 학원 클라우드 records 표 (kind 'speaking')
 const objects = new Map();   // 녹음 저장소
 const azureCalls = [];
 const superCalls = [];
@@ -22,10 +22,11 @@ globalThis.fetch = async (url, init = {}) => {
   }
   // 학원 클라우드
   if (url.includes('supabase.co/rest/v1/records')) {
-    if (method === 'POST') { for (const row of JSON.parse(init.body)) records.set(row.id, row.data); return ok(null, 201); }
+    if (method === 'POST') { for (const row of JSON.parse(init.body)) { records.set(row.id, row.data); kinds.set(row.id, row.kind); } return ok(null, 201); }
     const u = new URL(url);
-    let rows = [...records.values()];
-    const id = u.searchParams.get('id'); if (id) rows = rows.filter(r => 'eq.' + r.id === id);
+    const rid = u.searchParams.get('id');
+    let rows = [...records.keys()].filter(k => 'eq.' + (kinds.get(k) || 'speaking') === (u.searchParams.get('kind') || 'eq.speaking') && (!rid || 'eq.' + k === rid)).map(k => records.get(k));
+    const dt = u.searchParams.get('data->>date'); if (dt && dt.startsWith('eq.')) rows = rows.filter(r => 'eq.' + r.date === dt);
     const code = u.searchParams.get('data->>code'); if (code) rows = rows.filter(r => 'eq.' + r.code === code);
     const st = u.searchParams.get('data->>startedAt'); if (st && st.startsWith('lt.')) rows = rows.filter(r => String(r.startedAt) < st.slice(3));
     if (u.searchParams.get('data->>audioGone') === 'is.null') rows = rows.filter(r => !r.audioGone);
@@ -287,13 +288,16 @@ const dayItems = [{ en: 'What is it?', ko: '그것은 무엇이니?' }, { en: "I
 const llamaCalls = [];
 const envD = { ...env, ANTHROPIC_API_KEY: '', AI: { run: async (model, input) => {
   llamaCalls.push(model);
-  if (model.includes('llama')) return { response: 'Sure! {"title_ko":"문구점에서","lines":[{"who":"whaley","en":"What is it?","ko":"그게 뭐야?"},{"who":"kid","en":"It is a pen.","ko":"펜이야."},{"who":"whaley","en":"Is it a ruler?","ko":"자니?"},{"who":"kid","en":"Yes, it is a ruler.","ko":"응, 자야."},{"who":"whaley","en":"Extra line","ko":""}]}' };
+  if (model.includes('llama')) return { response: 'Sure! {"title_ko":"문구점에서","turns":[{"to":"whaley","kid_en":"What is it?","kid_ko":"그게 뭐야?","ans_en":"It is a pen.","ans_ko":"펜이야.","scene":"🖊️ pen"},{"to":"shark","kid_en":"Is it a ruler?","kid_ko":"자니?","ans_en":"Yes, it is a ruler.","ans_ko":"응, 자야.","scene":"📏"},{"to":"tako","kid_en":"Extra?","kid_ko":"","ans_en":"Extra","ans_ko":"","scene":""}]}' };
   if (model.includes('melotts')) return { audio: btoa('x'.repeat(800)) };
   throw new Error('no');
 } } };
 r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dayId: 'lv240-V1U1D1', items: dayItems }, envD);
 assert.equal(r.success, true); assert.equal(r.engine, 'cloudflare'); assert.equal(r.count, 4);
-assert.equal(r.lines.length, 4); assert.deepEqual(r.lines.map(l => l.who), ['whaley', 'kid', 'whaley', 'kid']);
+assert.equal(r.lines.length, 4); assert.equal(r.order, 'kid'); assert.deepEqual(r.cast, ['whaley', 'crabby', 'tako']);
+// 아이가 먼저 묻고 바다 친구가 대답 · 없는 친구(shark)는 출연진으로 바꾼다 · 그림은 이모지만
+assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'crabby']);
+assert.equal(r.lines[0].to, 'whaley'); assert.equal(r.lines[0].scene, '🖊️'); assert.equal(r.lines[3].en, 'Yes, it is a ruler.');
 assert.equal(r.title, '문구점에서');
 // 레벨별 줄 수
 for (const [lv, n] of [['phonics', 2], ['520', 6], ['860', 8], ['1240', 10], ['1680', 12]]) {
@@ -303,6 +307,9 @@ for (const [lv, n] of [['phonics', 2], ['520', 6], ['860', 8], ['1240', 10], ['1
 // AI 가 없으면 교재의 묻고-답하기 짝으로
 r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
 assert.equal(r.engine, 'textbook'); assert.deepEqual(r.lines.map(l => l.en), ['What is it?', "It's a pen.", 'What is it?', "It's a ruler."]);
+assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'crabby']);
+// 레벨이 오르면 새 친구가 나온다
+assert.deepEqual((await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '1680', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null })).cast.length, 6);
 // 원생이 아니면 안 됨
 assert.equal((await postJson('/api/speak/talk', { code: 'ZZ9999', mode: 'dialog', level: '240', items: dayItems }, envD)).success, false);
 // 무료 음성: Azure 없으면 Cloudflare AI 음성
@@ -316,5 +323,41 @@ await postJson('/api/speak/finish', { id: id4, code: 'GR2831', dialogTitle: '문
   { ai: 'What is it?', aiKo: '그게 뭐야?', kid: 'It is a pen.', kidKo: '펜이야.', tries: 1, clip: 11, scores: { pron: 88 }, words: [{ w: 'pen', acc: 90, err: 'None', ph: [['p', 92]] }] }] });
 assert.equal(records.get(id4).talk[0].kid, 'It is a pen.'); assert.equal(records.get(id4).talk[0].clip, 11);
 assert.equal(records.get(id4).dialogTitle, '문구점에서');
+
+// ── 19) 내 캐릭터 · 진주 상점 ──
+{
+  const { createRequire } = await import('node:module');
+  const Avatar = createRequire(import.meta.url)('../speak/avatar.js');
+  const src = await (await import('node:fs/promises')).readFile(new URL('./hello-world.js', import.meta.url), 'utf8');
+  const wp = JSON.parse(src.match(/const AVATAR_PRICES = (\{[\s\S]*?\});/)[1].replace(/'/g, '"').replace(/,\s*\}/, '}'));
+  assert.deepEqual(wp, Avatar.prices()); // 앱과 워커 가격이 같아야 한다
+  assert.ok(Avatar.svg({ hat: 'poop', glasses: 'groucho', pet: 'crab' }).startsWith('<svg'));
+}
+// id4 는 끝냄(10) + AI 대화 1줄(2) = 12, 시작 선물 30
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'get' });
+assert.equal(r.success, true); assert.equal(r.look, null);
+const earned0 = r.pearls.earned; assert.ok(earned0 >= 42, 'earned ' + earned0);
+// 안 산 물건은 저장할 때 빠진다
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'save', look: { hair: 'pig', hat: 'crown', eyes: 'star' }, nick: 'Happy Pickle<3' });
+assert.equal(r.success, true); assert.equal(r.look.hair, 'pig'); assert.equal(r.look.hat, undefined); assert.equal(r.nick, 'Happy Pickle');
+// 사기 → 진주가 줄고, 산 물건은 저장된다
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'hat:cat' });
+assert.equal(r.success, true); assert.ok(r.owned.includes('hat:cat')); assert.equal(r.pearls.left, earned0 - 30);
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'hat:cat' }); // 두 번 사도 한 번만
+assert.equal(r.pearls.left, earned0 - 30);
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'save', look: { hair: 'pig', hat: 'cat' } });
+assert.equal(r.look.hat, 'cat');
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'pet:whale' }); // 150 — 모자람
+assert.equal(r.success, false); assert.equal(r.error, '진주가 모자라요');
+assert.equal((await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'hat:rocket' })).success, false);
+assert.equal((await postJson('/api/speak/avatar', { code: 'ZZ9999', action: 'get' })).success, false);
+// 끝낼 때 받은 진주와 캐릭터가 결과에 남는다
+r = await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D1' });
+const id5 = r.id;
+r = await postJson('/api/speak/finish', { id: id5, code: 'GR2831', avatar: { hair: 'pig', hat: 'cat', bad: 'x' }, items: [{ kind: 'sent', en: 'It is a pen.', tries: 1, scores: { pron: 95 } }],
+  talk: [{ order: 'kid', who: 'tako', scene: '🎒 bag', kid: 'What is it?', ai: 'It is a pen!', tries: 1, clip: 1, scores: { pron: 80 } }, { order: 'kid', who: 'nobody', kid: 'Hi', ai: 'Hello', tries: 1 }] });
+assert.equal(r.pearls, 10 + 2 * 2 + 1);
+assert.deepEqual(records.get(id5).avatar, { hair: 'pig', hat: 'cat' });
+assert.equal(records.get(id5).talk[0].who, 'tako'); assert.equal(records.get(id5).talk[0].scene, '🎒'); assert.equal(records.get(id5).talk[1].who, undefined);
 
 console.log('웨일리 스피킹: 모두 통과');

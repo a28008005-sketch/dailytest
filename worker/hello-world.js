@@ -2780,74 +2780,108 @@ const TALK_F_SCHEMA = {
   additionalProperties: false,
 };
 
-// 대화문 줄 수: 파닉스 2 · 240 4 · 520 6 · 860 8 · 1240 10 · 1680 12 (웨일리와 아이가 번갈아, 웨일리 먼저)
+// 대화문 줄 수: 파닉스 2 · 240 4 · 520 6 · 860 8 · 1240 10 · 1680 12 (아이가 묻고 → 바다 친구가 대답, 아이 먼저)
 const DIALOG_LINES = { phonics: 2, '파닉스': 2, Phonics: 2, '240': 4, '520': 6, '860': 8, '1240': 10, '1680': 12 };
 function dialogLines(level) { return DIALOG_LINES[String(level || '').replace(/^lv/, '')] || 4; }
 
+// 대화에 나오는 바다 친구들 — 레벨이 올라갈수록 새 친구가 나온다 (앱 speak/index.html SEA_CAST 와 같은 id)
+const SEA_CAST = {
+  whaley: { name: 'Whaley', ko: '웨일리', persona: 'a friendly blue whale teacher who loves singing and the sea' },
+  crabby: { name: 'Crabby', ko: '크래비', persona: 'a tiny crab who is always hungry, a bit silly, and walks sideways' },
+  tako: { name: 'Tako', ko: '타코', persona: 'an octopus with eight arms who loves drawing and colors and does many things at once' },
+  shelly: { name: 'Shelly', ko: '셸리', persona: 'a slow, sleepy, wise turtle who is 100 years old' },
+  pobi: { name: 'Pobi', ko: '포비', persona: 'a playful seal who loves balls, sports and clapping' },
+  coco: { name: 'Coco', ko: '코코', persona: 'a clownfish who loves jokes and hiding in sea anemones' },
+};
+const LEVEL_CAST = {
+  phonics: ['whaley', 'crabby'], '240': ['whaley', 'crabby', 'tako'], '520': ['whaley', 'tako', 'shelly'],
+  '860': ['whaley', 'shelly', 'pobi'], '1240': ['whaley', 'pobi', 'coco', 'tako'], '1680': ['whaley', 'crabby', 'tako', 'shelly', 'pobi', 'coco'],
+};
+function levelCast(level) {
+  const k = String(level || '').replace(/^lv/, '');
+  return LEVEL_CAST[k] || LEVEL_CAST[/파닉스|phonics/i.test(k) ? 'phonics' : '240'];
+}
+
 const DIALOG_SYSTEM = [
-  '너는 고래영어학원의 영어 선생님 "웨일리"다. 초등학생이 오늘 배운 단어·문장으로 짧은 영어 역할 대화를 연습한다.',
-  '오늘 배운 문장을 바탕으로, 아이 생활에 있을 법한 상황 대화로 각색해서 정확히 정해진 줄 수만큼 만든다.',
-  '- 웨일리(whaley)와 아이(kid)가 한 줄씩 번갈아 말한다. 첫 줄은 웨일리.',
-  '- 아이 대사는 오늘 배운 문장 패턴과 단어를 그대로 살려 쓴다. 가능하면 오늘 배운 문장 그대로, 아니면 단어 한두 개만 바꾼다.',
-  '- 웨일리 대사는 다음 아이 대사가 자연스럽게 나오도록 묻거나 말을 건다. 웨일리 대사도 오늘 배운 표현을 쓴다.',
-  '- 한 줄은 영어 한 문장. 레벨에 맞게 짧고 쉽게(파닉스·240은 6단어 안팎, 520·860은 10단어 안팎, 1240·1680은 14단어 안팎).',
-  '- 아이 이름이나 개인정보는 넣지 않는다. 오늘 배운 내용과 상관없는 어려운 단어는 쓰지 않는다.',
-  '- ko 에는 그 줄의 자연스러운 한국어 뜻, title_ko 에는 대화 상황 한 줄(예: "문구점에서 물건 이름 묻기").',
+  '너는 고래영어학원 영어 대화 작가다. 초등학생이 오늘 배운 단어·문장으로 바다 친구들과 진짜 대화하듯 영어로 말하는 장면을 만든다.',
+  '이번에는 아이가 먼저 묻는다: 아이(kid)가 바다 친구에게 질문하고, 그 친구가 대답한다. 이 묻고-답하기를 정해진 횟수만큼 만든다.',
+  '- kid_en: 아이가 친구에게 하는 질문. 오늘 배운 질문 문장을 그대로 쓰거나, 단어 한두 개만 바꾼다. 오늘 배운 것에 질문이 없으면 오늘 배운 문장으로 말을 걸어도 된다.',
+  '- ans_en: 그 친구(to)가 자기 성격대로 하는 대답. 오늘 배운 대답 패턴을 쓰고, 친구 성격이 드러나는 아주 짧고 재미있는 한마디를 붙여도 된다(같은 문장 안에서, 쉬운 단어로).',
+  '- to: 대답하는 친구 id. 주어진 친구들이 골고루 나오게 한다. 첫 질문은 whaley 에게.',
+  '- 대화가 한 장면처럼 이어지게 한다(같은 장소·상황). 진짜 친구랑 이야기하듯 자연스럽게.',
+  '- 레벨에 맞게 짧고 쉽게(파닉스·240은 6단어 안팎, 520·860은 10단어 안팎, 1240·1680은 14단어 안팎). 오늘 배운 것과 상관없는 어려운 단어는 쓰지 않는다.',
+  '- scene: 그 질문이 무엇에 대한 것인지 보여 주는 이모지 1~4개 (예: 가방 색깔 → "🎒💙", 날씨 → "☀️🌈"). 글자는 넣지 않는다.',
+  '- kid_ko, ans_ko 에는 자연스러운 한국어 뜻. title_ko 에는 장면 한 줄(예: "바닷속 문구점에서 물건 색깔 묻기").',
+  '- 아이 이름이나 개인정보는 넣지 않는다.',
 ].join('\n');
 const DIALOG_SCHEMA = {
   type: 'object',
   properties: {
     title_ko: { type: 'string' },
-    lines: {
+    turns: {
       type: 'array',
       items: {
         type: 'object',
-        properties: { who: { type: 'string', enum: ['whaley', 'kid'] }, en: { type: 'string' }, ko: { type: 'string' } },
-        required: ['who', 'en', 'ko'],
+        properties: {
+          to: { type: 'string' }, kid_en: { type: 'string' }, kid_ko: { type: 'string' },
+          ans_en: { type: 'string' }, ans_ko: { type: 'string' }, scene: { type: 'string' },
+        },
+        required: ['to', 'kid_en', 'kid_ko', 'ans_en', 'ans_ko', 'scene'],
         additionalProperties: false,
       },
     },
   },
-  required: ['title_ko', 'lines'],
+  required: ['title_ko', 'turns'],
   additionalProperties: false,
 };
 
-// AI 가 안 될 때: 오늘 배운 문장에서 묻고-답하기 짝을 골라 대화문을 만든다
-function textbookDialog(items, n) {
+function sceneEmoji(s) { return String(s || '').replace(/[A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ\s.,:;'"!?()\-_/]+/g, '').slice(0, 16); }
+// 묻고-답하기 짝 → 앱이 쓰는 줄 모양: 아이 줄(to·scene 포함) 다음에 친구 줄
+function turnsToLines(turns, cast) {
+  const lines = [];
+  turns.forEach((t, i) => {
+    const to = cast.includes(t.to) ? t.to : cast[i % cast.length];
+    lines.push({ who: 'kid', to, en: t.kid_en, ko: t.kid_ko || '', scene: sceneEmoji(t.scene) });
+    lines.push({ who: to, en: t.ans_en, ko: t.ans_ko || '' });
+  });
+  return lines;
+}
+
+// AI 가 안 될 때: 오늘 배운 문장에서 묻고-답하기 짝을 골라, 아이가 묻고 친구들이 돌아가며 대답한다
+function textbookDialog(items, n, cast) {
   const sents = items.filter(x => x && x.en && x.kind !== 'word');
-  const lines = [], used = new Set();
-  for (let i = 0; i + 1 < sents.length && lines.length < n; i++) {
+  const turns = [], used = new Set();
+  for (let i = 0; i + 1 < sents.length && turns.length < n / 2; i++) {
     if (/\?$/.test(sents[i].en) && !/\?$/.test(sents[i + 1].en) && !used.has(i)) {
-      lines.push({ who: 'whaley', en: sents[i].en, ko: sents[i].ko || '' }, { who: 'kid', en: sents[i + 1].en, ko: sents[i + 1].ko || '' });
+      turns.push({ kid_en: sents[i].en, kid_ko: sents[i].ko || '', ans_en: sents[i + 1].en, ans_ko: sents[i + 1].ko || '' });
       used.add(i); used.add(i + 1); i++;
     }
   }
-  for (let i = 0; i + 1 < sents.length && lines.length < n; i += 2) {
+  for (let i = 0; i + 1 < sents.length && turns.length < n / 2; i += 2) {
     if (used.has(i) || used.has(i + 1)) continue;
-    lines.push({ who: 'whaley', en: sents[i].en, ko: sents[i].ko || '' }, { who: 'kid', en: sents[i + 1].en, ko: sents[i + 1].ko || '' });
+    turns.push({ kid_en: sents[i].en, kid_ko: sents[i].ko || '', ans_en: sents[i + 1].en, ans_ko: sents[i + 1].ko || '' });
   }
-  return { title: '오늘 배운 문장으로 대화하기', lines: lines.slice(0, n), source: 'textbook' };
+  turns.forEach((t, i) => { t.to = cast[i % cast.length]; t.scene = ''; });
+  return { title: '오늘 배운 문장으로 바다 친구들과 대화하기', lines: turnsToLines(turns, cast).slice(0, n), source: 'textbook' };
 }
 
-function cleanDialog(out, n) {
-  const lines = (out && Array.isArray(out.lines) ? out.lines : []).map(l => ({
-    who: l.who === 'kid' ? 'kid' : 'whaley', en: clip(l.en, 160), ko: clip(l.ko, 160),
-  })).filter(l => l.en && /[a-z]/i.test(l.en) && !/[가-힣]/.test(l.en));
-  // 웨일리 → 아이 순서가 맞게 다시 맞춘다
-  const fixed = [];
-  for (const l of lines) { const want = fixed.length % 2 === 0 ? 'whaley' : 'kid'; if (l.who === want) fixed.push(l); }
-  const even = fixed.slice(0, n - (n % 2));
-  return even.length >= 2 ? { title: clip(out.title_ko, 60) || '오늘의 영어 대화', lines: even.slice(0, n) } : null;
+function cleanDialog(out, n, cast) {
+  const ok = t => t && /[a-z]/i.test(t) && !/[가-힣]/.test(t);
+  const turns = (out && Array.isArray(out.turns) ? out.turns : []).map(t => ({
+    to: clip(t.to, 20).toLowerCase(), kid_en: clip(t.kid_en, 160), kid_ko: clip(t.kid_ko, 160),
+    ans_en: clip(t.ans_en, 160), ans_ko: clip(t.ans_ko, 160), scene: clip(t.scene, 24),
+  })).filter(t => ok(t.kid_en) && ok(t.ans_en)).slice(0, Math.floor(n / 2));
+  return turns.length ? { title: clip(out.title_ko, 60) || '바다 친구들과 영어 대화', lines: turnsToLines(turns, cast) } : null;
 }
 
 async function llamaJson(env, system, user) {
   const res = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
     messages: [
-      { role: 'system', content: system + '\n\n반드시 JSON 하나만 출력한다. 모양: {"title_ko":"...","lines":[{"who":"whaley","en":"...","ko":"..."},{"who":"kid","en":"...","ko":"..."}]}' },
+      { role: 'system', content: system + '\n\n반드시 JSON 하나만 출력한다. 모양: {"title_ko":"...","turns":[{"to":"whaley","kid_en":"...","kid_ko":"...","ans_en":"...","ans_ko":"...","scene":"🎒💙"}]}' },
       { role: 'user', content: user },
     ],
-    max_tokens: 1200,
-    temperature: 0.6,
+    max_tokens: 1600,
+    temperature: 0.7,
   });
   const r = res && (res.response !== undefined ? res.response : res.result && res.result.response);
   if (r && typeof r === 'object') return r;
@@ -2858,28 +2892,29 @@ async function llamaJson(env, system, user) {
 
 async function speakDialog(env, payload) {
   const level = clip(payload.level, 20);
-  const n = dialogLines(level);
+  const n = dialogLines(level), cast = levelCast(level);
   const items = (Array.isArray(payload.items) ? payload.items : []).slice(0, 40)
     .map(x => (typeof x === 'string' ? { en: clip(x, 160), kind: 'sent' } : { en: clip(x.en, 160), ko: clip(x.ko, 160), kind: x.kind === 'word' ? 'word' : 'sent' }))
     .filter(x => x.en);
   const dayId = clip(payload.dayId, 40);
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://dialog.cache/v1/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + n);
+  const key = new Request('https://dialog.cache/v2/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + n);
   if (cache && dayId) {
     const hit = await cache.match(key);
     if (hit) return Object.assign(await hit.json(), { cached: true });
   }
-  const user = '레벨: ' + level + '\n대화 줄 수: ' + n + ' (웨일리 ' + (n / 2) + '줄, 아이 ' + (n / 2) + '줄)\n오늘 배운 단어·문장:\n- ' +
-    items.map(x => x.en + (x.ko ? ' (' + x.ko + ')' : '')).join('\n- ');
+  const user = '레벨: ' + level + '\n묻고-답하기 횟수: ' + (n / 2) + '번 (아이 질문 ' + (n / 2) + '줄 + 친구 대답 ' + (n / 2) + '줄)\n' +
+    '나오는 바다 친구(to 에 쓸 id: 이름 — 성격):\n' + cast.map(id => '- ' + id + ': ' + SEA_CAST[id].name + ' — ' + SEA_CAST[id].persona).join('\n') +
+    '\n오늘 배운 단어·문장:\n- ' + items.map(x => x.en + (x.ko ? ' (' + x.ko + ')' : '')).join('\n- ');
   let dlg = null, engine = 'textbook';
   try {
-    if (env.ANTHROPIC_API_KEY) { dlg = cleanDialog(await claudeJson(env, DIALOG_SYSTEM, user, DIALOG_SCHEMA, 4000), n); engine = 'claude'; }
+    if (env.ANTHROPIC_API_KEY) { dlg = cleanDialog(await claudeJson(env, DIALOG_SYSTEM, user, DIALOG_SCHEMA, 4000), n, cast); engine = 'claude'; }
   } catch (e) { dlg = null; }
   if (!dlg && env.AI && env.AI.run) {
-    try { dlg = cleanDialog(await llamaJson(env, DIALOG_SYSTEM, user), n); engine = 'cloudflare'; } catch (e) { dlg = null; }
+    try { dlg = cleanDialog(await llamaJson(env, DIALOG_SYSTEM, user), n, cast); engine = 'cloudflare'; } catch (e) { dlg = null; }
   }
-  if (!dlg) { dlg = textbookDialog(items, n); engine = 'textbook'; }
-  const out = { success: dlg.lines.length >= 2, title: dlg.title, lines: dlg.lines, engine, count: n };
+  if (!dlg) { dlg = textbookDialog(items, n, cast); engine = 'textbook'; }
+  const out = { success: dlg.lines.length >= 2, title: dlg.title, lines: dlg.lines, cast, order: 'kid', engine, count: n };
   if (out.success && cache && dayId && engine !== 'textbook') {
     try { await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' } })); } catch (e) { /* 다음에 다시 */ }
   }
@@ -3015,6 +3050,9 @@ async function speakFinish(env, payload) {
     }));
     // AI 영어 대화: 웨일리 대사(ai) → 아이 대사(kid, 녹음·발음 점수)
     const talk = (Array.isArray(payload.talk) ? payload.talk : []).slice(0, 6).map(t => ({
+      who: SEA_CAST[t.who] ? t.who : undefined,
+      order: t.order === 'kid' ? 'kid' : undefined,
+      scene: sceneEmoji(t.scene) || undefined,
       ai: clip(t.ai || t.q, 200),
       aiKo: clip(t.aiKo, 200),
       kid: clip(t.kid, 200),
@@ -3036,6 +3074,7 @@ async function speakFinish(env, payload) {
       engine: speakEngines(env).main || '',
       kind: payload.kind === 'free' ? 'free' : 'homework',
       dialogTitle: clip(payload.dialogTitle, 60) || undefined,
+      avatar: payload.avatar ? cleanLook(payload.avatar) : data.avatar,
       altSummary: items.some(it => it.alt) ? Object.assign(speakSummary(items.filter(it => it.alt).map(it => it.alt)), { engine: (items.find(it => it.alt).alt.engine) }) : undefined,
       read: items.filter(it => it.tries > 0).length,
       total: items.length,
@@ -3046,7 +3085,103 @@ async function speakFinish(env, payload) {
     await speakPut(env, data);
     // 가끔 한 번씩 60일 지난 녹음을 정리한다 (점수 기록은 남김)
     if (Math.random() < 0.15) { try { await speakCleanup(env); } catch (e) { /* 다음에 다시 */ } }
-    return { success: true, id, summary: data.summary };
+    // 오늘 얻은 진주 (하루 최대 PEARL.dayCap)
+    let pearls = null;
+    try {
+      const today = await speakRows(env, '&data->>code=eq.' + encodeURIComponent(data.code) + '&data->>date=eq.' + encodeURIComponent(data.date));
+      const sum = today.filter(r => r.id !== id).reduce((a, r) => a + sessionPearls(r), 0);
+      pearls = Math.max(0, Math.min(PEARL.dayCap, sum + sessionPearls(data)) - Math.min(PEARL.dayCap, sum));
+    } catch (e) { pearls = null; }
+    return { success: true, id, summary: data.summary, pearls };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ── 내 캐릭터(학생증) · 진주 🦪 상점 ──
+// 진주는 스피킹 앱 안에서만 쓰는 꾸미기용 보상이다. 진짜 돈인 '고래 포인트'(마켓데이)와는 따로 센다.
+// 모은 진주는 연습 기록에서 다시 계산하고(조작 불가), 쓴 진주·산 물건만 따로 저장한다.
+//  · 숙제·자유 학습 끝까지 10, 중간에 멈춰도 읽었으면 3 · AI 대화 한 줄 말할 때마다 2 · 90점 넘은 단어·문장마다 1
+//  · 하루 최대 60, 처음 시작 선물 30
+const PEARL = { done: 10, stopped: 3, talk: 2, great: 1, greatAt: 90, dayCap: 60, starter: 30 };
+// 가격은 앱 speak/avatar.js 와 같아야 한다 (speak.test.mjs 가 확인)
+const AVATAR_PRICES = {
+  'skin:alien': 40, 'skin:smurf': 40, 'hair:mohawk': 30, 'hair:afro': 40,
+  'hc:pink': 20, 'hc:blue': 20, 'hc:green': 20, 'hc:purple': 20,
+  'eyes:heart': 30, 'eyes:spiral': 30, 'eyes:money': 40, 'mouth:teeth': 25, 'mouth:kiss': 25, 'cheek:red': 15,
+  'outfit:pajama': 40, 'outfit:pirate': 60, 'outfit:tux': 70, 'outfit:hero': 90, 'outfit:dino': 120,
+  'hat:sprout': 20, 'hat:cat': 30, 'hat:party': 30, 'hat:bunny': 40, 'hat:chef': 50, 'hat:poop': 50, 'hat:pirate': 60, 'hat:crown': 80, 'hat:whale': 100,
+  'glasses:round': 20, 'glasses:goggle': 40, 'glasses:sun': 40, 'glasses:star': 50, 'glasses:groucho': 70,
+  'face:bandaid': 15, 'face:snot': 25, 'face:mustache': 30, 'face:sticker': 20,
+  'pet:crab': 70, 'pet:octo': 90, 'pet:turtle': 90, 'pet:seal': 110, 'pet:whale': 150,
+  'bg:sea': 30, 'bg:stars': 30, 'bg:rainbow': 50,
+};
+const AVATAR_PARTS = ['skin', 'hair', 'hc', 'eyes', 'mouth', 'cheek', 'outfit', 'hat', 'glasses', 'face', 'pet', 'bg'];
+function cleanLook(look) {
+  const o = {};
+  if (!look || typeof look !== 'object') return o;
+  for (const p of AVATAR_PARTS) { const v = String(look[p] || '').toLowerCase(); if (/^[a-z0-9]{1,16}$/.test(v)) o[p] = v; }
+  return o;
+}
+function sessionPearls(r) {
+  if (!r || (r.status !== 'done' && r.status !== 'stopped')) return 0;
+  const items = Array.isArray(r.items) ? r.items : [], talk = Array.isArray(r.talk) ? r.talk : [];
+  const read = items.filter(it => it.tries > 0).length;
+  let n = r.status === 'done' ? PEARL.done : (read ? PEARL.stopped : 0);
+  n += talk.filter(t => t.tries > 0).length * PEARL.talk;
+  n += items.filter(it => it.scores && typeof it.scores.pron === 'number' && it.scores.pron >= PEARL.greatAt).length * PEARL.great;
+  return n;
+}
+function pearlsEarned(rows) {
+  const byDay = {};
+  for (const r of rows) byDay[r.date] = (byDay[r.date] || 0) + sessionPearls(r);
+  return PEARL.starter + Object.values(byDay).reduce((a, v) => a + Math.min(PEARL.dayCap, v), 0);
+}
+async function avatarGet(env, code) {
+  const c = speakCloud(env);
+  if (!c) throw new Error('학원 클라우드 열쇠(SUPABASE_SERVICE_KEY)가 없습니다');
+  const res = await fetch(c.base + '/rest/v1/records?kind=eq.speak-avatar&id=eq.' + encodeURIComponent('ava-' + code) + '&select=data', { headers: c.headers });
+  if (!res.ok) throw new Error('학원 클라우드 응답 ' + res.status);
+  const row = (await res.json())[0];
+  return row ? row.data : null;
+}
+async function avatarPut(env, data) {
+  const c = speakCloud(env);
+  data.updatedAt = new Date().toISOString();
+  const res = await fetch(c.base + '/rest/v1/records', {
+    method: 'POST',
+    headers: Object.assign({}, c.headers, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([{ kind: 'speak-avatar', id: 'ava-' + data.code, data, deleted: false }]),
+  });
+  if (!res.ok) throw new Error('학원 클라우드 저장 실패 ' + res.status);
+}
+async function speakAvatar(env, payload) {
+  try {
+    const student = await tutorStudent(env, payload && payload.code);
+    if (student.error) return { success: false, error: student.error };
+    if (!speakCloud(env)) return { success: false, error: '학원 클라우드 열쇠(SUPABASE_SERVICE_KEY)가 없습니다' };
+    const rows = await speakRows(env, '&data->>code=eq.' + encodeURIComponent(student.code));
+    const earned = pearlsEarned(rows);
+    const cur = (await avatarGet(env, student.code)) || { code: student.code, name: student.name, look: null, owned: [], spent: 0, nick: '' };
+    const owned = Array.isArray(cur.owned) ? cur.owned.filter(k => AVATAR_PRICES[k]) : [];
+    let spent = Math.max(0, Number(cur.spent) || 0), error = null;
+    const action = payload.action;
+
+    if (action === 'buy') {
+      const k = String(payload.item || '');
+      if (!AVATAR_PRICES[k]) error = '없는 물건이에요';
+      else if (!owned.includes(k)) {
+        if (earned - spent < AVATAR_PRICES[k]) error = '진주가 모자라요';
+        else { owned.push(k); spent += AVATAR_PRICES[k]; await avatarPut(env, Object.assign(cur, { name: student.name, owned, spent })); }
+      }
+    } else if (action === 'save') {
+      const look = cleanLook(payload.look);
+      for (const p of Object.keys(look)) { const k = p + ':' + look[p]; if (AVATAR_PRICES[k] && !owned.includes(k)) delete look[p]; }
+      const nick = String(payload.nick || '').replace(/[^A-Za-z ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+      await avatarPut(env, Object.assign(cur, { name: student.name, look, owned, spent, nick, madeAt: cur.madeAt || seoulToday() }));
+    }
+    if (error) return { success: false, error, pearls: { earned, spent, left: earned - spent }, owned };
+    return { success: true, name: student.name, look: cur.look, nick: cur.nick || '', madeAt: cur.madeAt || null, owned, pearls: { earned, spent, left: earned - spent } };
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -3320,6 +3455,7 @@ async function handleRequest(request, env, ctx) {
     if (path === '/api/speak/clip' && (request.method === 'PUT' || request.method === 'POST')) return json(await speakClipPut(env, request));
     if (path === '/api/speak/clip') return speakClipGet(env, request);
     if (path === '/api/speak/tts') return speakTts(env, request, ctx);
+    if (path === '/api/speak/avatar' && request.method === 'POST') return json(await speakAvatar(env, await request.json().catch(() => ({}))));
     if (path === '/api/tutor/turn' && request.method === 'POST') {
       return json(await tutorTurn(env, await request.json().catch(() => ({}))));
     }
