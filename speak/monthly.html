@@ -232,7 +232,7 @@ function sheet(s) {
     '<div class="kpis">' + kpis + '</div>' +
     '<div class="row"><div class="box"><h3>영역별 점수</h3>' + dims + '</div><div class="box"><h3>날짜별 점수</h3>' + trend(s) + '</div></div>' +
     '<div class="row"><div class="box"><h3>연습한 날 (색 = 그날 점수)</h3>' + calendar(s) + '</div><div class="box"><h3>더 연습하면 좋은 소리</h3>' + weak + (strong ? '<h3 style="margin-top:8px">잘하는 소리</h3>' + strong : '') + '</div></div>' +
-    '<div class="row"><div class="box"><h3>다시 연습하면 좋은 단어</h3>' + words + '</div><div class="box"><h3>읽기 · AI 대화</h3><div style="font-size:13px;line-height:1.9;font-weight:700">읽은 문장·단어 <b>' + s.readItems + '</b> / ' + s.totalItems + '<br>빠뜨린 단어 <b>' + s.omissions + '</b>개<br>AI 대화 대답 <b>' + s.talk.answered + '</b>개' + (s.talk.avgStars ? ' · 평균 ⭐ ' + s.talk.avgStars : '') + '</div></div></div>' +
+    '<div class="row"><div class="box"><h3>다시 연습하면 좋은 단어</h3>' + words + '</div><div class="box"><h3>읽기 · AI 대화</h3><div style="font-size:13px;line-height:1.9;font-weight:700">읽은 문장·단어 <b>' + s.readItems + '</b> / ' + s.totalItems + '<br>빠뜨린 단어 <b>' + s.omissions + '</b>개<br>AI 대화 말한 문장 <b>' + s.talk.answered + '</b>개' + (s.talk.avgScore != null ? ' · 평균 발음 <b>' + Math.round(s.talk.avgScore) + '</b>점' : (s.talk.avgStars ? ' · 평균 ⭐ ' + s.talk.avgStars : '')) + '</div></div></div>' +
     '<div class="sum">🐳 ' + summary(s) + '</div>' +
     '<div class="memo"><h3>✏️ 선생님 한마디</h3><textarea data-k="' + esc(memoKey(s)) + '" placeholder="여기에 적은 말도 함께 인쇄돼요"></textarea></div>' +
     '<div class="foot"><span>고래영어 초전캠퍼스 · 경남 진주시 초전동 1639-2 · 010-3803-8335</span><span>점수는 AI 발음 평가 기준이에요</span></div>' +

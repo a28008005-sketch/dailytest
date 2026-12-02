@@ -27,6 +27,8 @@ globalThis.fetch = async (url, init = {}) => {
     let rows = [...records.values()];
     const id = u.searchParams.get('id'); if (id) rows = rows.filter(r => 'eq.' + r.id === id);
     const code = u.searchParams.get('data->>code'); if (code) rows = rows.filter(r => 'eq.' + r.code === code);
+    const st = u.searchParams.get('data->>startedAt'); if (st && st.startsWith('lt.')) rows = rows.filter(r => String(r.startedAt) < st.slice(3));
+    if (u.searchParams.get('data->>audioGone') === 'is.null') rows = rows.filter(r => !r.audioGone);
     rows.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
     return ok(rows.map(data => ({ data })));
   }
@@ -279,5 +281,40 @@ assert.ok(Array.isArray(st.dates) && st.avg && 'pron' in st.avg);
 assert.equal(st.weakWords[0].k, 'ruler');
 const page2 = await (await worker.fetch(new Request('https://w.test/'), env)).text();
 assert.ok(page2.includes('월간 분석지 뽑기'));
+
+// 18) AI 영어 대화문: 레벨별 줄 수, Cloudflare AI(Llama) 각색, 교재 대체, 무료 음성
+const dayItems = [{ en: 'What is it?', ko: '그것은 무엇이니?' }, { en: "It's a pen.", ko: '그것은 펜이야.' }, { en: 'What is it?', ko: '' }, { en: "It's a ruler.", ko: '자야.' }, { en: 'pen', kind: 'word' }];
+const llamaCalls = [];
+const envD = { ...env, ANTHROPIC_API_KEY: '', AI: { run: async (model, input) => {
+  llamaCalls.push(model);
+  if (model.includes('llama')) return { response: 'Sure! {"title_ko":"문구점에서","lines":[{"who":"whaley","en":"What is it?","ko":"그게 뭐야?"},{"who":"kid","en":"It is a pen.","ko":"펜이야."},{"who":"whaley","en":"Is it a ruler?","ko":"자니?"},{"who":"kid","en":"Yes, it is a ruler.","ko":"응, 자야."},{"who":"whaley","en":"Extra line","ko":""}]}' };
+  if (model.includes('melotts')) return { audio: btoa('x'.repeat(800)) };
+  throw new Error('no');
+} } };
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dayId: 'lv240-V1U1D1', items: dayItems }, envD);
+assert.equal(r.success, true); assert.equal(r.engine, 'cloudflare'); assert.equal(r.count, 4);
+assert.equal(r.lines.length, 4); assert.deepEqual(r.lines.map(l => l.who), ['whaley', 'kid', 'whaley', 'kid']);
+assert.equal(r.title, '문구점에서');
+// 레벨별 줄 수
+for (const [lv, n] of [['phonics', 2], ['520', 6], ['860', 8], ['1240', 10], ['1680', 12]]) {
+  const rr = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: lv, items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
+  assert.equal(rr.count, n);
+}
+// AI 가 없으면 교재의 묻고-답하기 짝으로
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
+assert.equal(r.engine, 'textbook'); assert.deepEqual(r.lines.map(l => l.en), ['What is it?', "It's a pen.", 'What is it?', "It's a ruler."]);
+// 원생이 아니면 안 됨
+assert.equal((await postJson('/api/speak/talk', { code: 'ZZ9999', mode: 'dialog', level: '240', items: dayItems }, envD)).success, false);
+// 무료 음성: Azure 없으면 Cloudflare AI 음성
+const tts = await call('/api/speak/tts?t=' + encodeURIComponent('Is it a ruler?'), {}, { ...envD, AZURE_SPEECH_KEY: '' });
+assert.equal(tts.status, 200); assert.equal(tts.headers.get('content-type'), 'audio/mpeg');
+assert.ok(llamaCalls.includes('@cf/myshell-ai/melotts'));
+// 대화 저장 모양
+r = await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D1' });
+const id4 = r.id;
+await postJson('/api/speak/finish', { id: id4, code: 'GR2831', dialogTitle: '문구점에서', items: [], talk: [
+  { ai: 'What is it?', aiKo: '그게 뭐야?', kid: 'It is a pen.', kidKo: '펜이야.', tries: 1, clip: 11, scores: { pron: 88 }, words: [{ w: 'pen', acc: 90, err: 'None', ph: [['p', 92]] }] }] });
+assert.equal(records.get(id4).talk[0].kid, 'It is a pen.'); assert.equal(records.get(id4).talk[0].clip, 11);
+assert.equal(records.get(id4).dialogTitle, '문구점에서');
 
 console.log('웨일리 스피킹: 모두 통과');

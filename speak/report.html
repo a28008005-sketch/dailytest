@@ -61,6 +61,14 @@ h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:18px 0 2px;color
 .talk .a span{flex:1}
 .talk .fb{margin-top:8px;background:#fff9ea;border-radius:16px;padding:10px 14px;font-weight:700;line-height:1.6}
 .talk .fb b{font-family:var(--f-e)}
+.talk .dw,.talk .dk{display:flex;gap:10px;align-items:center;border-radius:16px;padding:10px 12px}
+.talk .dw{background:#e9f2ff;margin-right:24px}
+.talk .dk{background:#ffeaf3;margin:8px 0 0 24px}
+.talk .dw>div,.talk .dk>div{flex:1}
+.talk .dw b,.talk .dk b{display:block;font-family:var(--f-e);font-weight:900;font-size:17px;line-height:1.4}
+.talk small{display:block;color:var(--muted);font-weight:700;font-size:13px;margin:2px 0 4px}
+.talk .who{font-size:22px}
+.talk .say{border:0;background:#fff;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;flex:none}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:800;color:var(--muted);margin-top:4px}
 .legend i{font-style:normal}
 .cmp{width:100%;border-collapse:separate;border-spacing:0 6px;font-weight:800}
@@ -136,15 +144,33 @@ function render(d) {
   };
   h += block('단어 읽기', words) + block('문장 읽기', sents);
   if (sents.some(function (x) { return x.words && x.words.length; })) h = h.replace(/(<div class="lab">문장 읽기<\/div>)/, '$1<div class="legend"><i style="color:var(--low)">물결 = 다시 연습할 단어</i><i style="color:var(--mid)">노랑 = 조금 아쉬운 단어</i><i style="color:#b5b9c9">줄 = 빠뜨린 단어</i></div>');
-  if (talk.length) {
+  if (talk.length && talk[0].kid) { // 새 모양: 오늘 레슨으로 만든 역할 대화 (웨일리 ↔ 아이)
+    var tp = talk.filter(function (t) { return t.scores && typeof t.scores.pron === 'number'; }), avg = tp.length ? tp.reduce(function (a, t) { return a + t.scores.pron; }, 0) / tp.length : null;
+    h += '<div class="card"><div class="lab">💬 웨일리와 영어 대화' + (d.dialogTitle ? ' · ' + esc(d.dialogTitle) : '') + '</div>' +
+      (avg != null ? '<p class="sub" style="margin:4px 0 6px">아이가 말한 대화 평균 발음 <b class="sc ' + grade(avg) + '" style="margin-left:4px">' + r0(avg) + '점</b></p>' : '') +
+      talk.map(function (t) {
+        var has = Number.isInteger(t.clip), p = t.scores && t.scores.pron;
+        return '<div class="talk"><div class="dw"><span class="who">🐳</span><div><b>' + esc(t.ai) + '</b><small>' + esc(t.aiKo || '') + '</small></div><button class="say" type="button" data-t="' + esc(t.ai) + '" aria-label="웨일리 말 듣기">🔊</button></div>' +
+          '<div class="dk"><button class="play" type="button" data-n="' + (has ? t.clip : '') + '"' + (has ? '' : ' disabled') + ' aria-label="아이 대답 듣기">▶</button><div><b>' + wordsHtml({ en: t.kid, words: t.words }) + '</b><small>' + esc(t.kidKo || '') + '</small>' +
+          (typeof p === 'number' ? '<span class="sc ' + grade(p) + '">' + r0(p) + '점</span>' : '<span class="sc na">녹음함</span>') + '<span class="sm">' + (t.tries || 1) + '번 말함</span></div><span class="who">🙂</span></div></div>';
+      }).join('') + '</div>';
+  } else if (talk.length) { // 예전 모양 (자유 질문)
     h += '<div class="card"><div class="lab">AI 자유 대화</div>' + talk.map(function (t) {
       var has = Number.isInteger(t.clip);
       return '<div class="talk"><div class="q">🐳 ' + esc(t.q) + '</div><div class="a"><span>🗣️ ' + esc(t.answer || '(녹음)') + '</span><button class="play" type="button" data-n="' + (has ? t.clip : '') + '"' + (has ? '' : ' disabled') + ' aria-label="대답 듣기">▶</button></div>' +
         (t.praise || t.better ? '<div class="fb">' + (t.stars ? '⭐'.repeat(t.stars) + ' ' : '') + esc(t.praise || '') + (t.better ? '<br>👉 <b>' + esc(t.better) + '</b>' : '') + (t.tip ? '<br>💡 ' + esc(t.tip) : '') + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   }
+  h += '<button class="allbtn" type="button" id="share" style="margin-top:4px">📤 이 결과 보내기</button>';
   document.getElementById('out').innerHTML = h;
   document.title = (d.name || '') + ' 말하기 숙제 · ' + (d.dayLabel || '');
+  document.querySelectorAll('.say').forEach(function (b) { b.onclick = function () { stop(); var a = new Audio(API + '/api/speak/tts?t=' + encodeURIComponent(b.dataset.t)); a.play().catch(function () {}); }; });
+  var sh = document.getElementById('share');
+  if (sh) sh.onclick = function () {
+    var text = (d.name || '') + '의 오늘 영어 말하기 결과예요 🐳 (발음 분석 + 웨일리와 영어 대화)';
+    if (navigator.share) navigator.share({ title: '웨일리 스피킹 결과', text: text, url: location.href }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text + '\n' + location.href).then(function () { sh.textContent = '✓ 주소를 복사했어요'; });
+  };
   document.querySelectorAll('.play').forEach(function (b) { b.onclick = function () { if (b.classList.contains('on')) return stop(); play(b.dataset.n, b); }; });
   var all = document.getElementById('all');
   if (all) all.onclick = async function () {

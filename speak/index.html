@@ -300,6 +300,28 @@ details.pick summary::-webkit-details-marker{display:none}
 .fb .better small{display:block;font-family:var(--f-b);font-size:12px;font-weight:800;color:#5f9a3c}
 .fb .tp{margin-top:10px;font-weight:700;color:#7a5a12;background:#fff6dc;border-radius:14px;padding:10px 12px}
 
+/* ═══ AI 영어 대화 ═══ */
+.dlg{display:flex;flex-direction:column;gap:10px}
+.dl{display:flex;gap:8px;align-items:flex-end;max-width:92%}
+.dl .av{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#fff;box-shadow:var(--sh)}
+.dl .av img{width:34px;height:34px;object-fit:contain}
+.dl .bb{border-radius:18px;padding:10px 14px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.dl .bb b{display:block;font-family:var(--f-e);font-weight:900;font-size:18px;line-height:1.35}
+.dl .bb small{display:block;font-size:13px;color:var(--muted);font-weight:700;margin-top:2px}
+.dl .bb .pl{border:0;background:transparent;font-size:16px;padding:0 0 0 4px;cursor:pointer}
+.dl.w .bb{background:#e8f2ff;border-bottom-left-radius:6px}
+.dl.k{margin-left:auto;flex-direction:row-reverse}
+.dl.k .bb{background:#ffe6f1;border-bottom-right-radius:6px}
+.dl.k .bb b{color:#b01361}
+.dl .sc{font-family:var(--f-e);font-weight:900;font-size:13px;border-radius:9px;padding:1px 7px;margin-left:6px;color:#fff}
+.dl.now .bb{outline:3px solid #ffb3d1}
+.live{margin-top:10px}
+.turn{border:3px solid #ffd0e4}
+.turn .say-en{font-family:var(--f-e);font-weight:900;font-size:clamp(24px,6.6vw,32px);line-height:1.35;text-align:center;color:#b01361;margin-top:6px;-webkit-user-select:text;user-select:text}
+.turn .say-en .w{display:inline-block;border-radius:8px;padding:0 2px}
+.turn .say-en .w.g{color:var(--greenink)}.turn .say-en .w.m{color:var(--yellowink)}.turn .say-en .w.l{color:var(--redink);text-decoration:underline wavy;text-underline-offset:5px}.turn .say-en .w.o{color:#c2c4d2;text-decoration:line-through}
+.turn .say-ko{text-align:center;color:var(--muted);font-weight:700;font-size:16px;margin-top:4px}
+
 /* ═══ 끝 ═══ */
 .finale{text-align:center;padding-top:26px}
 .finale .whaley{width:170px;height:170px;margin:0 auto}
@@ -462,33 +484,46 @@ details.pick summary::-webkit-details-marker{display:none}
   </main>
 </div>
 
-<!-- ④ AI 대화 -->
+<!-- ④ AI 영어 대화 (오늘 레슨을 각색한 역할 대화) -->
 <div id="vTalk" hidden>
   <div class="lbar"><div class="in"><button class="x" type="button" data-quit aria-label="그만하기">✕</button><div class="prog"><i id="tProg"></i></div><div class="cnt" id="tCnt"></div></div>
     <div class="steps"><div class="ok">🔤 단어</div><div class="ok">📖 문장</div><div class="on">💬 AI 대화</div></div></div>
   <main class="wrap">
-    <div class="talkstage">
-      <div data-whaley="happy" id="talkW" style="width:130px;height:130px"></div>
-      <div class="qbub">
-        <div class="tpos" id="tPos"></div>
-        <div class="q" id="tQ"></div>
-        <div class="h" id="tHint" hidden></div>
-        <div class="act"><button class="b3 soft sm" type="button" id="bTListen">🔊 다시 듣기</button><button class="b3 white sm" type="button" id="bTHint">💡 힌트</button></div>
-      </div>
-    </div>
-    <div class="kid" id="tKid" hidden></div>
-    <div class="fb" id="tFb" hidden></div>
-    <div class="mic">
-      <div class="micwrap"><button class="micbtn" type="button" id="tMic" aria-label="대답 녹음">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>
-      </button><div class="pulse" id="tPulse"></div></div>
-      <div class="eq" id="tEq" hidden></div>
-      <div class="miclab" id="tLab">눌러서 영어로 대답하기</div>
-    </div>
-    <div class="row" style="margin-top:18px" id="tActs" hidden>
-      <button class="b3 white" type="button" id="bTRetry">↺ 다시</button>
-      <button class="b3 green" type="button" id="bTNext">다음 질문</button>
-    </div>
+    <!-- 1) 배우기: 대화문 보여 주기 -->
+    <section id="dlLearn">
+      <div class="coach"><div data-whaley="happy" id="talkW" style="width:96px;height:96px;flex:none"></div>
+        <div class="bub" id="dlSay">오늘 배운 걸로 대화해 볼까요?</div></div>
+      <section class="card">
+        <div class="lab" id="dlTitle">오늘의 대화</div>
+        <div class="dlg" id="dlScript"><div class="muted" style="text-align:center;padding:20px"><span class="spin"></span>웨일리가 대화를 만드는 중…</div></div>
+        <div class="row" style="margin-top:16px">
+          <button class="b3 soft" type="button" id="dlPlayAll">▶ 대화 듣기</button>
+          <button class="b3 green" type="button" id="dlGo" disabled>🎙️ 대화 시작!</button>
+        </div>
+        <p class="note">🐳 웨일리가 먼저 말하면, 분홍 칸의 말을 내가 대답해요</p>
+      </section>
+    </section>
+    <!-- 2) 대화하기: 번갈아 말하기 -->
+    <section id="dlPlay" hidden>
+      <div class="dlg live" id="dlChat"></div>
+      <section class="card turn" id="dlTurn">
+        <div class="lab" id="dlTurnLab">내 차례!</div>
+        <div class="say-en" id="dlKid"></div>
+        <div class="say-ko" id="dlKidKo"></div>
+        <div class="lis" style="margin-top:12px"><button class="b3 soft sm" type="button" id="dlHear">🔊 들어 보기</button><button class="b3 soft sm" type="button" id="dlHearSlow">🐢 천천히</button></div>
+        <div class="mic">
+          <div class="micwrap"><button class="micbtn" type="button" id="tMic" aria-label="대답 녹음">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>
+          </button><div class="pulse" id="tPulse"></div></div>
+          <div class="eq" id="tEq" hidden></div>
+          <div class="miclab" id="tLab">눌러서 대답하기</div>
+        </div>
+        <div class="row" style="margin-top:16px" id="tActs" hidden>
+          <button class="b3 white" type="button" id="bTRetry">↺ 다시</button>
+          <button class="b3 green" type="button" id="bTNext">다음</button>
+        </div>
+      </section>
+    </section>
   </main>
 </div>
 
@@ -512,7 +547,8 @@ details.pick summary::-webkit-details-marker{display:none}
       <div class="weak" id="dWeak"></div>
     </section>
     <div class="sent" id="dSent"><span class="spin"></span>선생님께 보내는 중…</div>
-    <div class="row" style="margin-top:16px">
+    <button class="b3 gold wide" type="button" id="bShare" style="margin-top:16px" hidden>📤 부모님께 보내기 (발음 분석 + 영어 대화)</button>
+    <div class="row" style="margin-top:14px">
       <button class="b3 white" type="button" id="bReport">📋 결과 보기</button>
       <button class="b3" type="button" id="bHome">처음으로</button>
     </div>
@@ -659,7 +695,10 @@ function chooseDay() {
 }
 function pickDay(id) { dayId = id; LS.set('pick', { id: id, date: todayStr() }); renderMission(); renderPick(); }
 function lvName(L) { var l = DB.levels[L]; return l ? l.short : L; }
-function talkCount() { if (SAMPLE || (S && S.free)) return 0; var L = day().L; return L === 'phonics' || L === 'lv240' ? 2 : 3; }
+// AI 대화 줄 수: 파닉스 2 · 240 4 · 520 6 · 860 8 · 1240 10 · 1680 12 (웨일리·아이 번갈아, 아이 차례는 그 절반)
+var DIALOG_LINES = { phonics: 2, lv240: 4, lv520: 6, lv860: 8, lv1240: 10, lv1680: 12 };
+function dialogLines() { return DIALOG_LINES[day().L] || 4; }
+function talkCount() { if (SAMPLE || (S && S.free)) return 0; return dialogLines() / 2; }
 
 /* ═══ 로그인 ═══ */
 function msg(t, ok) { var m = $('#whoMsg'); m.textContent = t; m.className = 'whomsg' + (ok ? ' ok' : ''); }
@@ -745,7 +784,7 @@ function renderMission() {
   $('#mFirst').innerHTML = (s ? esc('“' + s.en + '” 외') : '') + (dayFrom ? '<br><span style="font-size:13px;color:var(--blue-d)">' + esc(dayFrom) + '</span>' : '');
   $('#mW').textContent = its.filter(function (x) { return x.kind === 'word'; }).length + '개';
   $('#mS').textContent = its.filter(function (x) { return x.kind === 'sent'; }).length + '개';
-  $('#mT').textContent = talkCount() + '문제';
+  $('#mT').textContent = dialogLines() + '문장';
   $('#bStart').disabled = !canRecord();
 }
 function renderPick() {
@@ -1018,14 +1057,18 @@ async function startSession(freeSet) {
     talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true, sample: SAMPLE, free: freeSet || null };
   S = sess;
   if (SAMPLE || freeSet) { openItem(0); return; }
-  sess.qsP = post('/api/speak/talk', { code: me.code, mode: 'questions', level: lvName(d.L), count: talkCount(), items: items.map(function (x) { return x.en; }) })
-    .then(function (j) { sess.qs = j && j.success && j.questions.length ? j.questions.slice(0, talkCount()) : localQuestions(sess); });
+  sess.dlgP = post('/api/speak/talk', { code: me.code, mode: 'dialog', level: lvName(d.L), dayId: dayId, items: items.map(function (x) { return { en: x.en, ko: x.ko, kind: x.kind }; }) })
+    .then(function (j) { sess.dlg = j && j.success && j.lines && j.lines.length >= 2 ? j : localDialog(sess); });
   openItem(0);
 }
-function localQuestions(sess) { // AI를 못 부를 때: 오늘 배운 질문 문장으로 묻는다
-  var its = sess.items, out = [], n = talkCount();
-  its.forEach(function (x, i) { if (x.kind === 'sent' && /\?$/.test(x.en) && out.length < n) out.push({ q: x.en, hint: x.ko, example: (its[i + 1] && its[i + 1].kind === 'sent') ? its[i + 1].en : '' }); });
-  return out.length ? out : [{ q: 'What did you learn today?', hint: '오늘 무엇을 배웠는지 영어로 말해 봐요', example: 'I learned new words.' }];
+function localDialog(sess) { // 서버가 안 될 때: 오늘 배운 묻고-답하기 짝으로
+  var s2 = sess.items.filter(function (x) { return x.kind === 'sent'; }), n = dialogLines(), lines = [], used = {};
+  for (var i = 0; i + 1 < s2.length && lines.length < n; i++) {
+    if (/\?$/.test(s2[i].en) && !/\?$/.test(s2[i + 1].en)) { lines.push({ who: 'whaley', en: s2[i].en, ko: s2[i].ko }, { who: 'kid', en: s2[i + 1].en, ko: s2[i + 1].ko }); used[i] = used[i + 1] = 1; i++; }
+  }
+  for (i = 0; i + 1 < s2.length && lines.length < n; i += 2) if (!used[i] && !used[i + 1]) lines.push({ who: 'whaley', en: s2[i].en, ko: s2[i].ko }, { who: 'kid', en: s2[i + 1].en, ko: s2[i + 1].ko });
+  if (lines.length < 2) lines = [{ who: 'whaley', en: 'How are you today?', ko: '오늘 기분 어때?' }, { who: 'kid', en: 'I am happy.', ko: '나는 행복해.' }];
+  return { title: '오늘 배운 문장으로 대화하기', lines: lines.slice(0, n), engine: 'textbook' };
 }
 
 /* ═══ 읽기 화면 ═══ */
@@ -1281,73 +1324,112 @@ function queueClip(sess, n, blob) {
   })());
 }
 
-/* ═══ AI 자유 대화 ═══ */
+/* ═══ AI 영어 대화: ① 대화문 배우기 → ② 웨일리와 번갈아 말하기 (내 대답만 녹음·채점) ═══ */
+function pairs() { var L = (S.dlg && S.dlg.lines) || [], out = []; for (var i = 0; i + 1 < L.length; i += 2) out.push({ ai: L[i], kid: L[i + 1] }); return out; }
+function lineHtml(l, k, extra) {
+  var w = l.who === 'whaley';
+  return '<div class="dl ' + (w ? 'w' : 'k') + (extra || '') + '" data-k="' + k + '"><div class="av">' + (w ? '<img src="../arcade/img/whale.webp" alt="">' : '🙂') + '</div>' +
+    '<div class="bb"><b>' + esc(l.en) + '<button class="pl" type="button" data-say="' + k + '" aria-label="듣기">🔊</button></b><small>' + esc(l.ko || '') + '</small></div></div>';
+}
 async function startTalk() {
   show('vTalk'); stopAudio(); var sess = S;
-  $('#tQ').innerHTML = '<span class="spin"></span>웨일리가 질문을 생각하는 중…'; $('#tPos').textContent = 'AI 대화';
-  $('#tHint').hidden = true; $('#tKid').hidden = true; $('#tFb').hidden = true; $('#tActs').hidden = true;
-  $('#tMic').disabled = true; setWhale('#talkW', 'think');
-  if (!sess.qs) await Promise.race([sess.qsP, sleep(12000)]);
+  $('#dlLearn').hidden = false; $('#dlPlay').hidden = true; $('#dlGo').disabled = true;
+  $('#dlScript').innerHTML = '<div class="muted" style="text-align:center;padding:20px"><span class="spin"></span>웨일리가 오늘 배운 걸로 대화를 만드는 중…</div>';
+  setWhale('#talkW', 'think'); $('#dlSay').textContent = '오늘 배운 걸로 대화를 만들고 있어요…';
+  if (!sess.dlg) await Promise.race([sess.dlgP, sleep(15000)]);
   if (S !== sess) return;
-  if (!sess.qs || !sess.qs.length) sess.qs = localQuestions(sess);
-  sess.tIdx = 0; openQ();
+  if (!sess.dlg) sess.dlg = localDialog(sess);
+  var L = sess.dlg.lines;
+  $('#tCnt').textContent = '대화 ' + L.length + '문장';
+  $('#tProg').style.width = Math.max(4, doneCount() / (S.items.length + pairs().length) * 100) + '%';
+  $('#dlTitle').textContent = '💬 ' + (sess.dlg.title || '오늘의 대화');
+  $('#dlScript').innerHTML = L.map(function (l, k) { return lineHtml(l, k); }).join('');
+  $$('#dlScript [data-say]').forEach(function (b) { b.onclick = function () { var l = L[+b.dataset.say]; speak(l.en); }; });
+  setWhale('#talkW', 'happy');
+  $('#dlSay').innerHTML = '내가 <b>파란 칸</b>처럼 물어보면,<br>너는 <b style="color:#b01361">분홍 칸</b>처럼 대답하는 거야!';
+  $('#dlGo').disabled = false;
+  speak('Listen and repeat!');
 }
-function openQ() {
-  var q = S.qs[S.tIdx], total = S.items.length + S.qs.length;
-  $('#tProg').style.width = Math.max(4, (doneCount() + S.talk.filter(Boolean).length) / total * 100) + '%';
-  $('#tCnt').textContent = (S.tIdx + 1) + '/' + S.qs.length;
-  $('#tPos').textContent = '질문 ' + (S.tIdx + 1) + ' / ' + S.qs.length;
-  $('#tQ').textContent = q.q; $('#tHint').textContent = q.hint || ''; $('#tHint').hidden = true;
-  $('#tKid').hidden = true; $('#tFb').hidden = true; $('#tActs').hidden = true;
-  $('#bTNext').textContent = S.tIdx < S.qs.length - 1 ? '다음 질문' : '🎁 항해 마치기';
-  setWhale('#talkW', 'happy'); tIdle();
-  setTimeout(function () { if (S && !Rec.on) speak(q.q); }, 300);
-}
-function tIdle() { var b = $('#tMic'); b.closest('.mic').hidden = false; b.disabled = false; b.className = 'micbtn'; b.onclick = talkTake; $('#tLab').textContent = '눌러서 영어로 대답하기'; }
-$('#bTListen').onclick = function () { speak(S.qs[S.tIdx].q); };
-$('#bTHint').onclick = function () { $('#tHint').hidden = !$('#tHint').hidden; };
-$('#bTRetry').onclick = function () { $('#tFb').hidden = true; $('#tKid').hidden = true; $('#tActs').hidden = true; $('#tMic').closest('.mic').hidden = false; talkTake(); };
-$('#bTNext').onclick = function () { stopAudio(); if (S.tIdx < S.qs.length - 1) { S.tIdx++; openQ(); } else finishSession('done'); };
-
-async function talkTake() {
-  stopAudio(); var sess = S, k = S.tIdx, q = S.qs[k], b = $('#tMic');
-  $('#tActs').hidden = true;
-  var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), '#talkW', 25);
-  if (S !== sess || S.tIdx !== k) return;
-  if (!take.wav) { tIdle(); setWhale('#talkW', 'oops'); $('#tLab').textContent = '목소리가 안 들렸어요. 다시 눌러서 대답해요!'; return; }
-  b.className = 'micbtn busy'; b.disabled = true; $('#tLab').innerHTML = '<span class="spin"></span>웨일리가 듣는 중…';
-  var a = null;
-  try {
-    var r = await fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav });
-    a = await r.json();
-  } catch (e) {}
-  var heard = a && a.success ? a.heard : '';
-  $('#tKid').hidden = false; $('#tKid').textContent = heard ? heard : '🎙️ (녹음했어요)';
-  $('#tLab').innerHTML = '<span class="spin"></span>웨일리가 생각하는 중…';
-  var f = heard ? await post('/api/speak/talk', { code: me.code, mode: 'feedback', level: lvName(day().L), question: q.q, example: q.example, answer: heard }) : null;
-  if (S !== sess || S.tIdx !== k) return;
-  var t = { q: q.q, answer: heard, clip: S.items.length + k, scores: a && a.success ? a.scores : {} };
-  if (f && f.success) { t.stars = f.stars; t.praise = f.praise; t.better = f.better; t.tip = f.tip; }
-  S.talk[k] = t;
-  queueClip(sess, S.items.length + k, take.clip);
-  var fb = $('#tFb'); fb.hidden = false;
-  if (f && f.success) {
-    var st = ''; for (var s = 1; s <= 3; s++) st += '<i' + (s > f.stars ? ' class="off"' : '') + '>⭐</i>';
-    fb.innerHTML = '<div class="st">' + st + '</div><div class="pr">' + esc(f.praise) + '</div>' +
-      (f.better ? '<div class="better"><div><small>이렇게 말하면 더 좋아요</small>' + esc(f.better) + '</div><button class="b3 white sm" type="button" id="bBetter">🔊</button></div>' : '') +
-      (f.tip ? '<div class="tp">💡 ' + esc(f.tip) + '</div>' : '');
-    var bb = $('#bBetter'); if (bb) bb.onclick = function () { speak(f.better); };
-    setWhale('#talkW', f.stars === 3 ? 'cheer' : 'happy');
-    if (f.stars === 3) { sfx('great'); confetti(80); } else sfx('good');
-  } else {
-    fb.innerHTML = '<div class="pr">대답을 녹음했어요! 선생님이 들어 볼 거예요 🎧</div>' + (q.example ? '<div class="better"><div><small>이렇게 말해 볼 수도 있어요</small>' + esc(q.example) + '</div><button class="b3 white sm" type="button" id="bBetter">🔊</button></div>' : '');
-    var bx = $('#bBetter'); if (bx) bx.onclick = function () { speak(q.example); };
-    setWhale('#talkW', 'happy'); sfx('good');
+$('#dlPlayAll').onclick = async function () {
+  var b = $('#dlPlayAll'); if (b.dataset.on) { delete b.dataset.on; stopAudio(); b.textContent = '▶ 대화 듣기'; return; }
+  b.dataset.on = '1'; b.textContent = '■ 멈추기'; var L = S.dlg.lines;
+  for (var k = 0; k < L.length && b.dataset.on; k++) {
+    var el = $('#dlScript [data-k="' + k + '"]'); if (el) el.classList.add('now');
+    var my = speakRun + 1; await speak(L[k].en); if (el) el.classList.remove('now');
+    if (speakRun !== my) break; await sleep(400);
   }
-  $('#tActs').hidden = false; b.className = 'micbtn'; b.disabled = true; $('#tLab').textContent = ''; b.closest('.mic').hidden = true;
-  $('#tProg').style.width = Math.max(4, (doneCount() + S.talk.filter(Boolean).length) / (S.items.length + S.qs.length) * 100) + '%';
-  setTimeout(function () { fb.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
-  if (f && f.success) { await speak(f.praise, { ko: true }); if (S === sess && f.better && f.stars < 3) speak(f.better); }
+  delete b.dataset.on; b.textContent = '▶ 대화 듣기';
+};
+$('#dlGo').onclick = function () { stopAudio(); S.tIdx = 0; $('#dlLearn').hidden = true; $('#dlPlay').hidden = false; $('#dlChat').innerHTML = ''; window.scrollTo(0, 0); playTurn(); };
+
+async function playTurn() {
+  var sess = S, k = S.tIdx, P = pairs()[k];
+  $('#tCnt').textContent = '대화 ' + (k + 1) + '/' + pairs().length;
+  $('#tProg').style.width = Math.max(4, (doneCount() + k) / (S.items.length + pairs().length) * 100) + '%';
+  $('#dlTurn').hidden = true;
+  var chat = $('#dlChat');
+  chat.insertAdjacentHTML('beforeend', lineHtml(P.ai, 'a' + k, ' now'));
+  var ab = chat.querySelector('[data-k="a' + k + '"] [data-say]'); if (ab) ab.onclick = function () { speak(P.ai.en); };
+  chat.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  await speak(P.ai.en);
+  if (S !== sess || S.tIdx !== k) return;
+  chat.lastElementChild.classList.remove('now');
+  var t = S.talk[k] || (S.talk[k] = { ai: P.ai.en, aiKo: P.ai.ko, kid: P.kid.en, kidKo: P.kid.ko, tries: 0, clip: S.items.length + k, best: null });
+  $('#dlTurn').hidden = false;
+  $('#dlTurnLab').textContent = '내 차례! (' + (k + 1) + '/' + pairs().length + ')';
+  $('#dlKid').textContent = P.kid.en; $('#dlKidKo').textContent = P.kid.ko || '';
+  $('#tActs').hidden = true; tIdle();
+  setTimeout(function () { $('#dlTurn').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+}
+function tIdle() {
+  var b = $('#tMic'), t = S.talk[S.tIdx];
+  b.closest('.mic').hidden = false; b.className = 'micbtn';
+  if (t && t.tries >= MAX_TRIES) { b.disabled = true; $('#tLab').textContent = '3번 다 했어요! 다음으로 가요 👍'; return; }
+  b.disabled = false; b.onclick = talkTake; $('#tLab').textContent = t && t.tries ? '한 번 더! (' + (MAX_TRIES - t.tries) + '번 남음)' : '눌러서 대답하기';
+}
+$('#dlHear').onclick = function () { speak(pairs()[S.tIdx].kid.en); };
+$('#dlHearSlow').onclick = function () { speak(pairs()[S.tIdx].kid.en, { slow: true }); };
+$('#bTRetry').onclick = function () { $('#tActs').hidden = true; talkTake(); };
+$('#bTNext').onclick = function () {
+  stopAudio(); var k = S.tIdx, t = S.talk[k];
+  if (t && t.best && !t.sent) { t.sent = true; queueClip(S, t.clip, t.best.clip); }
+  $('#dlChat').insertAdjacentHTML('beforeend', kidLineHtml(k));
+  if (k < pairs().length - 1) { S.tIdx++; playTurn(); } else finishSession('done');
+};
+function kidLineHtml(k) {
+  var t = S.talk[k], p = t && t.best && t.best.scores ? t.best.scores.pron : null;
+  return '<div class="dl k"><div class="av">🙂</div><div class="bb"><b>' + esc(t ? t.kid : '') + (typeof p === 'number' ? '<span class="sc" style="background:' + { g: 'var(--green)', m: 'var(--yellow)', l: 'var(--red)' }[grade(p)] + '">' + r0(p) + '</span>' : '') + '</b><small>' + esc(t ? t.kidKo : '') + '</small></div></div>';
+}
+async function assessWav(wav, ref) {
+  var j = null;
+  if (PS.ready) { j = await phoneAssess(wav, ref); if (!(j && (j.success || j.error === 'no-speech'))) j = null; }
+  for (var n = 0; n < 2 && !(j && (j.success || j.error === 'no-speech')); n++) {
+    try { var r = await fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code) + '&ref=' + encodeURIComponent(ref), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav }); j = await r.json(); } catch (e) { j = null; }
+  }
+  return j;
+}
+async function talkTake() {
+  stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic');
+  $('#tActs').hidden = true;
+  var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 12);
+  if (S !== sess || S.tIdx !== k) return;
+  if (!take.wav) { tIdle(); $('#tLab').textContent = '목소리가 안 들렸어요. 다시 눌러서 말해요!'; return; }
+  b.className = 'micbtn busy'; b.disabled = true; $('#tLab').innerHTML = '<span class="spin"></span>웨일리가 듣는 중…';
+  var j = await assessWav(take.wav, t.kid);
+  if (S !== sess || S.tIdx !== k) return;
+  if (j && j.error === 'no-speech') { tIdle(); $('#tLab').textContent = '잘 못 알아들었어요. 또박또박 다시!'; return; }
+  t.tries++;
+  var att = j && j.success ? { scores: j.scores || {}, words: j.words || [], clip: take.clip } : { scores: {}, words: [], clip: take.clip, noScore: true };
+  if (!t.best || t.best.noScore || (att.scores.pron || 0) >= (t.best.scores.pron || 0)) { t.best = att; t.sent = false; }
+  // 내 대답을 단어별 색으로
+  var ws = (att.words || []).filter(function (w) { return w.err !== 'Insertion'; });
+  if (ws.length) $('#dlKid').innerHTML = ws.map(function (w) { return '<span class="w ' + (w.err === 'Omission' ? 'o' : grade(w.acc)) + '">' + esc(w.w) + '</span>'; }).join(' ');
+  var p = att.scores.pron;
+  if (att.noScore) { $('#tLab').textContent = '대답을 녹음했어요! 🎧'; sfx('good'); }
+  else { $('#tLab').innerHTML = '<b style="font-family:var(--f-e);font-size:26px;color:' + { g: 'var(--green-d)', m: 'var(--yellow)', l: 'var(--red)' }[grade(p)] + '">' + r0(p) + '점</b> ' + esc(headline(p)); if (p >= 90) { sfx('great'); confetti(60); } else sfx(p >= 65 ? 'good' : 'soft'); }
+  b.closest('.mic').hidden = false; b.className = 'micbtn'; b.disabled = true;
+  $('#tActs').hidden = false; $('#bTRetry').disabled = t.tries >= MAX_TRIES;
+  $('#bTNext').textContent = k < pairs().length - 1 ? '다음 대화 →' : '🎁 마치기';
 }
 
 /* ═══ 항해 마치기 ═══ */
@@ -1360,6 +1442,7 @@ async function finishSession(status) {
   }
   // 채점이 끝난 뒤 가장 잘한 녹음으로 다시 올린다
   s.res.forEach(function (r, i) { if (r.best && r.best.clip && (!r.sent || r.clipN !== i)) { r.sent = true; r.clipN = i; queueClip(s, i, r.best.clip); } });
+  s.talk.forEach(function (t) { if (t && t.best && t.best.clip && !t.sent) { t.sent = true; queueClip(s, t.clip, t.best.clip); } });
   S = null;
   var items = s.items.map(function (it, i) {
     var r = s.res[i], b = r.best;
@@ -1367,18 +1450,24 @@ async function finishSession(status) {
       words: b && b.words ? vis(b.words).map(function (w) { return { w: w.w, acc: w.acc, err: w.err, ph: (w.ph || []).map(function (p) { return [p.p, typeof p.acc === 'number' ? Math.round(p.acc) : null]; }) }; }) : [],
       alt: b && b.alt ? b.alt : undefined };
   });
-  var talk = s.talk.filter(Boolean), dur = function () { return Math.round((Date.now() - s.t0) / 1000); };
+  var talk = s.talk.filter(function (t) { return t && t.tries; }).map(function (t) {
+    var b = t.best || {};
+    return { ai: t.ai, aiKo: t.aiKo, kid: t.kid, kidKo: t.kidKo, tries: t.tries, clip: t.clip, scores: b.noScore ? {} : (b.scores || {}),
+      words: (b.words || []).filter(function (w) { return w.err !== 'Insertion'; }).map(function (w) { return { w: w.w, acc: w.acc, err: w.err, ph: (w.ph || []).map(function (p) { return [p.p, typeof p.acc === 'number' ? Math.round(p.acc) : null]; }) }; }) };
+  });
+  var dlgTitle = s.dlg ? s.dlg.title : '';
+  var dur = function () { return Math.round((Date.now() - s.t0) / 1000); };
   if (status !== 'done') {
-    Promise.all(s.uploads).then(function () { post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', items: items, talk: talk, durationSec: dur(), status: status }); });
+    Promise.all(s.uploads).then(function () { post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', dialogTitle: dlgTitle, items: items, talk: talk, durationSec: dur(), status: status }); });
     goHome(); toast('지금까지 읽은 것을 선생님께 보낼게요'); return;
   }
-  show('vDone');
+  show('vDone'); $('#bShare').hidden = true;
   var sum = summarize(items), read = items.filter(function (x) { return x.tries; }).length;
   var stars = sum.total == null ? (read === items.length ? 3 : 2) : sum.total >= 90 ? 3 : sum.total >= 75 ? 2 : 1;
   $('#dHello').textContent = me.name + ', 오늘 항해 성공!';
   $('#dStars').innerHTML = [1, 2, 3].map(function (n) { return '<i' + (n > stars ? ' class="off"' : '') + '>⭐</i>'; }).join('');
   if (sum.total == null) $('#dBig').textContent = '🎧'; else countUp($('#dBig'), sum.total, 1200);
-  $('#dSub').textContent = '단어·문장 ' + read + '/' + items.length + '개 · AI 대화 ' + talk.length + '개 · ' + Math.max(1, Math.round(dur() / 60)) + '분';
+  $('#dSub').textContent = '단어·문장 ' + read + '/' + items.length + '개 · AI 대화 ' + talk.length + '번 · ' + Math.max(1, Math.round(dur() / 60)) + '분';
   $('#dTiles').innerHTML = sum.total == null ? '' : tilesHtml(sum);
   $('#dRadar').innerHTML = sum.total == null ? '' : radar(sum, hist && hist.dims30);
   var weak = {};
@@ -1405,11 +1494,22 @@ async function finishSession(status) {
   var box = $('#dSent'); box.className = 'sent'; box.innerHTML = '<span class="spin"></span>선생님께 보내는 중…';
   var ups = await Promise.all(s.uploads), fin = null;
   for (var t = 0; t < 3 && !(fin && fin.success); t++) {
-    fin = await post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', items: items, talk: talk, durationSec: dur(), status: 'done' });
+    fin = await post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', dialogTitle: dlgTitle, items: items, talk: talk, durationSec: dur(), status: 'done' });
     if (!(fin && fin.success)) await sleep(1500);
   }
   var lost = ups.filter(function (x) { return !x; }).length;
-  if (fin && fin.success) { box.className = 'sent ok'; box.textContent = lost ? '✓ 점수를 보냈어요 (녹음 ' + lost + '개는 못 보냈어요)' : '✓ 선생님께 보냈어요!'; }
+  if (fin && fin.success) {
+    box.className = 'sent ok'; box.textContent = lost ? '✓ 점수를 보냈어요 (녹음 ' + lost + '개는 못 보냈어요)' : '✓ 선생님께 보냈어요!';
+    // 부모님께: 오늘 발음 분석 + 영어 대화(아이 목소리) 결과 주소
+    var url = new URL(REPORT + encodeURIComponent(s.id), location.href).href, sh = $('#bShare');
+    sh.hidden = false;
+    sh.onclick = function () {
+      var text = me.name + '의 오늘 영어 말하기 결과예요 🐳 발음 분석과 웨일리와 나눈 영어 대화를 들어 보세요!';
+      if (navigator.share) navigator.share({ title: '웨일리 스피킹 결과', text: text, url: url }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('주소를 복사했어요. 카톡에 붙여 넣어 보내 주세요'); });
+      else prompt('주소를 복사해 주세요', url);
+    };
+  }
   else { box.className = 'sent err'; box.textContent = '보내지 못했어요. 인터넷을 확인하고 결과 보기를 눌러 주세요.'; }
 }
 function summarize(items) {

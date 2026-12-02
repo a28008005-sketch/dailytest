@@ -2641,12 +2641,20 @@ async function speakTts(env, request, ctx) {
   const text = clip(u.searchParams.get('t'), 300);
   const slow = u.searchParams.get('slow') === '1';
   const ko = u.searchParams.get('lang') === 'ko';
-  if (!text || !env.AZURE_SPEECH_KEY) return new Response('', { status: 404, headers: corsHeaders });
+  if (!text || (!env.AZURE_SPEECH_KEY && !(env.AI && env.AI.run))) return new Response('', { status: 404, headers: corsHeaders });
   const cacheKey = new Request('https://tts.cache/' + (ko ? 'ko' : 'en') + (slow ? '-slow' : '') + '/' + encodeURIComponent(text));
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return new Response(hit.body, { headers: Object.assign({}, corsHeaders, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=2592000' }) });
+  }
+  if (!env.AZURE_SPEECH_KEY) {
+    // Azure 열쇠가 없으면 Cloudflare 무료 AI 음성으로 (느리게는 앱이 재생 속도로 조절)
+    const bytes = ko ? null : await cfTts(env, text);
+    if (!bytes) return new Response('', { status: 404, headers: corsHeaders });
+    const out0 = new Response(bytes, { headers: Object.assign({}, corsHeaders, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=2592000' }) });
+    if (cache) { const save = cache.put(cacheKey, out0.clone()); if (ctx && ctx.waitUntil) ctx.waitUntil(save); else await save; }
+    return out0;
   }
   const region = String(env.AZURE_SPEECH_REGION || 'koreacentral').trim();
   const voice = ko ? 'ko-KR-SunHiNeural' : 'en-US-JennyNeural';
@@ -2672,7 +2680,36 @@ async function speakTts(env, request, ctx) {
   return out;
 }
 
-// ── 4) AI 자유 대화: 오늘 배운 내용으로 질문 2~3개, 대답마다 짧은 피드백 ──
+// Cloudflare Workers AI 음성: MeloTTS → 안 되면 Aura. 모델마다 돌려주는 모양이 달라서 소리 바이트로 맞춘다.
+async function aiAudioBytes(out) {
+  if (!out) return null;
+  if (out instanceof ArrayBuffer) return out;
+  if (ArrayBuffer.isView(out)) return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+  if (typeof ReadableStream !== 'undefined' && out instanceof ReadableStream) return await new Response(out).arrayBuffer();
+  if (typeof out.audio === 'string') {
+    const bin = atob(out.audio), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8.buffer;
+  }
+  if (out.audio) return aiAudioBytes(out.audio);
+  return null;
+}
+async function cfTts(env, text) {
+  if (!(env.AI && env.AI.run)) return null;
+  const tries = [
+    ['@cf/myshell-ai/melotts', { prompt: text, lang: 'en' }],
+    ['@cf/deepgram/aura-1', { text, speaker: 'asteria', encoding: 'mp3' }],
+  ];
+  for (const [model, input] of tries) {
+    try {
+      const bytes = await aiAudioBytes(await env.AI.run(model, input));
+      if (bytes && bytes.byteLength > 500) return bytes;
+    } catch (e) { /* 다음 모델로 */ }
+  }
+  return null;
+}
+
+// ── 4) AI 영어 대화: 오늘 레슨을 각색한 짧은 대화문 (웨일리 ↔ 아이) ──
 async function claudeJson(env, system, user, schema, maxTokens) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -2743,11 +2780,118 @@ const TALK_F_SCHEMA = {
   additionalProperties: false,
 };
 
+// 대화문 줄 수: 파닉스 2 · 240 4 · 520 6 · 860 8 · 1240 10 · 1680 12 (웨일리와 아이가 번갈아, 웨일리 먼저)
+const DIALOG_LINES = { phonics: 2, '파닉스': 2, Phonics: 2, '240': 4, '520': 6, '860': 8, '1240': 10, '1680': 12 };
+function dialogLines(level) { return DIALOG_LINES[String(level || '').replace(/^lv/, '')] || 4; }
+
+const DIALOG_SYSTEM = [
+  '너는 고래영어학원의 영어 선생님 "웨일리"다. 초등학생이 오늘 배운 단어·문장으로 짧은 영어 역할 대화를 연습한다.',
+  '오늘 배운 문장을 바탕으로, 아이 생활에 있을 법한 상황 대화로 각색해서 정확히 정해진 줄 수만큼 만든다.',
+  '- 웨일리(whaley)와 아이(kid)가 한 줄씩 번갈아 말한다. 첫 줄은 웨일리.',
+  '- 아이 대사는 오늘 배운 문장 패턴과 단어를 그대로 살려 쓴다. 가능하면 오늘 배운 문장 그대로, 아니면 단어 한두 개만 바꾼다.',
+  '- 웨일리 대사는 다음 아이 대사가 자연스럽게 나오도록 묻거나 말을 건다. 웨일리 대사도 오늘 배운 표현을 쓴다.',
+  '- 한 줄은 영어 한 문장. 레벨에 맞게 짧고 쉽게(파닉스·240은 6단어 안팎, 520·860은 10단어 안팎, 1240·1680은 14단어 안팎).',
+  '- 아이 이름이나 개인정보는 넣지 않는다. 오늘 배운 내용과 상관없는 어려운 단어는 쓰지 않는다.',
+  '- ko 에는 그 줄의 자연스러운 한국어 뜻, title_ko 에는 대화 상황 한 줄(예: "문구점에서 물건 이름 묻기").',
+].join('\n');
+const DIALOG_SCHEMA = {
+  type: 'object',
+  properties: {
+    title_ko: { type: 'string' },
+    lines: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { who: { type: 'string', enum: ['whaley', 'kid'] }, en: { type: 'string' }, ko: { type: 'string' } },
+        required: ['who', 'en', 'ko'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['title_ko', 'lines'],
+  additionalProperties: false,
+};
+
+// AI 가 안 될 때: 오늘 배운 문장에서 묻고-답하기 짝을 골라 대화문을 만든다
+function textbookDialog(items, n) {
+  const sents = items.filter(x => x && x.en && x.kind !== 'word');
+  const lines = [], used = new Set();
+  for (let i = 0; i + 1 < sents.length && lines.length < n; i++) {
+    if (/\?$/.test(sents[i].en) && !/\?$/.test(sents[i + 1].en) && !used.has(i)) {
+      lines.push({ who: 'whaley', en: sents[i].en, ko: sents[i].ko || '' }, { who: 'kid', en: sents[i + 1].en, ko: sents[i + 1].ko || '' });
+      used.add(i); used.add(i + 1); i++;
+    }
+  }
+  for (let i = 0; i + 1 < sents.length && lines.length < n; i += 2) {
+    if (used.has(i) || used.has(i + 1)) continue;
+    lines.push({ who: 'whaley', en: sents[i].en, ko: sents[i].ko || '' }, { who: 'kid', en: sents[i + 1].en, ko: sents[i + 1].ko || '' });
+  }
+  return { title: '오늘 배운 문장으로 대화하기', lines: lines.slice(0, n), source: 'textbook' };
+}
+
+function cleanDialog(out, n) {
+  const lines = (out && Array.isArray(out.lines) ? out.lines : []).map(l => ({
+    who: l.who === 'kid' ? 'kid' : 'whaley', en: clip(l.en, 160), ko: clip(l.ko, 160),
+  })).filter(l => l.en && /[a-z]/i.test(l.en) && !/[가-힣]/.test(l.en));
+  // 웨일리 → 아이 순서가 맞게 다시 맞춘다
+  const fixed = [];
+  for (const l of lines) { const want = fixed.length % 2 === 0 ? 'whaley' : 'kid'; if (l.who === want) fixed.push(l); }
+  const even = fixed.slice(0, n - (n % 2));
+  return even.length >= 2 ? { title: clip(out.title_ko, 60) || '오늘의 영어 대화', lines: even.slice(0, n) } : null;
+}
+
+async function llamaJson(env, system, user) {
+  const res = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+    messages: [
+      { role: 'system', content: system + '\n\n반드시 JSON 하나만 출력한다. 모양: {"title_ko":"...","lines":[{"who":"whaley","en":"...","ko":"..."},{"who":"kid","en":"...","ko":"..."}]}' },
+      { role: 'user', content: user },
+    ],
+    max_tokens: 1200,
+    temperature: 0.6,
+  });
+  const r = res && (res.response !== undefined ? res.response : res.result && res.result.response);
+  if (r && typeof r === 'object') return r;
+  const t = String(r || '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  return JSON.parse(t.slice(a, b + 1));
+}
+
+async function speakDialog(env, payload) {
+  const level = clip(payload.level, 20);
+  const n = dialogLines(level);
+  const items = (Array.isArray(payload.items) ? payload.items : []).slice(0, 40)
+    .map(x => (typeof x === 'string' ? { en: clip(x, 160), kind: 'sent' } : { en: clip(x.en, 160), ko: clip(x.ko, 160), kind: x.kind === 'word' ? 'word' : 'sent' }))
+    .filter(x => x.en);
+  const dayId = clip(payload.dayId, 40);
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const key = new Request('https://dialog.cache/v1/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + n);
+  if (cache && dayId) {
+    const hit = await cache.match(key);
+    if (hit) return Object.assign(await hit.json(), { cached: true });
+  }
+  const user = '레벨: ' + level + '\n대화 줄 수: ' + n + ' (웨일리 ' + (n / 2) + '줄, 아이 ' + (n / 2) + '줄)\n오늘 배운 단어·문장:\n- ' +
+    items.map(x => x.en + (x.ko ? ' (' + x.ko + ')' : '')).join('\n- ');
+  let dlg = null, engine = 'textbook';
+  try {
+    if (env.ANTHROPIC_API_KEY) { dlg = cleanDialog(await claudeJson(env, DIALOG_SYSTEM, user, DIALOG_SCHEMA, 4000), n); engine = 'claude'; }
+  } catch (e) { dlg = null; }
+  if (!dlg && env.AI && env.AI.run) {
+    try { dlg = cleanDialog(await llamaJson(env, DIALOG_SYSTEM, user), n); engine = 'cloudflare'; } catch (e) { dlg = null; }
+  }
+  if (!dlg) { dlg = textbookDialog(items, n); engine = 'textbook'; }
+  const out = { success: dlg.lines.length >= 2, title: dlg.title, lines: dlg.lines, engine, count: n };
+  if (out.success && cache && dayId && engine !== 'textbook') {
+    try { await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' } })); } catch (e) { /* 다음에 다시 */ }
+  }
+  return out;
+}
+
 async function speakTalk(env, payload) {
   try {
-    if (!env.ANTHROPIC_API_KEY) return { success: false, error: 'not-configured' };
     const student = await tutorStudent(env, payload && payload.code);
     if (student.error) return { success: false, error: student.error };
+    if (payload.mode === 'dialog') return await speakDialog(env, payload);
+    if (!env.ANTHROPIC_API_KEY) return { success: false, error: 'not-configured' };
     const level = clip(payload.level, 20);
 
     if (payload.mode === 'questions') {
@@ -2869,15 +3013,20 @@ async function speakFinish(env, payload) {
         words: (Array.isArray(it.alt.words) ? it.alt.words : []).slice(0, 40).map(w => ({ w: clip(w.w, 40), acc: speakNum(w.acc), err: clip(w.err, 20) })),
       } : undefined,
     }));
-    const talk = (Array.isArray(payload.talk) ? payload.talk : []).slice(0, 3).map(t => ({
-      q: clip(t.q, 200),
-      answer: clip(t.answer, 300),
-      stars: [1, 2, 3].includes(t.stars) ? t.stars : null,
-      praise: clip(t.praise, 120),
-      better: clip(t.better, 200),
-      tip: clip(t.tip, 120),
+    // AI 영어 대화: 웨일리 대사(ai) → 아이 대사(kid, 녹음·발음 점수)
+    const talk = (Array.isArray(payload.talk) ? payload.talk : []).slice(0, 6).map(t => ({
+      ai: clip(t.ai || t.q, 200),
+      aiKo: clip(t.aiKo, 200),
+      kid: clip(t.kid, 200),
+      kidKo: clip(t.kidKo, 200),
+      tries: Math.max(0, Math.min(99, Number(t.tries) || 0)),
       clip: Number.isInteger(t.clip) ? t.clip : null,
       scores: cleanScores(t.scores),
+      words: (Array.isArray(t.words) ? t.words : []).slice(0, 30).map(w => {
+        const o = { w: clip(w.w, 40), acc: speakNum(w.acc), err: clip(w.err, 20) };
+        if (Array.isArray(w.ph)) o.ph = w.ph.slice(0, 16).map(p => [clip(p[0], 4), speakNum(p[1])]).filter(p => p[0]);
+        return o;
+      }),
     }));
 
     Object.assign(data, {
@@ -2886,6 +3035,7 @@ async function speakFinish(env, payload) {
       summary: speakSummary(items),
       engine: speakEngines(env).main || '',
       kind: payload.kind === 'free' ? 'free' : 'homework',
+      dialogTitle: clip(payload.dialogTitle, 60) || undefined,
       altSummary: items.some(it => it.alt) ? Object.assign(speakSummary(items.filter(it => it.alt).map(it => it.alt)), { engine: (items.find(it => it.alt).alt.engine) }) : undefined,
       read: items.filter(it => it.tries > 0).length,
       total: items.length,
@@ -3020,7 +3170,16 @@ function speakMonthStats(rows, start) {
   for (const r of cur) {
     minutes += (r.durationSec || 0) / 60;
     readItems += r.read || 0; totalItems += r.total || 0;
-    for (const t of r.talk || []) { talkN++; if (t.stars) { starSum += t.stars; starN++; } }
+    for (const t of r.talk || []) {
+      talkN++;
+      const v = t.scores && typeof t.scores.pron === 'number' ? t.scores.pron : null;
+      if (v != null) { starSum += v; starN++; }
+      for (const w of t.words || []) for (const p of w.ph || []) {
+        if (typeof p[1] !== 'number') continue;
+        const x = sounds[p[0]] = sounds[p[0]] || { n: 0, sum: 0 };
+        x.n++; x.sum += p[1];
+      }
+    }
     for (const it of r.items || []) {
       for (const w of it.words || []) {
         if (w.err === 'Omission') { omit++; continue; }
@@ -3053,7 +3212,7 @@ function speakMonthStats(rows, start) {
     weakSounds: soundList.filter(x => x.avg < 85).sort((a, b) => a.avg - b.avg).slice(0, 6),
     strongSounds: soundList.slice().sort((a, b) => b.avg - a.avg).slice(0, 4),
     weakWords: rank(words, 1).filter(x => x.avg < 75).sort((a, b) => a.avg - b.avg).slice(0, 10),
-    talk: { answered: talkN, avgStars: starN ? Math.round(starSum / starN * 10) / 10 : null },
+    talk: { answered: talkN, avgScore: starN ? Math.round(starSum / starN) : null },
     recent: cur.slice(0, 12).map(r => ({ id: r.id, date: r.date, label: (r.level ? r.level + ' ' : '') + (r.dayLabel || ''), total: r.summary ? r.summary.total : null, kind: r.kind || 'homework' })),
   };
 }
