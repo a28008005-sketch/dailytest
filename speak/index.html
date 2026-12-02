@@ -564,7 +564,7 @@ details.pick summary::-webkit-details-marker{display:none}
           <button class="b3 soft" type="button" id="dlPlayAll">▶ 대화 듣기</button>
           <button class="b3 green" type="button" id="dlGo" disabled>🎤 대화 시작!</button>
         </div>
-        <p class="note">🎤 분홍 칸은 내가 친구에게 묻는 말이에요. 친구가 어떻게 대답하는지 들어 봐요!</p>
+        <p class="note">🎤 분홍 칸은 내가 친구에게 묻는 말이에요. 크게, 자신 있게 물어봐요!<br>내 질문과 친구 대답은 한 편의 대화 음성으로 부모님께 보내져요 🎧</p>
       </section>
     </section>
     <!-- 2) 대화하기 -->
@@ -586,12 +586,11 @@ details.pick summary::-webkit-details-marker{display:none}
           <div class="eq" id="tEq" hidden></div>
           <div class="miclab" id="tLab">눌러서 물어보기</div>
         </div>
-        <div class="row" style="margin-top:16px" id="tActs" hidden>
-          <button class="b3 white" type="button" id="bTRetry">↺ 다시</button>
-          <button class="b3 green" type="button" id="bTNext">물어보기 →</button>
-        </div>
       </section>
-      <button class="b3 gold wide" type="button" id="dlNextQ" hidden style="margin-top:14px">다음 질문 →</button>
+      <div class="row" style="margin-top:14px" id="dlAfter" hidden>
+        <button class="b3 white" type="button" id="dlRedo">↺ 다시 물어보기</button>
+        <button class="b3 gold" type="button" id="dlNextQ">다음 질문 →</button>
+      </div>
       <div class="dlg live" id="dlChat"></div>
     </section>
   </main>
@@ -637,6 +636,7 @@ details.pick summary::-webkit-details-marker{display:none}
       <div class="bignum" id="dBig">-</div>
       <p class="note" id="dSub" style="font-size:15px;margin:6px 0 16px"></p>
       <div class="pgain" id="dPearl" hidden></div>
+      <button class="b3 soft wide" type="button" id="dMix" hidden style="margin:0 0 14px">🎧 오늘의 영어 대화 듣기</button>
       <div class="tiles" id="dTiles"></div>
       <div id="dRadar"></div>
     </section>
@@ -1495,78 +1495,101 @@ async function playTurn() {
   var k = S.tIdx, P = pairs()[k];
   $('#tCnt').textContent = '질문 ' + (k + 1) + '/' + pairs().length;
   $('#tProg').style.width = Math.max(4, (doneCount() + k) / (S.items.length + pairs().length) * 100) + '%';
-  $('#dlNextQ').hidden = true; $('#dlFBub').hidden = true;
+  $('#dlAfter').hidden = true; $('#dlFBub').hidden = true;
   $('#dlScene').innerHTML = splitEmoji(P.scene).slice(0, 4).map(function (e) { return '<span>' + e + '</span>'; }).join('');
   setFriend(P.who, 'swim'); $('.friend').classList.remove('talk');
   var t = S.talk[k] || (S.talk[k] = { kid: P.kid.en, kidKo: P.kid.ko, ai: P.ai.en, aiKo: P.ai.ko, who: P.who, scene: P.scene, tries: 0, clip: S.items.length + k, best: null });
   $('#dlTurn').hidden = false;
   $('#dlTurnLab').innerHTML = '🎤 <b style="color:#b01361">' + esc(cm(P.who).name) + '</b>에게 물어봐요! (' + (k + 1) + '/' + pairs().length + ')';
   $('#dlKid').textContent = P.kid.en; $('#dlKidKo').textContent = P.kid.ko || '';
-  $('#tActs').hidden = true; tIdle();
+  tIdle();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function tIdle() {
-  var b = $('#tMic'), t = S.talk[S.tIdx];
-  b.closest('.mic').hidden = false; b.className = 'micbtn';
-  if (t && t.tries >= MAX_TRIES) { b.disabled = true; $('#tLab').textContent = '3번 다 했어요! 친구에게 물어봐요 👍'; return; }
-  b.disabled = false; b.onclick = talkTake; $('#tLab').textContent = t && t.tries ? '한 번 더! (' + (MAX_TRIES - t.tries) + '번 남음)' : '눌러서 물어보기';
+  var b = $('#tMic');
+  b.closest('.mic').hidden = false; b.className = 'micbtn'; b.disabled = false; b.onclick = talkTake;
+  $('#tLab').textContent = '눌러서 크게 물어보기!';
 }
 $('#dlHear').onclick = function () { speak(pairs()[S.tIdx].kid.en); };
 $('#dlHearSlow').onclick = function () { speak(pairs()[S.tIdx].kid.en, { slow: true }); };
-$('#bTRetry').onclick = function () { $('#tActs').hidden = true; talkTake(); };
-// 내 질문을 보내면 → 친구가 대답한다
-$('#bTNext').onclick = async function () {
-  stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], P = pairs()[k];
-  if (t && t.best && !t.sent) { t.sent = true; queueClip(S, t.clip, t.best.clip); }
+var CHEER = ['👍 자신감 최고!', '🌟 멋지게 물어봤어요!', '😎 진짜 영어 대화 같아요!', '🎉 목소리 좋아요!', '💪 아주 당당해요!'];
+async function talkTake() {
+  stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic');
+  var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 12);
+  if (S !== sess || S.tIdx !== k) return;
+  if (!take.wav) { tIdle(); $('#tLab').textContent = '목소리가 안 들렸어요. 조금 더 크게 물어봐요!'; return; }
+  t.tries++; t.best = { clip: take.clip, wav: take.wav }; t.sent = false; // 마지막에 한 녹음을 쓴다
+  b.disabled = true; $('#tLab').textContent = CHEER[(k + t.tries) % CHEER.length]; sfx('good');
+  await sleep(500); if (S !== sess || S.tIdx !== k) return;
+  friendAnswers(k);
+}
+// 내 질문을 했으니 → 친구가 대답한다
+async function friendAnswers(k) {
+  var sess = S, t = S.talk[k], P = pairs()[k];
+  if (t.best && !t.sent) { t.sent = true; queueClip(S, t.clip, t.best.clip); }
   $('#dlTurn').hidden = true;
-  $('#dlChat').insertAdjacentHTML('afterbegin', kidLineHtml(k));
-  var p = t && t.best && t.best.scores ? t.best.scores.pron : null;
-  setFriend(P.who, typeof p === 'number' && p < 60 ? 'wow' : 'happy'); $('.friend').classList.add('talk');
+  $('#dlChat').querySelectorAll('[data-turn="' + k + '"]').forEach(function (el) { el.remove(); });
+  $('#dlChat').insertAdjacentHTML('afterbegin', '<div data-turn="' + k + '">' + kidLineHtml(k) + '</div>');
+  setFriend(P.who, 'happy'); $('.friend').classList.add('talk');
   $('#dlFEn').textContent = P.ai.en; $('#dlFKo').textContent = P.ai.ko || ''; $('#dlFBub').hidden = false;
   await sleep(250); await sayLine(P.ai);
   if (S !== sess || S.tIdx !== k) return;
   $('.friend').classList.remove('talk');
-  $('#dlChat').insertAdjacentHTML('afterbegin', lineHtml(P.ai, 'a' + k));
-  var ab = $('#dlChat [data-k="a' + k + '"] [data-say]'); if (ab) ab.onclick = function () { sayLine(P.ai); };
-  var nb = $('#dlNextQ'); nb.hidden = false;
-  nb.textContent = k < pairs().length - 1 ? '다음 질문 → ' + cm(pairs()[k + 1].who).name : '🎁 대화 끝! 마치기';
-  nb.onclick = function () { nb.hidden = true; stopAudio(); if (k < pairs().length - 1) { S.tIdx++; playTurn(); } else finishSession('done'); };
-};
+  var box = $('#dlChat [data-turn="' + k + '"]');
+  box.insertAdjacentHTML('afterbegin', lineHtml(P.ai, 'a' + k));
+  var ab = box.querySelector('[data-say]'); if (ab) ab.onclick = function () { sayLine(P.ai); };
+  $('#dlAfter').hidden = false;
+  $('#dlNextQ').textContent = k < pairs().length - 1 ? '다음 질문 → ' + cm(pairs()[k + 1].who).name : '🎁 대화 끝! 마치기';
+  $('#dlNextQ').onclick = function () { $('#dlAfter').hidden = true; stopAudio(); if (k < pairs().length - 1) { S.tIdx++; playTurn(); } else finishSession('done'); };
+  $('#dlRedo').onclick = function () { $('#dlAfter').hidden = true; stopAudio(); $('#dlFBub').hidden = true; setFriend(P.who, 'swim'); $('#dlTurn').hidden = false; tIdle(); };
+}
 function kidLineHtml(k) {
-  var t = S.talk[k], p = t && t.best && t.best.scores ? t.best.scores.pron : null;
-  return '<div class="dl k"><div class="av">' + myFace() + '</div><div class="bb"><b>' + esc(t ? t.kid : '') + (typeof p === 'number' ? '<span class="sc" style="background:' + { g: 'var(--green)', m: 'var(--yellow)', l: 'var(--red)' }[grade(p)] + '">' + r0(p) + '</span>' : '') + '</b><small>' + esc(t ? t.kidKo : '') + '</small></div></div>';
+  var t = S.talk[k];
+  return '<div class="dl k"><div class="av">' + myFace() + '</div><div class="bb"><b>' + esc(t ? t.kid : '') + '</b><small>' + esc(t ? t.kidKo : '') + '</small></div></div>';
 }
-async function assessWav(wav, ref) {
-  var j = null;
-  if (PS.ready) { j = await phoneAssess(wav, ref); if (!(j && (j.success || j.error === 'no-speech'))) j = null; }
-  for (var n = 0; n < 2 && !(j && (j.success || j.error === 'no-speech')); n++) {
-    try { var r = await fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code) + '&ref=' + encodeURIComponent(ref), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav }); j = await r.json(); } catch (e) { j = null; }
-  }
-  return j;
+
+/* ═══ 대화 음성: 내 질문 녹음 + 친구 대답을 이어 붙여 한 파일로 (부모님께) ═══ */
+async function decodeTo(ctx, data) { var buf = data instanceof Blob ? await data.arrayBuffer() : data; return await new Promise(function (ok, no) { ctx.decodeAudioData(buf, ok, no); }); }
+async function friendAudio(text) {
+  var url = nativeClip(text) || (API + '/api/speak/tts?t=' + encodeURIComponent(text));
+  var r = await fetch(url); if (!r.ok) throw new Error('tts'); return await r.arrayBuffer();
 }
-async function talkTake() {
-  stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic');
-  $('#tActs').hidden = true;
-  var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 12);
-  if (S !== sess || S.tIdx !== k) return;
-  if (!take.wav) { tIdle(); $('#tLab').textContent = '목소리가 안 들렸어요. 다시 눌러서 말해요!'; return; }
-  b.className = 'micbtn busy'; b.disabled = true; $('#tLab').innerHTML = '<span class="spin"></span>' + esc(cm(t.who).name) + '가 듣는 중…';
-  var j = await assessWav(take.wav, t.kid);
-  if (S !== sess || S.tIdx !== k) return;
-  if (j && j.error === 'no-speech') { tIdle(); $('#tLab').textContent = '잘 못 알아들었어요. 또박또박 다시!'; return; }
-  t.tries++;
-  var att = j && j.success ? { scores: j.scores || {}, words: j.words || [], clip: take.clip } : { scores: {}, words: [], clip: take.clip, noScore: true };
-  if (!t.best || t.best.noScore || (att.scores.pron || 0) >= (t.best.scores.pron || 0)) { t.best = att; t.sent = false; }
-  var ws = (att.words || []).filter(function (w) { return w.err !== 'Insertion'; });
-  if (ws.length) $('#dlKid').innerHTML = ws.map(function (w) { return '<span class="w ' + (w.err === 'Omission' ? 'o' : grade(w.acc)) + '">' + esc(w.w) + '</span>'; }).join(' ');
-  var p = att.scores.pron;
-  if (att.noScore) { $('#tLab').textContent = '질문을 녹음했어요! 🎧'; sfx('good'); }
-  else { $('#tLab').innerHTML = '<b style="font-family:var(--f-e);font-size:26px;color:' + { g: 'var(--green-d)', m: 'var(--yellow)', l: 'var(--red)' }[grade(p)] + '">' + r0(p) + '점</b> ' + esc(headline(p)); if (p >= 90) { sfx('great'); confetti(60); } else sfx(p >= 65 ? 'good' : 'soft'); }
-  setFriend(t.who, p >= 80 ? 'happy' : 'swim');
-  b.closest('.mic').hidden = false; b.className = 'micbtn'; b.disabled = true;
-  $('#tActs').hidden = false; $('#bTRetry').disabled = t.tries >= MAX_TRIES;
-  $('#bTNext').textContent = cm(t.who).name + '에게 물어보기 →';
+async function buildMix(sess) {
+  try {
+    var parts = [], RATE = 16000, AC = window.AudioContext || window.webkitAudioContext, dec = new AC({ sampleRate: RATE });
+    var P = (sess.dlg && sess.dlg.lines) || [];
+    for (var k = 0; k + 1 < P.length; k += 2) {
+      var t = sess.talk[k / 2]; if (!t || !t.best || !t.best.wav) continue;
+      var kid = await decodeTo(dec, t.best.wav), fr = null, who = P[k + 1].who;
+      try { fr = await decodeTo(dec, await friendAudio(P[k + 1].en)); } catch (e) { fr = null; }
+      parts.push({ buf: kid, rate: 1, gap: 0.45 });
+      if (fr) parts.push({ buf: fr, rate: cm(who).voice || 1, gap: 0.8 });
+    }
+    try { dec.close(); } catch (e) {}
+    if (!parts.length) return null;
+    var total = 0.4; parts.forEach(function (x) { total += x.buf.duration / x.rate + x.gap; });
+    total = Math.min(total, 95);
+    var off = new OfflineAudioContext(1, Math.ceil(total * RATE), RATE), at = 0.4;
+    parts.forEach(function (x) {
+      if (at >= total) return;
+      var src = off.createBufferSource(); src.buffer = x.buf; src.playbackRate.value = x.rate;
+      var g = off.createGain(); g.gain.value = x.rate === 1 && x === parts[0] ? 1 : 1; src.connect(g); g.connect(off.destination);
+      src.start(at); at += x.buf.duration / x.rate + x.gap;
+    });
+    var out = await off.startRendering();
+    return wavOf(out.getChannelData(0), RATE);
+  } catch (e) { return null; }
 }
+function wavOf(f32, rate) {
+  var peak = 0; for (var i = 0; i < f32.length; i++) peak = Math.max(peak, Math.abs(f32[i]));
+  var gain = peak > 0 ? Math.min(3, 0.9 / peak) : 1; // 소리 크기를 고르게
+  var b = new ArrayBuffer(44 + f32.length * 2), v = new DataView(b), w = function (o, str) { for (var j = 0; j < str.length; j++) v.setUint8(o + j, str.charCodeAt(j)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + f32.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, f32.length * 2, true);
+  for (i = 0; i < f32.length; i++) { var x = Math.max(-1, Math.min(1, f32[i] * gain)); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([b], { type: 'audio/wav' });
+}
+var MIX_N = 80; // 대화 음성은 80번 조각으로 올린다
 
 /* ═══ 내 학생증 · 캐릭터 꾸미기 · 진주 상점 ═══ */
 var AV = LS.get('avatar', null); // { look, owned, nick, pearls, madeAt }
@@ -1675,12 +1698,15 @@ async function finishSession(status) {
       words: (b.words || []).filter(function (w) { return w.err !== 'Insertion'; }).map(function (w) { return { w: w.w, acc: w.acc, err: w.err, ph: (w.ph || []).map(function (p) { return [p.p, typeof p.acc === 'number' ? Math.round(p.acc) : null]; }) }; }) };
   });
   var dlgTitle = s.dlg ? s.dlg.title : '';
+  var mix = s.sample ? null : await buildMix(s); if (mix) queueClip(s, MIX_N, mix);
   var dur = function () { return Math.round((Date.now() - s.t0) / 1000); };
   if (status !== 'done') {
-    Promise.all(s.uploads).then(function () { post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', dialogTitle: dlgTitle, avatar: AV && AV.look, items: items, talk: talk, durationSec: dur(), status: status }); });
+    Promise.all(s.uploads).then(function () { post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', dialogTitle: dlgTitle, dialogAudio: !!mix, avatar: AV && AV.look, items: items, talk: talk, durationSec: dur(), status: status }); });
     goHome(); toast('지금까지 읽은 것을 선생님께 보낼게요'); return;
   }
   show('vDone'); $('#bShare').hidden = true; $('#dPearl').hidden = true;
+  var mb = $('#dMix'); mb.hidden = !mix;
+  if (mix) { var mixUrl = URL.createObjectURL(mix); mb.onclick = function () { stopAudio(); var a = new Audio(mixUrl); player = a; a.play().catch(function () {}); }; }
   var sum = summarize(items), read = items.filter(function (x) { return x.tries; }).length;
   var stars = sum.total == null ? (read === items.length ? 3 : 2) : sum.total >= 90 ? 3 : sum.total >= 75 ? 2 : 1;
   $('#dHello').textContent = me.name + ', 오늘 항해 성공!';
@@ -1713,7 +1739,7 @@ async function finishSession(status) {
   var box = $('#dSent'); box.className = 'sent'; box.innerHTML = '<span class="spin"></span>선생님께 보내는 중…';
   var ups = await Promise.all(s.uploads), fin = null;
   for (var t = 0; t < 3 && !(fin && fin.success); t++) {
-    fin = await post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', dialogTitle: dlgTitle, avatar: AV && AV.look, items: items, talk: talk, durationSec: dur(), status: 'done' });
+    fin = await post('/api/speak/finish', { id: s.id, code: me.code, kind: s.free ? 'free' : 'homework', dialogTitle: dlgTitle, dialogAudio: !!mix, avatar: AV && AV.look, items: items, talk: talk, durationSec: dur(), status: 'done' });
     if (!(fin && fin.success)) await sleep(1500);
   }
   var lost = ups.filter(function (x) { return !x; }).length;
@@ -1724,7 +1750,7 @@ async function finishSession(status) {
     var url = new URL(REPORT + encodeURIComponent(s.id), location.href).href, sh = $('#bShare');
     sh.hidden = false;
     sh.onclick = function () {
-      var text = me.name + '의 오늘 영어 말하기 결과예요 🐳 발음 분석과 웨일리와 나눈 영어 대화를 들어 보세요!';
+      var text = me.name + '의 오늘 영어 말하기 결과예요 🐳 발음 분석과, 바다 친구들과 나눈 영어 대화 음성을 들어 보세요!';
       if (navigator.share) navigator.share({ title: '웨일리 스피킹 결과', text: text, url: url }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('주소를 복사했어요. 카톡에 붙여 넣어 보내 주세요'); });
       else prompt('주소를 복사해 주세요', url);

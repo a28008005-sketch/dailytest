@@ -3075,6 +3075,7 @@ async function speakFinish(env, payload) {
       kind: payload.kind === 'free' ? 'free' : 'homework',
       dialogTitle: clip(payload.dialogTitle, 60) || undefined,
       avatar: payload.avatar ? cleanLook(payload.avatar) : data.avatar,
+      dialogAudio: payload.dialogAudio ? 80 : undefined, // 아이 질문 + 친구 대답을 이어 붙인 대화 음성 (80번 조각)
       altSummary: items.some(it => it.alt) ? Object.assign(speakSummary(items.filter(it => it.alt).map(it => it.alt)), { engine: (items.find(it => it.alt).alt.engine) }) : undefined,
       read: items.filter(it => it.tries > 0).length,
       total: items.length,
@@ -3185,6 +3186,70 @@ async function speakAvatar(env, payload) {
   } catch (error) {
     return { success: false, error: error.message };
   }
+}
+
+// ── 캐릭터 3D 그림 (Workers AI) ──
+// 정해 둔 그림 목록(ART)만 만든다. 한 번 만든 그림은 저장소에 두고 다시 만들지 않는다(무료 사용량 보호).
+// /api/speak/art?id=<그림 id>&v=<0~3 변형>&m=<lucid|flux>
+const ART_STYLE = 'cute 3D character render in the style of a premium mobile game, glossy vinyl toy figure, soft clay-like shading, big expressive eyes, rounded proportions, soft studio lighting, gentle rim light, vibrant friendly colors, high detail, centered, plain flat pastel background';
+const ART = {
+  'kid-boy1': 'a cheerful Korean boy, age 9, short neat black hair, big smile, navy school blazer with red tie, upper body bust, front view',
+  'kid-boy2': 'a playful Korean boy, age 9, messy spiky brown hair, cheeky grin, yellow hoodie, upper body bust, front view',
+  'kid-boy3': 'a calm Korean boy, age 9, round glasses, bowl cut black hair, gentle smile, blue sweater, upper body bust, front view',
+  'kid-boy4': 'a sporty Korean boy, age 10, short buzz cut, wide grin, red sports jersey, upper body bust, front view',
+  'kid-girl1': 'a cheerful Korean girl, age 9, black hair in two pigtails with pink ribbons, big smile, navy school blazer with red ribbon, upper body bust, front view',
+  'kid-girl2': 'a bright Korean girl, age 9, long straight brown hair with bangs, sparkly eyes, lavender cardigan, upper body bust, front view',
+  'kid-girl3': 'a funny Korean girl, age 9, high bun hairstyle, winking, mint green hoodie, upper body bust, front view',
+  'kid-girl4': 'a sweet Korean girl, age 8, short bob haircut with a yellow hairpin, happy smile, white sailor collar dress, upper body bust, front view',
+  'kid-dino': 'a happy Korean kid wearing a green dinosaur costume hood with soft spikes, laughing, upper body bust, front view',
+  'kid-shark': 'a happy Korean kid wearing a blue shark costume hood, big grin, upper body bust, front view',
+  'kid-pirate': 'a happy Korean kid dressed as a little pirate with a tricorn hat and striped shirt, upper body bust, front view',
+  'kid-astro': 'a happy Korean kid in a white astronaut suit holding the helmet, upper body bust, front view',
+  'hat-crown': 'a single shiny golden king crown with colorful gems, isolated object, front view',
+  'hat-whale': 'a single cute blue whale plush hat, isolated object, front view',
+  'hat-cat': 'a single cat ears headband, blue, isolated object, front view',
+  'hat-poop': 'a single funny brown swirl poop shaped hat with cute smiling face, isolated object, front view',
+  'glasses-star': 'a single pair of pink star shaped party sunglasses, isolated object, front view',
+  'glasses-groucho': 'a single pair of funny disguise glasses with big nose and bushy mustache, isolated object, front view',
+  'bg-sea': 'underwater coral reef scene with bubbles and light rays, background only, no characters',
+  'bg-space': 'cute outer space scene with planets and stars, background only, no characters',
+  'bg-candy': 'pastel candy land scene with clouds and lollipops, background only, no characters',
+};
+async function aiImageBytes(out) {
+  if (!out) return null;
+  if (out instanceof ArrayBuffer) return out;
+  if (ArrayBuffer.isView(out)) return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+  if (typeof ReadableStream !== 'undefined' && out instanceof ReadableStream) return await new Response(out).arrayBuffer();
+  if (typeof out.image === 'string') { const bin = atob(out.image), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8.buffer; }
+  if (out.image) return aiImageBytes(out.image);
+  return null;
+}
+async function speakArt(env, request) {
+  const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' } });
+  const u = new URL(request.url);
+  const id = u.searchParams.get('id') || '', v = Math.max(0, Math.min(3, Number(u.searchParams.get('v')) || 0)), m = u.searchParams.get('m') === 'flux' ? 'flux' : 'lucid';
+  if (u.searchParams.get('list') !== null) return json({ success: true, ids: Object.keys(ART) });
+  if (!ART[id]) return json({ success: false, error: '없는 그림이에요' }, 404);
+  const c = speakCloud(env);
+  const path = 'art/' + id + '-' + m + '-' + v;
+  const head = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=2592000' };
+  if (c) {
+    const got = await fetch(c.base + '/storage/v1/object/authenticated/' + SPEAK_BUCKET + '/' + path, { headers: { apikey: c.key, Authorization: 'Bearer ' + c.key } });
+    if (got.ok) return new Response(got.body, { headers: Object.assign({ 'Content-Type': got.headers.get('content-type') || 'image/png' }, head) });
+  }
+  if (!(env.AI && env.AI.run)) return json({ success: false, error: 'Workers AI 가 연결되지 않았어요' }, 503);
+  const prompt = ART[id] + ', ' + ART_STYLE;
+  let bytes = null, type = 'image/png';
+  try {
+    if (m === 'lucid') bytes = await aiImageBytes(await env.AI.run('@cf/leonardo/lucid-origin', { prompt, width: 1024, height: 1024, seed: 1000 + v, steps: 30, guidance: 4.5 }));
+    else { bytes = await aiImageBytes(await env.AI.run('@cf/black-forest-labs/flux-1-schnell', { prompt, steps: 8, seed: 1000 + v })); type = 'image/jpeg'; }
+  } catch (e) { return json({ success: false, error: String(e && e.message || e).slice(0, 200) }, 502); }
+  if (!bytes || bytes.byteLength < 1000) return json({ success: false, error: '그림을 만들지 못했어요' }, 502);
+  const b8 = new Uint8Array(bytes.slice(0, 4)); if (b8[0] === 0xff && b8[1] === 0xd8) type = 'image/jpeg';
+  if (c) {
+    try { await speakEnsureBucket(c); await fetch(c.base + '/storage/v1/object/' + SPEAK_BUCKET + '/' + path, { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': type, 'x-upsert': 'true' }, body: bytes }); } catch (e) { /* 다음에 다시 */ }
+  }
+  return new Response(bytes, { headers: Object.assign({ 'Content-Type': type }, head) });
 }
 
 // 녹음은 60일만 둔다. 저장 공간(무료 1GB)을 넘지 않게. 점수·문장별 결과는 그대로 남는다.
@@ -3455,6 +3520,7 @@ async function handleRequest(request, env, ctx) {
     if (path === '/api/speak/clip' && (request.method === 'PUT' || request.method === 'POST')) return json(await speakClipPut(env, request));
     if (path === '/api/speak/clip') return speakClipGet(env, request);
     if (path === '/api/speak/tts') return speakTts(env, request, ctx);
+    if (path === '/api/speak/art') return speakArt(env, request);
     if (path === '/api/speak/avatar' && request.method === 'POST') return json(await speakAvatar(env, await request.json().catch(() => ({}))));
     if (path === '/api/tutor/turn' && request.method === 'POST') {
       return json(await tutorTurn(env, await request.json().catch(() => ({}))));

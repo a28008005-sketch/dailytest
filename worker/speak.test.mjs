@@ -360,4 +360,19 @@ assert.equal(r.pearls, 10 + 2 * 2 + 1);
 assert.deepEqual(records.get(id5).avatar, { hair: 'pig', hat: 'cat' });
 assert.equal(records.get(id5).talk[0].who, 'tako'); assert.equal(records.get(id5).talk[0].scene, '🎒'); assert.equal(records.get(id5).talk[1].who, undefined);
 
+// 20) 대화 음성(80번) 표시
+r = await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D1' });
+await postJson('/api/speak/finish', { id: r.id, code: 'GR2831', dialogAudio: true, items: [], talk: [] });
+assert.equal(records.get(r.id).dialogAudio, 80);
+// 21) 캐릭터 3D 그림: 목록에 있는 것만, 한 번 만들면 저장소에서
+{
+  let aiN = 0;
+  const envA = { ...env, AI: { run: async (model) => { aiN++; assert.equal(model, '@cf/leonardo/lucid-origin'); return { image: btoa('\x89PNG' + 'x'.repeat(3000)) }; } } };
+  const a1 = await call('/api/speak/art?id=kid-boy1', {}, envA);
+  assert.equal(a1.status, 200); assert.equal(a1.headers.get('content-type'), 'image/png');
+  const a2 = await call('/api/speak/art?id=kid-boy1', {}, envA);
+  assert.equal(a2.status, 200); assert.equal(aiN, 1); // 두 번째는 저장해 둔 그림
+  assert.equal((await call('/api/speak/art?id=anything-else', {}, envA)).success, false);
+}
+
 console.log('웨일리 스피킹: 모두 통과');
