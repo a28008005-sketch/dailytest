@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<title>오늘의 스토리 · 웨일리 스피킹</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b2347;--ink2:#4b5274;--muted:#8a90ad;--line:#e6edf5;--navy:#163e86;--blue:#2f7bff;--blue-d:#1f5fd6;--gold:#ffc53d;--gold-d:#e09a00;--pink:#ff5fa2;--purple:#7c3aed;
+  --f-t:"Jua","Noto Sans KR",sans-serif;--f-e:"Nunito","Noto Sans KR",sans-serif;--f-b:"Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:linear-gradient(180deg,#bfe6ff 0,#e9f6ff 260px,#f3f9ff 100%);color:var(--ink);font-family:var(--f-b);word-break:keep-all;-webkit-tap-highlight-color:transparent;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px 40px}
+.sample{background:#fff4d6;border:2px dashed #f5c04a;color:#7a5200;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;text-align:center;margin-bottom:10px}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{font-family:var(--f-t);font-weight:400;font-size:24px;color:var(--navy);margin:0;flex:1;display:flex;align-items:center;gap:8px}
+.top h1 img{width:38px;height:38px}
+.lvs{display:flex;gap:6px;margin:10px 0}
+.lvs button{border:2px solid #cfe0f5;background:#fff;border-radius:999px;padding:7px 14px;font-weight:900;font-size:14px}
+.lvs button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.cover{background:#fff;border-radius:24px;padding:16px;box-shadow:0 10px 30px rgba(40,110,170,.15)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.meta span{background:#eef5ff;color:var(--navy);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:800}
+.meta span.f{background:#fff0e6;color:#c2410c}
+.ttl{font-family:var(--f-t);font-size:30px;color:var(--ink);margin:2px 0 0}
+.ttl small{display:block;font-family:var(--f-b);font-size:14px;color:var(--muted);font-weight:700}
+/* 그림 무대 */
+.stage{position:relative;aspect-ratio:16/10;border-radius:20px;overflow:hidden;margin:12px 0 10px;background:linear-gradient(180deg,#7fd3ff 0,#2f9be0 62%,#f6dfa8 62%,#f1cf86 100%)}
+.stage .it{position:absolute;transform:translate(-50%,-50%);line-height:1;filter:drop-shadow(0 6px 6px rgba(0,40,80,.25));transition:all .6s cubic-bezier(.2,1.2,.4,1)}
+.stage .it img{width:100%;height:auto;display:block}
+.stage .it.bob{animation:bob 2.6s ease-in-out infinite}
+.stage .it.spin{animation:spin 3s linear infinite}
+@keyframes bob{50%{transform:translate(-50%,-58%)}}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.stage .bub{position:absolute;inset:auto 0 0 0;height:100%;pointer-events:none;background:radial-gradient(circle at 12% 30%,rgba(255,255,255,.5) 0 4px,transparent 5px),radial-gradient(circle at 80% 18%,rgba(255,255,255,.45) 0 6px,transparent 7px),radial-gradient(circle at 60% 40%,rgba(255,255,255,.35) 0 3px,transparent 4px)}
+.pg{position:absolute;right:10px;top:10px;background:rgba(255,255,255,.85);border-radius:999px;padding:3px 10px;font-weight:900;font-family:var(--f-e);font-size:13px;color:var(--navy)}
+/* 문장 */
+.text{font-family:var(--f-e);font-weight:800;font-size:27px;line-height:1.55;text-align:center;margin:4px 0 2px}
+.text .w{border-radius:8px;padding:0 2px;transition:background .15s,color .15s}
+.text .w.now{background:#ffe066;color:var(--ink)}
+.text .w.done{color:#3a7bd5}
+.text .sy.st{position:relative;color:#e8590c}
+.text .sy.st:before{content:"";position:absolute;left:50%;top:-.02em;width:.19em;height:.19em;border-radius:50%;background:#ff7a3d;transform:translateX(-50%);box-shadow:0 0 0 2px #fff}
+.text .w.fn{font-weight:700;color:#8a93ad;font-size:.8em}
+.text .w.nuc .sy.st{text-decoration:underline;text-decoration-thickness:.09em;text-underline-offset:.16em;text-decoration-color:#ffb38a}
+.text .into{font-style:normal;color:#7b61ff;font-size:.85em;margin-left:.12em;font-family:sans-serif;font-weight:900}
+.text .ck{font-style:normal;color:#a3abc4;font-weight:400}
+.text .lk{font-style:normal;color:#ff7a3d;font-weight:700;display:inline-block;transform:translateY(.16em);margin:0 -.12em;font-size:.8em}
+.ipa{font-family:"Noto Sans",sans-serif;text-align:center;color:#7b61ff;font-size:15px;margin:0 0 2px;letter-spacing:.2px}
+.ko{text-align:center;color:var(--muted);font-weight:700;font-size:14.5px;margin:2px 0 8px}
+.plg{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;margin:4px 0;font-size:12.5px;color:var(--muted);font-weight:700}
+.plg span{display:inline-flex;align-items:center;gap:4px;background:#f6f4ff;border-radius:999px;padding:3px 10px}
+.plg b{color:#7b61ff;font-family:sans-serif}.plg .lg-st{color:#ff7a3d;font-size:11px}.plg .lg-fn{color:#8a93ad;font-size:12px}
+.speeds{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.speeds button{border:0;background:#eef3fb;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;color:var(--ink2)}
+.speeds button[aria-pressed="true"]{background:#ffe9b8;color:#8a5a00}
+.tg{border:0;background:#f6f4ff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;color:#7b61ff}
+.tg[aria-pressed="false"]{opacity:.5}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.b3{--c:var(--blue);--d:var(--blue-d);--t:#fff;border:0;border-radius:18px;background:var(--c);color:var(--t);font-family:var(--f-t);font-size:20px;padding:14px 12px 13px;box-shadow:0 6px 0 var(--d);transition:transform .07s,box-shadow .07s}
+.b3:active{transform:translateY(4px);box-shadow:0 2px 0 var(--d)}
+.b3.pink{--c:var(--pink);--d:#d6347d}.b3.gold{--c:var(--gold);--d:var(--gold-d);--t:#4a2d00}.b3.white{--c:#fff;--d:#d5e2f2;--t:var(--ink)}
+.b3.rec{--c:#ff4d4f;--d:#c4161c;animation:pulse 1s infinite}
+@keyframes pulse{50%{filter:brightness(1.15)}}
+.mine{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.mine button{border:2px solid #e6edf5;background:#fff;border-radius:14px;padding:8px 12px;font-weight:800;font-size:14px}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.nav button{border:0;background:#fff;border-radius:999px;width:52px;height:52px;font-size:22px;box-shadow:0 4px 12px rgba(40,110,170,.18)}
+.nav button:disabled{opacity:.3}
+.dots{display:flex;gap:6px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#cfe0f5}
+.dots i.on{background:var(--navy);width:22px;border-radius:99px}
+.focus{margin-top:12px;background:#fff;border-radius:18px;padding:12px 14px;font-size:14px;line-height:1.6;box-shadow:0 6px 18px rgba(40,110,170,.1)}
+.focus b{color:#c2410c}
+.focus .tw{font-family:var(--f-e);font-weight:900;color:var(--navy)}
+/* 마무리 */
+.quiz h3{font-family:var(--f-t);font-weight:400;font-size:22px;margin:4px 0 10px;color:var(--navy)}
+.q{background:#f6f9ff;border-radius:16px;padding:12px;margin-bottom:10px}
+.q p{font-family:var(--f-e);font-weight:800;font-size:19px;margin:0 0 8px}
+.q .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.q .opts button{border:2px solid #dbe6f5;background:#fff;border-radius:14px;padding:10px 8px;font-family:var(--f-e);font-weight:800;font-size:16px}
+.q .opts button.ok{border-color:#40c057;background:#ebfbee;color:#2b8a3e}
+.q .opts button.no{border-color:#ffa8a8;background:#fff5f5;color:#c92a2a}
+.card{margin:16px auto 6px;width:220px;border-radius:20px;padding:10px;background:linear-gradient(135deg,#ffd43b,#ff922b);box-shadow:0 12px 30px rgba(255,146,43,.35);transform:rotate(-3deg);animation:pop .7s cubic-bezier(.2,1.5,.4,1) both}
+.card .in{background:linear-gradient(180deg,#e7f5ff,#fff);border-radius:14px;padding:10px;text-align:center;border:3px solid #fff}
+.card .nm{font-family:var(--f-t);font-size:26px;color:#c2410c}
+.card img{width:120px;height:120px;object-fit:contain}
+.card small{display:block;font-weight:800;color:var(--ink2);font-size:13px}
+@keyframes pop{from{transform:scale(.3) rotate(-20deg);opacity:0}}
+.done-msg{text-align:center;font-weight:800;color:var(--ink2);line-height:1.6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:12px 18px;font-weight:800;font-size:14px;z-index:9;max-width:calc(100% - 32px);text-align:center}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap{max-width:1180px}
+  .book{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:center}
+  .stage{margin:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sample">🧪 샘플 화면이에요. 실제 앱에서는 레벨에 맞는 새 이야기가 매일 하나씩 열려요.</div>
+  <div class="top"><h1><img src="../arcade/img/whale_happy.webp" alt="">오늘의 스토리</h1></div>
+  <div class="lvs" id="lvs"></div>
+
+  <div class="cover" id="reader">
+    <div class="meta" id="meta"></div>
+    <div class="ttl" id="ttl"></div>
+    <div class="book">
+      <div class="stage" id="stage"></div>
+      <div>
+        <div class="ipa" id="ipa" hidden></div>
+        <div class="text" id="text"></div>
+        <div class="ko" id="ko"></div>
+        <div class="plg" id="plg"></div>
+        <div class="speeds" id="speeds">
+          <button type="button" data-r="1" aria-pressed="true">보통</button>
+          <button type="button" data-r="0.8">천천히</button>
+          <button type="button" data-r="0.62">아주 천천히</button>
+          <button type="button" class="tg" id="bIpa" aria-pressed="false">/ə/ 소리 기호</button>
+        </div>
+        <div class="ctrl">
+          <button class="b3" type="button" id="bListen">🔊 들어 보기</button>
+          <button class="b3 pink" type="button" id="bRec">🎤 따라 읽기</button>
+        </div>
+        <div class="mine" id="mine" hidden><button type="button" id="bMine">▶ 내 목소리</button><button type="button" id="bBoth">🔁 원어민 → 나</button></div>
+        <div class="nav"><button type="button" id="prev" aria-label="이전">◀</button><div class="dots" id="dots"></div><button type="button" id="next" aria-label="다음">▶</button></div>
+      </div>
+    </div>
+    <div class="focus" id="focus"></div>
+  </div>
+
+  <div class="cover quiz" id="end" hidden>
+    <h3>📝 이야기 퀴즈</h3>
+    <div id="qs"></div>
+    <div id="reward" hidden>
+      <div class="card"><div class="in"><div class="nm">리딩왕</div><img id="cardImg" src="../arcade/img/octo_happy.webp" alt=""><small id="cardTx">오늘의 스토리 완주!</small></div></div>
+      <p class="done-msg">🎉 칭찬 카드를 받았어요! 진주 🦪 +5<br>오늘 읽은 목소리는 부모님 결과지에 함께 담겨요.</p>
+      <div class="ctrl"><button class="b3 white" type="button" id="again">↺ 다시 읽기</button><button class="b3 gold" type="button" id="share">📤 부모님께 들려주기</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="stress-pat.js"></script>
+<script src="prosody.js"></script>
+<script>
+'use strict';
+var API = 'https://hello-world.a28008005.workers.dev';
+var IMG = '../arcade/img/';
+var $ = function (s) { return document.querySelector(s); };
+
+/* ── 샘플 이야기 2편 (직접 쓴 이야기라 저작권 걱정 없이 판매 앱에도 쓸 수 있어요) ── */
+var STORIES = {
+  phonics: {
+    level: 'phonics', lvLabel: '파닉스', band: 'BR · 미국 유치원 수준', words: 38, focus: 'æ',
+    title: 'Sam the Crab', titleKo: '꽃게 샘',
+    focusTx: '<b>/æ/ 소리</b>를 연습해요. 입을 옆·아래로 크게 벌려 “애”. <span class="tw">Sam · crab · cap · can · sad · tap · glad</span>',
+    pages: [
+      { en: 'Sam is a crab.', ko: '샘은 꽃게예요.', sc: [['crab_happy', 50, 66, 34, 'bob'], ['🐚', 18, 82, 9], ['🌿', 86, 70, 12]] },
+      { en: 'Sam has a red cap.', ko: '샘은 빨간 모자가 있어요.', sc: [['crab_happy', 50, 70, 30], ['🧢', 51, 40, 13, 'bob']] },
+      { en: 'Oh no! The wind is fast!', ko: '앗! 바람이 세게 불어요!', sc: [['crab_wow', 32, 70, 28], ['💨', 60, 42, 14], ['🧢', 82, 28, 10, 'spin']] },
+      { en: 'The cap is in a can.', ko: '모자가 깡통 안에 있어요.', sc: [['crab_sad', 28, 70, 26], ['🥫', 70, 68, 17], ['🧢', 70, 50, 9]] },
+      { en: 'Tap, tap! Sam gets the cap.', ko: '톡톡! 샘이 모자를 꺼내요.', sc: [['crab_happy', 42, 68, 28, 'bob'], ['🥫', 72, 70, 13], ['🧢', 56, 40, 10]] },
+      { en: 'Sam is glad!', ko: '샘은 기뻐요!', sc: [['crab_happy', 50, 64, 32, 'bob'], ['🧢', 51, 36, 12], ['✨', 24, 34, 9], ['✨', 78, 30, 8]] }
+    ],
+    quiz: [
+      { q: 'What color is the cap?', a: ['red', 'blue'], ok: 0 },
+      { q: 'Where is the cap?', a: ['in a can', 'on a rock'], ok: 0 }
+    ],
+    card: 'crab_happy'
+  },
+  lv240: {
+    level: 'lv240', lvLabel: '240', band: '160L 안팎 · 미국 초1 수준', words: 96, focus: 'into',
+    title: 'Where Is My Hat?', titleKo: '내 모자 어디 있지?',
+    focusTx: '<b>묻는 말의 억양</b>을 연습해요. <span class="tw">Where is my hat? ↘</span> 처럼 What·Where 질문은 끝을 내리고, <span class="tw">Is it here? ↗</span> 처럼 예/아니오 질문은 끝을 올려요.',
+    pages: [
+      { en: 'Tako the octopus has a yellow hat.', ko: '문어 타코에게는 노란 모자가 있어요.', sc: [['octo_happy', 50, 62, 36, 'bob'], ['👒', 52, 26, 14]] },
+      { en: 'One morning, the hat is gone!', ko: '어느 날 아침, 모자가 사라졌어요!', sc: [['octo_wow', 50, 62, 36], ['❓', 74, 24, 11, 'bob'], ['☀️', 16, 18, 10]] },
+      { en: 'Where is my hat?', ko: '내 모자 어디 있지?', sc: [['octo_sad', 50, 62, 36], ['💭', 76, 26, 15]] },
+      { en: 'He looks under a rock. Is it here?', ko: '바위 밑을 봐요. 여기 있나?', sc: [['octo', 32, 58, 30], ['🪨', 70, 74, 20], ['🔍', 62, 44, 10, 'bob']] },
+      { en: 'Did you see my hat, Crab?', ko: '꽃게야, 내 모자 봤니?', sc: [['octo', 30, 60, 30], ['crab_wow', 72, 72, 22]] },
+      { en: 'Look up, Tako! says Whaley.', ko: '“타코, 위를 봐!” 웨일리가 말해요.', sc: [['whale_happy', 70, 34, 30, 'bob'], ['octo_wow', 28, 68, 26]] },
+      { en: 'The hat is on Turtle! Is this your hat?', ko: '모자가 거북이에게 있어요! “이거 네 모자니?”', sc: [['turtle_happy', 56, 64, 34], ['👒', 58, 36, 12, 'bob'], ['octo_wow', 18, 70, 18]] },
+      { en: 'Yes, it is! Thank you, Turtle!', ko: '“응, 맞아! 고마워, 거북아!”', sc: [['octo_happy', 32, 62, 28, 'bob'], ['turtle_happy', 70, 66, 26], ['👒', 32, 32, 11], ['💛', 52, 30, 8]] }
+    ],
+    quiz: [
+      { q: 'Where did Tako look first?', a: ['under a rock', 'in a can'], ok: 0 },
+      { q: 'Who had the hat?', a: ['Crab', 'Turtle'], ok: 1 }
+    ],
+    card: 'octo_happy'
+  }
+};
+
+var IPA = {};
+fetch('model/lexicon-ipa.json').then(function (r) { return r.json(); }).then(function (d) { IPA = d; draw(); }).catch(function () {});
+
+var S = STORIES.lv240, P = 0, rate = 1, showIpa = false, playing = 0, rec = null, myClip = {}, solved = 0;
+function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2200); }
+function ipaOf(en) {
+  return '/' + en.split(/\s+/).map(function (w) {
+    var k = w.toLowerCase().replace(/[^a-z']/g, ''), p = IPA[k];
+    return p ? p.join('') : '·';
+  }).join(' ') + '/';
+}
+function scene(sc) {
+  return sc.map(function (it) {
+    var img = /^[a-z_]+$/.test(it[0]);
+    return '<div class="it ' + (it[4] || '') + '" style="left:' + it[1] + '%;top:' + it[2] + '%;' + (img ? 'width:' + it[3] + '%' : 'font-size:' + it[3] + 'cqw') + '">' +
+      (img ? '<img src="' + IMG + it[0] + '.webp" alt="">' : it[0]) + '</div>';
+  }).join('') + '<div class="bub"></div><div class="pg">' + (P + 1) + ' / ' + S.pages.length + '</div>';
+}
+function draw() {
+  var pg = S.pages[P];
+  $('#lvs').innerHTML = Object.keys(STORIES).map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (STORIES[k] === S) + '">' + STORIES[k].lvLabel + ' 레벨</button>'; }).join('');
+  document.querySelectorAll('#lvs button').forEach(function (b) { b.onclick = function () { stop(); S = STORIES[b.dataset.k]; P = 0; myClip = {}; $('#end').hidden = true; $('#reader').hidden = false; draw(); }; });
+  $('#meta').innerHTML = '<span>' + S.lvLabel + ' 레벨</span><span>' + S.band + '</span><span>' + S.pages.length + '쪽 · ' + S.words + '단어</span><span class="f">🎯 오늘의 소리: ' + (S.focus === 'into' ? '억양 ↗↘' : '/' + S.focus + '/') + '</span>';
+  $('#ttl').innerHTML = S.title + '<small>' + S.titleKo + '</small>';
+  var st = $('#stage'); st.style.containerType = 'inline-size'; st.innerHTML = scene(pg.sc);
+  var r = Prosody.render(pg.en, { level: S.level });
+  $('#text').innerHTML = r.html;
+  $('#plg').innerHTML = Prosody.legend(r);
+  $('#ko').textContent = pg.ko;
+  $('#ipa').hidden = !showIpa; $('#ipa').textContent = ipaOf(pg.en);
+  $('#bIpa').setAttribute('aria-pressed', showIpa);
+  $('#dots').innerHTML = S.pages.map(function (_, i) { return '<i class="' + (i === P ? 'on' : '') + '"></i>'; }).join('');
+  $('#prev').disabled = P === 0;
+  $('#next').textContent = P === S.pages.length - 1 ? '🏁' : '▶';
+  $('#mine').hidden = !myClip[P];
+  $('#focus').innerHTML = '🎯 ' + S.focusTx;
+}
+
+/* ── 듣기: 서버 원어민 음성(없으면 휴대폰 음성) + 단어 하나씩 노란 표시 ── */
+function words() { return Array.prototype.slice.call(document.querySelectorAll('#text .w')); }
+function mark(i) { words().forEach(function (w, k) { w.classList.toggle('now', k === i); w.classList.toggle('done', k < i); }); }
+function stop() { playing++; try { speechSynthesis.cancel(); } catch (e) {} if (window._au) { _au.pause(); _au = null; } mark(-1); $('#bListen').textContent = '🔊 들어 보기'; }
+function weights(en) { return en.split(/\s+/).map(function (w) { return Math.max(1, (w.match(/[aeiouy]+/gi) || []).length) + 0.4; }); }
+function listen(done) {
+  stop(); var my = ++playing, en = S.pages[P].en, ws = weights(en), tot = ws.reduce(function (a, b) { return a + b; }, 0);
+  $('#bListen').textContent = '⏸ 멈추기';
+  var finish = function () { if (my !== playing) return; mark(words().length); setTimeout(function () { if (my === playing) { mark(-1); $('#bListen').textContent = '🔊 들어 보기'; } if (done) done(); }, 400); };
+  var follow = function (getT, dur) {
+    (function tick() {
+      if (my !== playing) return;
+      var t = getT() / dur * tot, acc = 0, i = 0;
+      while (i < ws.length && acc + ws[i] < t) { acc += ws[i]; i++; }
+      mark(i); requestAnimationFrame(tick);
+    })();
+  };
+  var a = new Audio(API + '/api/speak/tts?t=' + encodeURIComponent(en) + (rate < 0.9 ? '&slow=1' : ''));
+  a.playbackRate = rate < 0.9 ? Math.min(1, rate / 0.8) : rate; window._au = a;
+  a.onplaying = function () { follow(function () { return a.currentTime; }, a.duration || 2); };
+  a.onended = finish;
+  a.onerror = function () { // 서버 음성이 없으면 휴대폰 음성으로
+    if (my !== playing || !window.speechSynthesis) return finish();
+    var u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = rate * 0.9;
+    var t0 = 0, est = tot * 0.32 / rate;
+    u.onstart = function () { t0 = performance.now(); follow(function () { return (performance.now() - t0) / 1000; }, est); };
+    u.onboundary = function (e) { if (e.name !== 'word') return; var k = en.slice(0, e.charIndex).split(/\s+/).filter(Boolean).length; mark(k); };
+    u.onend = finish; speechSynthesis.speak(u);
+  };
+  a.play().catch(a.onerror);
+}
+$('#bListen').onclick = function () { if (this.textContent.indexOf('멈추기') >= 0) stop(); else listen(); };
+document.querySelectorAll('#speeds [data-r]').forEach(function (b) { b.onclick = function () { rate = +b.dataset.r; document.querySelectorAll('#speeds [data-r]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); listen(); }; });
+$('#bIpa').onclick = function () { showIpa = !showIpa; draw(); };
+
+/* ── 따라 읽기: 녹음 → 내 목소리 / 원어민 → 나 (실제 앱은 여기서 발음 채점) ── */
+$('#bRec').onclick = function () {
+  var b = this;
+  if (rec) { rec.stop(); return; }
+  stop();
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast('이 브라우저는 녹음이 안 돼요. 크롬으로 열어 주세요');
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (ms) {
+    var ch = []; rec = new MediaRecorder(ms);
+    rec.ondataavailable = function (e) { if (e.data.size) ch.push(e.data); };
+    rec.onstop = function () {
+      ms.getTracks().forEach(function (t) { t.stop(); }); rec = null;
+      b.classList.remove('rec'); b.textContent = '🎤 따라 읽기';
+      myClip[P] = URL.createObjectURL(new Blob(ch, { type: ch[0] ? ch[0].type : 'audio/webm' }));
+      $('#mine').hidden = false; toast('👍 잘 읽었어요! 내 목소리와 비교해 봐요');
+    };
+    rec.start(); b.classList.add('rec'); b.textContent = '⏹ 다 읽었어요';
+    setTimeout(function () { if (rec && rec.state === 'recording') rec.stop(); }, 12000);
+  }).catch(function () { toast('마이크를 허용해 주세요'); });
+};
+$('#bMine').onclick = function () { stop(); if (myClip[P]) new Audio(myClip[P]).play(); };
+$('#bBoth').onclick = function () { listen(function () { if (myClip[P]) new Audio(myClip[P]).play(); }); };
+
+$('#prev').onclick = function () { if (P > 0) { stop(); P--; draw(); } };
+$('#next').onclick = function () {
+  stop();
+  if (P < S.pages.length - 1) { P++; draw(); setTimeout(listen, 350); return; }
+  $('#reader').hidden = true; $('#end').hidden = false; $('#reward').hidden = true; solved = 0;
+  $('#qs').innerHTML = S.quiz.map(function (q, i) {
+    return '<div class="q"><p>' + (i + 1) + '. ' + q.q + '</p><div class="opts">' + q.a.map(function (a, k) { return '<button type="button" data-q="' + i + '" data-k="' + k + '">' + a + '</button>'; }).join('') + '</div></div>';
+  }).join('');
+  document.querySelectorAll('.q .opts button').forEach(function (b) {
+    b.onclick = function () {
+      var q = S.quiz[+b.dataset.q], box = b.parentNode;
+      if (box.dataset.done) return;
+      if (+b.dataset.k === q.ok) { b.classList.add('ok'); box.dataset.done = 1; solved++; if (solved === S.quiz.length) { $('#cardImg').src = IMG + S.card + '.webp'; $('#cardTx').textContent = '“' + S.title + '” 완주!'; $('#reward').hidden = false; } }
+      else { b.classList.add('no'); toast('다시 생각해 봐요!'); }
+    };
+  });
+  window.scrollTo(0, 0);
+};
+$('#again').onclick = function () { P = 0; $('#end').hidden = true; $('#reader').hidden = false; draw(); };
+$('#share').onclick = function () { toast('실제 앱에서는 읽은 목소리를 모아 부모님 카톡으로 보내요'); };
+draw();
+</script>
+</body>
+</html>
