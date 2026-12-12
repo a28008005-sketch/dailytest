@@ -361,7 +361,7 @@ details.pick summary::-webkit-details-marker{display:none}
 .idh{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#1d58d8,#2f7bff 60%,#4ab0ff);color:#fff;padding:10px 16px}
 .idh img{width:40px;height:40px;object-fit:contain}.idh b{display:block;font-family:var(--f-t);font-size:20px}.idh small{font-family:var(--f-e);font-weight:800;font-size:11px;letter-spacing:.12em;opacity:.85}
 .idb{display:flex;gap:14px;padding:16px;align-items:center}
-.photo{width:136px;height:136px;flex:none;border-radius:50%;background:#fff;padding:4px;box-shadow:0 6px 16px rgba(25,70,140,.25)}
+.photo{width:150px;height:150px;flex:none;border-radius:50%;background:#fff;padding:4px;box-shadow:0 6px 16px rgba(25,70,140,.25)}
 .photo svg{width:100%;height:100%;display:block}
 .info{flex:1;min-width:0}.nm{font-family:var(--f-t);font-size:26px;line-height:1.1}
 .nick{display:flex;gap:6px;margin:6px 0 8px}.nick input{flex:1;min-width:0;border:2px solid #d5e6fb;border-radius:12px;padding:6px 10px;font-family:var(--f-e);font-weight:900;font-size:15px;color:var(--blue-d);background:#fff}
@@ -376,7 +376,8 @@ details.pick summary::-webkit-details-marker{display:none}
 .ptabs button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:0 3px 0 var(--blue-d)}
 .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:6px}
 .opt{position:relative;border:3px solid transparent;border-radius:18px;background:#f5f8ff;padding:6px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;color:var(--ink2)}
-.opt svg{width:68px;height:68px}
+.opt svg{width:78px;height:78px;overflow:visible}
+.cblock{grid-column:1/-1;margin:0 0 4px;background:#fff6d6;border-radius:14px;padding:10px 12px;font-size:14px;font-weight:800;color:#8a5a00;text-align:center}
 .opt[aria-pressed=true]{border-color:var(--green);background:#effbe7}
 .opt .pr{position:absolute;top:4px;right:4px;background:#ff5aa8;color:#fff;border-radius:10px;padding:1px 6px;font-family:var(--f-e);font-size:11px;font-weight:900}
 .opt.lock svg{opacity:.85}
@@ -1632,7 +1633,7 @@ var MIX_N = 80; // 대화 음성은 80번 조각으로 올린다
 
 /* ═══ 내 학생증 · 캐릭터 꾸미기 · 진주 상점 ═══ */
 var AV = LS.get('avatar', null); // { look, owned, nick, pearls, madeAt }
-var CARD_TABS = [['hair', '💇 머리'], ['hc', '🎨 머리색'], ['eyes', '👀 눈'], ['mouth', '👄 입'], ['acc', '🎀 머리핀'], ['glasses', '👓 안경'], ['hat', '🎩 모자'], ['outfit', '👕 옷'], ['cheek', '😊 볼'], ['skin', '🧑 피부'], ['face', '✨ 얼굴'], ['pet', '🐙 어깨 친구'], ['bg', '🖼️ 배경']];
+var CARD_TABS = [['char', '🧒 캐릭터'], ['hat', '👑 모자'], ['glasses', '🕶️ 안경'], ['pet', '🐙 어깨 친구'], ['bg', '🖼️ 배경']];
 var card = null; // 꾸미는 중인 것
 function owns(part, id) { return !WhaleAvatar.price(part, id) || (AV && (AV.owned || []).indexOf(WhaleAvatar.key(part, id)) >= 0); }
 function pearlsLeft() { return AV && AV.pearls ? AV.pearls.left : 0; }
@@ -1652,13 +1653,14 @@ function renderMyCard() {
 $('#myCard').onclick = function () { openCard(false); };
 function openCard(first) {
   stopAudio(); show('vCard'); starsBg();
-  card = { look: WhaleAvatar.fix(AV && AV.look), tab: 'hair', nick: (AV && AV.nick) || WhaleAvatar.nick(), first: first, try: null };
-  $('#cIntro').innerHTML = first ? '🎉 ' + esc(me.name) + '의 학생증을 만들어요!<br><small style="font-size:15px;color:var(--ink2)">얼굴·머리·옷을 골라 나만의 캐릭터를 꾸며요</small>' : '내 캐릭터 꾸미기 🎨';
+  card = { look: WhaleAvatar.fix(AV && AV.look), tab: 'char', nick: (AV && AV.nick) || WhaleAvatar.nick(), first: first, try: null };
+  $('#cIntro').innerHTML = first ? '🎉 ' + esc(me.name) + '의 학생증을 만들어요!<br><small style="font-size:15px;color:var(--ink2)">마음에 드는 캐릭터를 고르고 모자·안경·배경으로 꾸며요</small>' : '내 캐릭터 꾸미기 🎨';
   $('#cName').textContent = me.name; $('#cNick').value = card.nick;
   $('#cLv').textContent = lvName(day().L); $('#cNo').textContent = me.code;
   $('#cDate').textContent = ((AV && AV.madeAt) || todayStr()).replace(/-/g, '.');
   $('#cTabs').innerHTML = CARD_TABS.map(function (t) { return '<button type="button" data-p="' + t[0] + '">' + t[1] + '</button>'; }).join('');
   $$('#cTabs button').forEach(function (b) { b.onclick = function () { card.tab = b.dataset.p; renderOpts(); }; });
+  if (WhaleAvatar.preload) WhaleAvatar.preload();
   renderCard(); renderOpts(); if (first) speak('Let\'s make your student card!');
 }
 function renderCard() {
@@ -1670,11 +1672,11 @@ function renderOpts() {
   $$('#cTabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.p === p)); });
   $('#cOpts').innerHTML = P.items.map(function (it) {
     var l = Object.assign({}, card.look); l[p] = it[0];
-    if (p === 'hat' || p === 'glasses' || p === 'face' || p === 'pet') l.bg = card.look.bg;
     var own = owns(p, it[0]);
     return '<button type="button" class="opt' + (own ? '' : ' lock') + '" data-id="' + it[0] + '" aria-pressed="' + (card.look[p] === it[0]) + '">' +
       (card.look[p] === it[0] ? '<span class="ok">✓</span>' : '') + (own ? '' : '<span class="pr">🦪' + it[2] + '</span>') + WhaleAvatar.svg(l) + esc(it[1]) + '</button>';
   }).join('');
+  if (WhaleAvatar.blocked && WhaleAvatar.blocked(card.look, p)) $('#cOpts').insertAdjacentHTML('afterbegin', '<p class="cblock">' + (p === 'hat' ? '🎩 지금 옷은 머리에 이미 멋진 걸 쓰고 있어요. 교복 캐릭터를 고르면 모자를 쓸 수 있어요!' : '👓 지금 캐릭터는 안경을 쓸 수 없어요. 다른 캐릭터를 골라 봐요!') + '</p>');
   $$('#cOpts .opt').forEach(function (b) { b.onclick = function () { pick(p, b.dataset.id); }; });
   showBuy();
 }

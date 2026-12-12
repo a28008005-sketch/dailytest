@@ -331,21 +331,22 @@ assert.equal(records.get(id4).dialogTitle, '문구점에서');
   const src = await (await import('node:fs/promises')).readFile(new URL('./hello-world.js', import.meta.url), 'utf8');
   const wp = JSON.parse(src.match(/const AVATAR_PRICES = (\{[\s\S]*?\});/)[1].replace(/'/g, '"').replace(/,\s*\}/, '}'));
   assert.deepEqual(wp, Avatar.prices()); // 앱과 워커 가격이 같아야 한다
-  assert.ok(Avatar.svg({ hat: 'poop', glasses: 'groucho', pet: 'crab' }).startsWith('<svg'));
+  assert.ok(Avatar.svg({ char: 'g1', hat: 'poop', glasses: 'star', pet: 'crab' }).includes('char/hat-poop.webp'));
+  assert.ok(!Avatar.svg({ char: 'pirate', hat: 'crown' }).includes('hat-crown')); // 모자를 이미 쓴 의상
 }
 // id4 는 끝냄(10) + AI 대화 1줄(2) = 12, 시작 선물 30
 r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'get' });
 assert.equal(r.success, true); assert.equal(r.look, null);
 const earned0 = r.pearls.earned; assert.ok(earned0 >= 42, 'earned ' + earned0);
 // 안 산 물건은 저장할 때 빠진다
-r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'save', look: { hair: 'pig', hat: 'crown', eyes: 'star', acc: 'whaleclip' }, nick: 'Happy Pickle<3' });
-assert.equal(r.success, true); assert.equal(r.look.hair, 'pig'); assert.equal(r.look.hat, undefined); assert.equal(r.look.acc, 'whaleclip'); assert.equal(r.nick, 'Happy Pickle');
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'save', look: { char: 'g2', hat: 'crown', glasses: 'none', hair: 'old' }, nick: 'Happy Pickle<3' });
+assert.equal(r.success, true); assert.equal(r.look.char, 'g2'); assert.equal(r.look.hat, undefined); assert.equal(r.look.hair, undefined); assert.equal(r.nick, 'Happy Pickle');
 // 사기 → 진주가 줄고, 산 물건은 저장된다
 r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'hat:cat' });
-assert.equal(r.success, true); assert.ok(r.owned.includes('hat:cat')); assert.equal(r.pearls.left, earned0 - 30);
+assert.equal(r.success, true); assert.ok(r.owned.includes('hat:cat')); assert.equal(r.pearls.left, earned0 - 40);
 r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'hat:cat' }); // 두 번 사도 한 번만
-assert.equal(r.pearls.left, earned0 - 30);
-r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'save', look: { hair: 'pig', hat: 'cat' } });
+assert.equal(r.pearls.left, earned0 - 40);
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'save', look: { char: 'g2', hat: 'cat' } });
 assert.equal(r.look.hat, 'cat');
 r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'pet:whale' }); // 150 — 모자람
 assert.equal(r.success, false); assert.equal(r.error, '진주가 모자라요');
@@ -354,10 +355,10 @@ assert.equal((await postJson('/api/speak/avatar', { code: 'ZZ9999', action: 'get
 // 끝낼 때 받은 진주와 캐릭터가 결과에 남는다
 r = await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D1' });
 const id5 = r.id;
-r = await postJson('/api/speak/finish', { id: id5, code: 'GR2831', avatar: { hair: 'pig', hat: 'cat', bad: 'x' }, items: [{ kind: 'sent', en: 'It is a pen.', tries: 1, scores: { pron: 95 } }],
+r = await postJson('/api/speak/finish', { id: id5, code: 'GR2831', avatar: { char: 'g2', hat: 'cat', bad: 'x' }, items: [{ kind: 'sent', en: 'It is a pen.', tries: 1, scores: { pron: 95 } }],
   talk: [{ order: 'kid', who: 'tako', scene: '🎒 bag', kid: 'What is it?', ai: 'It is a pen!', tries: 1, clip: 1, scores: { pron: 80 } }, { order: 'kid', who: 'nobody', kid: 'Hi', ai: 'Hello', tries: 1 }] });
 assert.equal(r.pearls, 10 + 2 * 2 + 1);
-assert.deepEqual(records.get(id5).avatar, { hair: 'pig', hat: 'cat' });
+assert.deepEqual(records.get(id5).avatar, { char: 'g2', hat: 'cat' });
 assert.equal(records.get(id5).talk[0].who, 'tako'); assert.equal(records.get(id5).talk[0].scene, '🎒'); assert.equal(records.get(id5).talk[1].who, undefined);
 
 // 20) 대화 음성(80번) 표시

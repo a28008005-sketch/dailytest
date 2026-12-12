@@ -3107,21 +3107,13 @@ async function speakFinish(env, payload) {
 const PEARL = { done: 10, stopped: 3, talk: 2, great: 1, greatAt: 90, dayCap: 60, starter: 30 };
 // 가격은 앱 speak/avatar.js 와 같아야 한다 (speak.test.mjs 가 확인)
 const AVATAR_PRICES = {
-  'hair:mohawk': 30, 'hair:afro': 40,
-  'hc:pink': 20, 'hc:blue': 20, 'hc:green': 20, 'hc:purple': 20,
-  'eyes:heart': 30, 'eyes:spiral': 30, 'eyes:money': 40,
-  'mouth:teeth': 25, 'mouth:kiss': 25,
-  'acc:ribbon': 15, 'acc:flower': 20, 'acc:starpin': 20, 'acc:heartpin': 25,
-  'glasses:goggle': 40, 'glasses:sun': 40, 'glasses:star': 50, 'glasses:groucho': 70,
-  'hat:sprout': 20, 'hat:cat': 30, 'hat:party': 30, 'hat:bunny': 40, 'hat:chef': 50, 'hat:poop': 50, 'hat:pirate': 60, 'hat:crown': 80, 'hat:whale': 100,
-  'outfit:pajama': 40, 'outfit:pirate': 60, 'outfit:tux': 70, 'outfit:hero': 90, 'outfit:dino': 120,
-  'cheek:red': 15,
-  'skin:alien': 40, 'skin:smurf': 40,
-  'face:bandaid': 15, 'face:snot': 25, 'face:mustache': 30, 'face:sticker': 20,
+  'char:whale': 100, 'char:bunny': 90, 'char:chef': 80, 'char:police': 80, 'char:pirate': 100, 'char:dino': 120, 'char:shark': 120, 'char:hero': 120, 'char:princess': 120, 'char:astro': 150,
+  'hat:ribbon': 20, 'hat:party': 30, 'hat:cat': 40, 'hat:flower': 50, 'hat:poop': 60, 'hat:crown': 100, 'hat:whale': 120,
+  'glasses:cool': 30, 'glasses:heart': 40, 'glasses:star': 40, 'glasses:goggle': 40,
   'pet:crab': 70, 'pet:octo': 90, 'pet:turtle': 90, 'pet:seal': 110, 'pet:whale': 150,
-  'bg:sea': 30, 'bg:stars': 30, 'bg:rainbow': 50,
+  'bg:sea': 30, 'bg:candy': 40, 'bg:castle': 60,
 };
-const AVATAR_PARTS = ['skin', 'hair', 'hc', 'eyes', 'mouth', 'cheek', 'outfit', 'hat', 'glasses', 'face', 'acc', 'pet', 'bg'];
+const AVATAR_PARTS = ['char', 'hat', 'glasses', 'pet', 'bg']; // 3D 캐릭터 그림 + 모자·안경·어깨 친구·배경
 function cleanLook(look) {
   const o = {};
   if (!look || typeof look !== 'object') return o;
@@ -3198,8 +3190,8 @@ async function speakAvatar(env, payload) {
 // 캐릭터·소품은 흰 배경으로 만들어서 앱에 넣을 때 배경을 지운다.
 const ART_STYLE = '3D animated movie character style like Pixar and Disney, adorable chibi proportions with a big round head, big sparkling friendly eyes, rosy cheeks, smooth soft clay-like shading, soft studio lighting, gentle rim light, polished premium mobile game avatar, high detail';
 const ART_KID = 'head and shoulders portrait, centered, facing the camera, whole head fully visible with space above the hair, wearing a navy school blazer, white shirt collar and a golden yellow tie with a tiny gold whale pin, plain pure white background, no text';
-const ART_ITEM = 'single isolated object, centered, front view, cute 3D game item icon, plain pure white background, no text, no character';
-const ART_BG = 'wide background illustration only, no characters, no text, soft dreamy colors, 3D animated movie style';
+const ART_ITEM = 'single isolated object only, centered, front view, cute glossy 3D game item icon render, soft studio lighting, plain pure white background, no face, no eyes, no head, no person, no character, no text';
+const ART_BG = 'empty scenery background only, nobody in the scene, no characters, no people, no animals, no faces, no text, soft dreamy colors, 3D animated movie style render';
 const ART = {
   // 기본 캐릭터 (교복) — 얼굴·머리 고르기
   'kid-b1': ['a cheerful Korean boy age 9 with short fluffy dark brown hair and a big happy smile', ART_KID],
@@ -3280,11 +3272,11 @@ async function speakArt(env, request) {
     if (got.ok) return new Response(got.body, { headers: Object.assign({ 'Content-Type': got.headers.get('content-type') || 'image/png' }, head) });
   }
   if (!(env.AI && env.AI.run)) return json({ success: false, error: 'Workers AI 가 연결되지 않았어요' }, 503);
-  const prompt = ART[id][0] + ', ' + ART[id][1] + ', ' + ART_STYLE;
+  const prompt = ART[id][0] + ', ' + ART[id][1] + (id.startsWith('kid-') ? ', ' + ART_STYLE : ''); // 캐릭터 그림체는 캐릭터에만 (소품·배경에 얼굴이 생기지 않게)
   let bytes = null, type = 'image/png';
   try {
     if (m === 'lucid') bytes = await aiImageBytes(await env.AI.run('@cf/leonardo/lucid-origin', { prompt, width: 1024, height: 1024, seed: 1000 + v, steps: 30, guidance: 4.5 }));
-    else { bytes = await aiImageBytes(await env.AI.run('@cf/black-forest-labs/flux-1-schnell', { prompt, steps: 8, seed: 1000 + v })); type = 'image/jpeg'; }
+    else { bytes = await aiImageBytes(await env.AI.run('@cf/black-forest-labs/flux-1-schnell', { prompt, steps: 8 })); type = 'image/jpeg'; } // flux 는 seed 를 받지 않는다 (변형마다 새로 그린다)
   } catch (e) { return json({ success: false, error: String(e && e.message || e).slice(0, 200) }, 502); }
   if (!bytes || bytes.byteLength < 1000) return json({ success: false, error: '그림을 만들지 못했어요' }, 502);
   const b8 = new Uint8Array(bytes.slice(0, 4)); if (b8[0] === 0xff && b8[1] === 0xd8) type = 'image/jpeg';
