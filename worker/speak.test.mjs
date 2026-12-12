@@ -31,7 +31,8 @@ globalThis.fetch = async (url, init = {}) => {
     const st = u.searchParams.get('data->>startedAt'); if (st && st.startsWith('lt.')) rows = rows.filter(r => String(r.startedAt) < st.slice(3));
     if (u.searchParams.get('data->>audioGone') === 'is.null') rows = rows.filter(r => !r.audioGone);
     rows.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
-    return ok(rows.map(data => ({ data })));
+    const idOf = new Map([...records.entries()].map(([k, v]) => [v, k]));
+    return ok(rows.map(data => ({ id: idOf.get(data), data })));
   }
   if (url.includes('/storage/v1/bucket')) return ok({ name: 'speaking' });
   if (url.includes('/storage/v1/object/authenticated/')) {
@@ -306,7 +307,7 @@ for (const [lv, n] of [['phonics', 2], ['520', 6], ['860', 8], ['1240', 10], ['1
 }
 // AI 가 없으면 교재의 묻고-답하기 짝으로
 r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
-assert.equal(r.engine, 'textbook'); assert.deepEqual(r.lines.map(l => l.en), ['What is it?', "It's a pen.", 'What is it?', "It's a ruler."]);
+assert.equal(r.engine, 'textbook'); assert.deepEqual(r.lines.map(l => l.en), ['Hi, Whaley! What is it?', "It's a pen.", 'Cool! And this one? What is it?', "It's a ruler. Thank you for asking!"]);
 assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'whaley']);
 // 어느 레벨이든 대화 상대는 웨일리
 assert.deepEqual((await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '1680', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null })).cast, ['whaley']);
@@ -352,6 +353,22 @@ r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: '
 assert.equal(r.success, false); assert.equal(r.error, '진주가 모자라요');
 assert.equal((await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'hat:rocket' })).success, false);
 assert.equal((await postJson('/api/speak/avatar', { code: 'ZZ9999', action: 'get' })).success, false);
+// 진주 ↔ 고래 포인트 (진주 10개 = 1P, 진주→포인트는 한 달 50P까지)
+records.set('stu-1', { name: '김하윤' }); kinds.set('stu-1', 'student');
+records.set('pt-seed', { id: 'pt-seed', studentId: 'stu-1', date: '2026-01-01', amount: 30, source: 'manual' }); kinds.set('pt-seed', 'point');
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'get' });
+assert.equal(r.whale.balance, 30); const left0 = r.pearls.left;
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'toPoint', points: 2 });
+assert.equal(r.success, true, r.error); assert.equal(r.pearls.left, left0 - 20); assert.equal(r.whale.balance, 32); assert.equal(r.whale.monthOut, 2);
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'fromPoint', points: 1 });
+assert.equal(r.success, true, r.error); assert.equal(r.pearls.left, left0 - 10); assert.equal(r.whale.balance, 31);
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'fromPoint', points: 999 });
+assert.equal(r.success, false); assert.match(r.error, /포인트가 모자라요/);
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'toPoint', points: 49 });
+assert.equal(r.success, false); assert.match(r.error, /진주가 모자라요|한 달에 50P/);
+assert.equal([...records.values()].filter(v => v.source === 'whaley-pearl').length, 2);
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'get' });
+assert.equal(r.pearls.left, left0 - 10); // 다시 불러와도 그대로
 // 끝낼 때 받은 진주와 캐릭터가 결과에 남는다
 r = await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D1' });
 const id5 = r.id;

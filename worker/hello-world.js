@@ -1974,7 +1974,7 @@ async function loadVoca() {
   }).join('');
 }
 
-var SPEAK_REPORT = 'https://a28008005-sketch.github.io/dailytest/speak/report.html?id=';
+var SPEAK_REPORT = 'https://a28008005-sketch.github.io/dailytest/speak/report.html?full=1&id=';
 async function loadSpeaking() {
   var el = document.getElementById('speak-list');
   if (!el) return;
@@ -2803,15 +2803,21 @@ function levelCast(level) {
 }
 
 const DIALOG_SYSTEM = [
-  '너는 고래영어학원 영어 대화 작가다. 초등학생이 오늘 배운 단어·문장으로 바다 친구들과 진짜 대화하듯 영어로 말하는 장면을 만든다.',
-  '이번에는 아이가 먼저 묻는다: 아이(kid)가 바다 친구에게 질문하고, 그 친구가 대답한다. 이 묻고-답하기를 정해진 횟수만큼 만든다.',
-  '- kid_en: 아이가 친구에게 하는 질문. 오늘 배운 질문 문장을 그대로 쓰거나, 단어 한두 개만 바꾼다. 오늘 배운 것에 질문이 없으면 오늘 배운 문장으로 말을 걸어도 된다.',
-  '- ans_en: 그 친구(to)가 자기 성격대로 하는 대답. 오늘 배운 대답 패턴을 쓰고, 친구 성격이 드러나는 아주 짧고 재미있는 한마디를 붙여도 된다(같은 문장 안에서, 쉬운 단어로).',
-  '- to: 대답하는 친구 id. 주어진 친구들이 골고루 나오게 한다. 첫 질문은 whaley 에게.',
-  '- 대화가 한 장면처럼 이어지게 한다(같은 장소·상황). 진짜 친구랑 이야기하듯 자연스럽게.',
-  '- 레벨에 맞게 짧고 쉽게(파닉스·240은 6단어 안팎, 520·860은 10단어 안팎, 1240·1680은 14단어 안팎). 오늘 배운 것과 상관없는 어려운 단어는 쓰지 않는다.',
-  '- scene: 그 질문이 무엇에 대한 것인지 보여 주는 물건·동물·장소 이모지 1~3개 (예: 양말 색깔 → "🧦", 날씨 → "☀️"). 색깔은 앱이 물건에 직접 칠하므로 색을 나타내는 이모지(🎨, 색 동그라미, 색 하트, 무지개)는 절대 넣지 않는다. 글자는 넣지 않는다.',
-  '- kid_ko, ans_ko 에는 자연스러운 한국어 뜻. title_ko 에는 장면 한 줄(예: "바닷속 문구점에서 물건 색깔 묻기").',
+  '너는 고래영어학원 영어 대화 작가다. 초등학생이 오늘 배운 표현으로 웨일리(고래 선생님 친구)와 진짜 친구처럼 수다 떠는 짧은 장면을 만든다.',
+  '아이(kid)가 먼저 말하고 웨일리가 대답한다. 이 묻고-답하기를 정해진 횟수만큼 만든다. 아이 줄은 아이가 그대로 따라 읽어 녹음하는 문장이다.',
+  '[가장 중요: 진짜 대화처럼]',
+  '- 교과서 문장을 줄줄이 늘어놓지 말고, 한 장면 안에서 앞 대답을 듣고 그다음 말이 자연스럽게 나오게 한다. 아이의 다음 질문은 반드시 웨일리의 바로 앞 대답에 반응한다(꼬리 질문).',
+  '- 같은 질문을 두 번 쓰지 않는다. 오늘 배운 핵심 질문은 한두 번만 쓰고, 나머지는 Really? / Why? / Where? / Can I see it? / What about you? / Do you like it? 처럼 대화를 이어 가는 짧은 질문을 쓴다.',
+  '- 첫 줄은 인사나 상황을 여는 말로 시작해도 된다(예: "Hi, Whaley! What is that?"). 아이 말 앞에 Wow!, Cool!, Oh!, Really? 같은 짧은 반응을 붙여 생생하게 한다.',
+  '- 웨일리 대답은 친절하고 생기 있게, 오늘 배운 대답 패턴을 쓰고, 끝에 아이가 다음에 물어볼 거리를 살짝 남긴다(예: "It is a map. It shows a secret island!").',
+  '- 마지막 묻고-답하기는 장면을 기분 좋게 마무리한다(예: 고마워, 같이 가자, 멋지다).',
+  '[쉽게]',
+  '- 오늘 배운 단어·문장을 최대한 쓰고, 그 밖의 단어는 아주 쉬운 것만 쓴다.',
+  '- 아이 줄 길이: 파닉스·240은 3~6단어, 520·860은 5~9단어, 1240·1680은 7~12단어. 웨일리 대답은 그보다 조금 길어도 된다(최대 2문장).',
+  '[칸 채우기]',
+  '- to: 항상 whaley.',
+  '- scene: 그 질문이 무엇에 대한 것인지 보여 주는 물건·동물·장소 이모지 1~3개 (예: 양말 → "🧦", 날씨 → "☀️"). 색깔은 앱이 물건에 직접 칠하므로 색을 나타내는 이모지(🎨, 색 동그라미, 색 하트, 무지개)는 절대 넣지 않는다. 글자는 넣지 않는다.',
+  '- kid_ko, ans_ko 에는 자연스러운 한국어 뜻. title_ko 에는 장면 한 줄(예: "바닷가에서 웨일리가 주운 보물 구경하기").',
   '- 아이 이름이나 개인정보는 넣지 않는다.',
 ].join('\n');
 const DIALOG_SCHEMA = {
@@ -2847,6 +2853,20 @@ function turnsToLines(turns, cast) {
   return lines;
 }
 
+// 교재 문장만으로 만든 대화도 덜 딱딱하게: 첫 질문은 인사로 열고, 같은 질문이 또 나오면 "And this one?" 식으로 바꾼다
+const REACT = ['Wow! ', 'Cool! ', 'Oh! ', 'Really? '];
+function naturalTurns(turns) {
+  const seen = new Set();
+  turns.forEach((t, i) => {
+    const q = t.kid_en.trim(), k = q.toLowerCase().replace(/[^a-z ]/g, '');
+    if (i === 0) t.kid_en = 'Hi, Whaley! ' + q;
+    else if (seen.has(k)) { t.kid_en = REACT[i % REACT.length] + 'And this one? ' + q; }
+    else t.kid_en = REACT[(i - 1) % REACT.length] + q;
+    seen.add(k);
+  });
+  if (turns.length) { const last = turns[turns.length - 1]; if (!/!$/.test(last.ans_en)) last.ans_en = last.ans_en.replace(/[.]?$/, '. Thank you for asking!'); }
+}
+
 // AI 가 안 될 때: 오늘 배운 문장에서 묻고-답하기 짝을 골라, 아이가 묻고 친구들이 돌아가며 대답한다
 function textbookDialog(items, n, cast) {
   const sents = items.filter(x => x && x.en && x.kind !== 'word');
@@ -2861,8 +2881,9 @@ function textbookDialog(items, n, cast) {
     if (used.has(i) || used.has(i + 1)) continue;
     turns.push({ kid_en: sents[i].en, kid_ko: sents[i].ko || '', ans_en: sents[i + 1].en, ans_ko: sents[i + 1].ko || '' });
   }
+  naturalTurns(turns);
   turns.forEach((t, i) => { t.to = cast[i % cast.length]; t.scene = ''; });
-  return { title: '오늘 배운 문장으로 바다 친구들과 대화하기', lines: turnsToLines(turns, cast).slice(0, n), source: 'textbook' };
+  return { title: '오늘 배운 문장으로 웨일리와 대화하기', lines: turnsToLines(turns, cast).slice(0, n), source: 'textbook' };
 }
 
 function cleanDialog(out, n, cast) {
@@ -2898,7 +2919,7 @@ async function speakDialog(env, payload) {
     .filter(x => x.en);
   const dayId = clip(payload.dayId, 40);
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://dialog.cache/v3/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + n);
+  const key = new Request('https://dialog.cache/v4/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + n);
   if (cache && dayId) {
     const hit = await cache.match(key);
     if (hit) return Object.assign(await hit.json(), { cached: true });
@@ -3100,11 +3121,38 @@ async function speakFinish(env, payload) {
 }
 
 // ── 내 캐릭터(학생증) · 진주 🦪 상점 ──
-// 진주는 스피킹 앱 안에서만 쓰는 꾸미기용 보상이다. 진짜 돈인 '고래 포인트'(마켓데이)와는 따로 센다.
+// 진주는 스피킹 앱 안의 꾸미기용 보상이다. 고래 포인트(마켓데이, 1P=10원)와 서로 바꿀 수 있다.
+//  · 진주 10개 ↔ 고래 포인트 1P (양쪽 같은 비율이라 오가며 늘릴 수 없다)
+//  · 진주 → 포인트는 한 달에 최대 50P(500원)까지 · 포인트 → 진주는 가진 포인트만큼
+//  · 바꾼 기록은 원생관리 '고래 포인트'에 한 줄씩(source: whaley-pearl) 남아 원장님이 본다
 // 모은 진주는 연습 기록에서 다시 계산하고(조작 불가), 쓴 진주·산 물건만 따로 저장한다.
 //  · 숙제·자유 학습 끝까지 10, 중간에 멈춰도 읽었으면 3 · AI 대화 한 줄 말할 때마다 2 · 90점 넘은 단어·문장마다 1
 //  · 하루 최대 60, 처음 시작 선물 30
 const PEARL = { done: 10, stopped: 3, talk: 2, great: 1, greatAt: 90, dayCap: 60, starter: 30 };
+const PEARL_X = { perPoint: 10, monthCap: 50 };
+// 스피킹 학생(코드) → 원생관리 학생 id (고래 포인트 장부)
+async function pointStudent(env, name) {
+  const matches = (await cloudStudents(env)).filter(s => s.name === name);
+  if (matches.length !== 1) throw new Error(matches.length ? '같은 이름의 원생이 있어 고래 포인트를 찾지 못했어요. 선생님께 말씀해 주세요' : '원생관리에서 학생을 찾지 못했어요');
+  return matches[0].id;
+}
+function pearlMonthOut(rows, today) {
+  const m = today.slice(0, 7);
+  return rows.filter(p => p.source === 'whaley-pearl' && Number(p.amount) > 0 && String(p.date || '').slice(0, 7) === m).reduce((a, p) => a + Number(p.amount), 0);
+}
+async function pointRowPut(env, data) {
+  const base = (env.SUPABASE_URL || STAFF_CLOUD_URL) + '/rest/v1/records';
+  const put = await fetch(base, {
+    method: 'POST',
+    headers: Object.assign(staffCloudHeaders(env.SUPABASE_SERVICE_KEY), { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
+    body: JSON.stringify([{ kind: 'point', id: data.id, data, deleted: false }]),
+  });
+  if (!put.ok) throw new Error('고래 포인트 저장 실패 ' + put.status);
+}
+async function pointRowDelete(env, id) {
+  const base = (env.SUPABASE_URL || STAFF_CLOUD_URL) + '/rest/v1/records?kind=eq.point&id=eq.' + encodeURIComponent(id);
+  await fetch(base, { method: 'PATCH', headers: Object.assign(staffCloudHeaders(env.SUPABASE_SERVICE_KEY), { Prefer: 'return=minimal' }), body: JSON.stringify({ deleted: true }) }).catch(() => {});
+}
 // 가격은 앱 speak/avatar.js 와 같아야 한다 (speak.test.mjs 가 확인)
 const AVATAR_PRICES = {
   'char:whale': 100, 'char:bunny': 90, 'char:chef': 80, 'char:police': 80, 'char:pirate': 100, 'char:dino': 120, 'char:shark': 120, 'char:hero': 120, 'char:princess': 120, 'char:astro': 150,
@@ -3162,23 +3210,65 @@ async function speakAvatar(env, payload) {
     const cur = (await avatarGet(env, student.code)) || { code: student.code, name: student.name, look: null, owned: [], spent: 0, nick: '' };
     const owned = Array.isArray(cur.owned) ? cur.owned.filter(k => AVATAR_PRICES[k]) : [];
     let spent = Math.max(0, Number(cur.spent) || 0), error = null;
+    let pIn = Math.max(0, Number(cur.pearlIn) || 0), pOut = Math.max(0, Number(cur.pearlOut) || 0);
+    const left = () => earned + pIn - spent - pOut;
     const action = payload.action;
+    // 고래 포인트 (원생관리 장부) — 못 읽어도 꾸미기는 그대로 된다
+    let whale = null, pid = null, prows = null;
+    const loadWhale = async () => {
+      pid = await pointStudent(env, student.name);
+      prows = await cloudPointRows(env, pid);
+      const sum = pointSummary(prows, seoulToday());
+      whale = { balance: sum.balance, won: POINT_RULES.won, rate: PEARL_X.perPoint, monthOut: pearlMonthOut(prows, seoulToday()), monthCap: PEARL_X.monthCap };
+    };
+    if (env.SUPABASE_SERVICE_KEY) { try { await loadWhale(); } catch (e) { whale = { error: e.message }; } }
+
+    if (action === 'toPoint' || action === 'fromPoint') {
+      const pts = Math.floor(Number(payload.points) || 0);
+      if (!whale || whale.error) error = (whale && whale.error) || '고래 포인트를 불러오지 못했어요';
+      else if (pts < 1 || pts > 1000) error = '바꿀 포인트를 1P 이상으로 골라 주세요';
+      else if (action === 'toPoint') {
+        const pearls = pts * PEARL_X.perPoint;
+        if (left() < pearls) error = '진주가 모자라요 (' + pearls + '개 필요)';
+        else if (whale.monthOut + pts > PEARL_X.monthCap) error = '진주로 바꾸는 포인트는 한 달에 ' + PEARL_X.monthCap + 'P까지예요 (이번 달 ' + Math.max(0, PEARL_X.monthCap - whale.monthOut) + 'P 남음)';
+        else {
+          // 진주를 먼저 빼고, 포인트를 넣는다 (포인트가 실패하면 진주를 되돌린다)
+          pOut += pearls; await avatarPut(env, Object.assign(cur, { name: student.name, owned, spent, pearlIn: pIn, pearlOut: pOut }));
+          const id = 'pt-pearl-' + pid + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          try {
+            await pointRowPut(env, { id, studentId: pid, date: seoulToday(), amount: pts, reason: '스피킹 진주 ' + pearls + '개 → 고래 포인트', source: 'whaley-pearl', updatedAt: new Date().toISOString() });
+          } catch (e) { pOut -= pearls; await avatarPut(env, Object.assign(cur, { pearlOut: pOut })); throw e; }
+          whale.balance += pts; whale.monthOut += pts;
+        }
+      } else {
+        if (whale.balance < pts) error = '고래 포인트가 모자라요 (지금 ' + whale.balance + 'P)';
+        else {
+          const id = 'pt-pearl-' + pid + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          await pointRowPut(env, { id, studentId: pid, date: seoulToday(), amount: -pts, reason: '고래 포인트 → 스피킹 진주 ' + (pts * PEARL_X.perPoint) + '개', source: 'whaley-pearl', updatedAt: new Date().toISOString() });
+          pIn += pts * PEARL_X.perPoint;
+          try { await avatarPut(env, Object.assign(cur, { name: student.name, owned, spent, pearlIn: pIn, pearlOut: pOut })); }
+          catch (e) { await pointRowDelete(env, id); throw e; }
+          whale.balance -= pts;
+        }
+      }
+    }
 
     if (action === 'buy') {
       const k = String(payload.item || '');
       if (!AVATAR_PRICES[k]) error = '없는 물건이에요';
       else if (!owned.includes(k)) {
-        if (earned - spent < AVATAR_PRICES[k]) error = '진주가 모자라요';
-        else { owned.push(k); spent += AVATAR_PRICES[k]; await avatarPut(env, Object.assign(cur, { name: student.name, owned, spent })); }
+        if (left() < AVATAR_PRICES[k]) error = '진주가 모자라요';
+        else { owned.push(k); spent += AVATAR_PRICES[k]; await avatarPut(env, Object.assign(cur, { name: student.name, owned, spent, pearlIn: pIn, pearlOut: pOut })); }
       }
     } else if (action === 'save') {
       const look = cleanLook(payload.look);
       for (const p of Object.keys(look)) { const k = p + ':' + look[p]; if (AVATAR_PRICES[k] && !owned.includes(k)) delete look[p]; }
       const nick = String(payload.nick || '').replace(/[^A-Za-z ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
-      await avatarPut(env, Object.assign(cur, { name: student.name, look, owned, spent, nick, madeAt: cur.madeAt || seoulToday() }));
+      await avatarPut(env, Object.assign(cur, { name: student.name, look, owned, spent, pearlIn: pIn, pearlOut: pOut, nick, madeAt: cur.madeAt || seoulToday() }));
     }
-    if (error) return { success: false, error, pearls: { earned, spent, left: earned - spent }, owned };
-    return { success: true, name: student.name, look: cur.look, nick: cur.nick || '', madeAt: cur.madeAt || null, owned, pearls: { earned, spent, left: earned - spent } };
+    const pearls = { earned, spent, bought: pIn, exchanged: pOut, left: left() };
+    if (error) return { success: false, error, pearls, owned, whale };
+    return { success: true, name: student.name, look: cur.look, nick: cur.nick || '', madeAt: cur.madeAt || null, owned, pearls, whale };
   } catch (error) {
     return { success: false, error: error.message };
   }

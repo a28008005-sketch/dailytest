@@ -354,6 +354,12 @@ details.pick summary::-webkit-details-marker{display:none}
 @media (min-width:420px){.mycard .go{display:inline;font-weight:800;font-size:13px;color:var(--muted)}}
 /* ═══ 학생증 만들기 ═══ */
 .ctitle{flex:1;font-family:var(--f-t);font-size:20px;text-align:center}
+.xch{margin-top:14px;padding:16px}.xch .xh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.xch .xh b{font-size:17px}
+.xbal{display:flex;gap:6px}.xbal span{background:#f3f7ff;border-radius:12px;padding:4px 10px;font-weight:900;font-family:var(--f-e)}
+.xr{margin:8px 0;font-size:14px;color:var(--ink2)}.xstep{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 12px}
+.xstep button{width:44px;height:44px;border-radius:50%;border:0;background:#eaf1ff;font-size:24px;font-weight:900;color:#1f4fd8}
+.xstep div{text-align:center;font-weight:900;font-size:18px}.xstep b{font-size:30px;font-family:var(--f-e)}.xstep small{display:block;font-size:12px;color:var(--ink2);font-weight:700}
+.xch .row .b3{line-height:1.25}.xch .row .b3 small{font-size:12px;opacity:.85}.xcap{margin:10px 0 0;font-size:12.5px;color:var(--ink2);text-align:center}
 .cpearl{font-family:var(--f-e);font-weight:900;background:#fff;color:#c2185b;border-radius:14px;padding:5px 11px;box-shadow:var(--sh)}
 .cintro{text-align:center;font-family:var(--f-t);font-size:19px;margin:16px 0 10px;color:var(--ink)}
 .idcard{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#ffffff 0%,#eef7ff 60%,#ffeef7 100%);box-shadow:0 14px 34px rgba(25,70,140,.28),0 2px 0 rgba(0,0,0,.05);border:3px solid #fff;animation:pop .5s both}
@@ -693,7 +699,14 @@ details.pick summary::-webkit-details-marker{display:none}
       <div class="buybar" id="cBuy" hidden><span id="cBuyTx"></span><button class="b3 gold sm" type="button" id="cBuyGo">🦪 사기</button></div>
     </div>
     <div class="row" style="margin-top:14px"><button class="b3 white" type="button" id="cRand">🎲 랜덤</button><button class="b3 gold" type="button" id="cSave">학생증 완성! ✨</button></div>
-    <p class="note">🦪 진주는 숙제를 끝내면 10개, AI 대화 한 줄에 2개, 90점 넘으면 1개씩 모여요 (하루 최대 60개)<br>진주는 꾸미기 전용이에요. 마켓데이 고래 포인트와는 따로예요.</p>
+    <div class="card xch" id="cXch" hidden>
+      <div class="xh"><b>🔄 진주 ↔ 고래 포인트</b><span class="xbal"><span id="xPearl">🦪 -</span><span id="xWhale">🐳 -P</span></span></div>
+      <p class="xr">진주 <b>10개</b> = 고래 포인트 <b>1P</b> (마켓데이 10원)</p>
+      <div class="xstep"><button type="button" id="xMinus" aria-label="줄이기">−</button><div><b id="xN">1</b>P<small id="xEq">= 진주 10개</small></div><button type="button" id="xPlus" aria-label="늘리기">＋</button></div>
+      <div class="row"><button class="b3 white" type="button" id="xTo">🦪 → 🐳<br><small>포인트로 바꾸기</small></button><button class="b3 gold" type="button" id="xFrom">🐳 → 🦪<br><small>진주로 바꾸기</small></button></div>
+      <p class="xcap" id="xCap"></p>
+    </div>
+    <p class="note">🦪 진주는 숙제를 끝내면 10개, AI 대화 한 줄에 2개, 90점 넘으면 1개씩 모여요 (하루 최대 60개)<br>모은 진주는 고래 포인트로, 고래 포인트는 진주로 바꿀 수 있어요.</p>
   </div></div><!-- col-b, cols -->
   </main>
 </div>
@@ -722,7 +735,7 @@ details.pick summary::-webkit-details-marker{display:none}
       <div class="weak" id="dWeak"></div>
     </section>
     <div class="sent" id="dSent"><span class="spin"></span>선생님께 보내는 중…</div>
-    <button class="b3 gold wide" type="button" id="bShare" style="margin-top:16px" hidden>📤 부모님께 보내기 (발음 분석 + 영어 대화)</button>
+    <button class="b3 gold wide" type="button" id="bShare" style="margin-top:16px" hidden>📤 부모님께 보내기 (영어 대화 음성 + 발음 분석)</button>
     <div class="row" style="margin-top:14px">
       <button class="b3 white" type="button" id="bReport">📋 결과 보기</button>
       <button class="b3" type="button" id="bHome">처음으로</button>
@@ -1393,7 +1406,10 @@ function sceneObjs(P) {
     if (e && !seen[e] && out.length < 3) { seen[e] = 1; out.push(e); }
   });
   if (out.indexOf('#pcase') >= 0) out = out.filter(function (e) { return e !== '✏️'; });
-  if (!out.length) out = splitEmoji(P.scene || '').filter(function (e) { return !COLOR_EMOJI.test(e); }).slice(0, 3);
+  // AI가 고른 장면 이모지가 있으면 그걸 먼저 쓴다 (대화가 자연스러워지면 big·look 같은 낱말이 엉뚱한 그림을 부르기 쉬움)
+  // 이모지가 없는 물건(치마·필통 등 직접 그린 그림 #...)만 사전에서 함께 쓴다
+  var ai = splitEmoji(P.scene || '').filter(function (e) { return !COLOR_EMOJI.test(e); }).slice(0, 3);
+  if (ai.length) out = out.filter(function (e) { return e[0] === '#'; }).concat(ai).slice(0, 3);
   return out.length ? out : ['💬'];
 }
 // reveal: 대답을 들은 뒤라 대답 속 색으로 칠한다 (질문에 색이 있으면 처음부터)
@@ -1418,9 +1434,13 @@ function localDialog(sess) { // 서버가 안 될 때: 오늘 배운 묻고-답�
   }
   for (i = 0; i + 1 < s2.length && turns.length < n / 2; i += 2) if (!used[i] && !used[i + 1]) turns.push([s2[i], s2[i + 1]]);
   if (!turns.length) turns = [[{ en: 'How are you today?', ko: '오늘 기분 어때?' }, { en: 'I am happy!', ko: '나는 행복해!' }]];
-  var lines = [];
-  turns.forEach(function (t, k) { var to = cast[k % cast.length]; lines.push({ who: 'kid', to: to, en: t[0].en, ko: t[0].ko, scene: '' }, { who: to, en: t[1].en, ko: t[1].ko }); });
-  return { title: '오늘 배운 문장으로 바다 친구들과 대화하기', lines: lines.slice(0, n), cast: cast, order: 'kid', engine: 'textbook' };
+  var lines = [], seen = {}, RE = ['Wow! ', 'Cool! ', 'Oh! ', 'Really? '];
+  turns.forEach(function (t, k) {
+    var to = cast[k % cast.length], q = t[0].en.trim(), key = q.toLowerCase().replace(/[^a-z ]/g, '');
+    var en = k === 0 ? 'Hi, Whaley! ' + q : seen[key] ? RE[k % 4] + 'And this one? ' + q : RE[(k - 1) % 4] + q; seen[key] = 1;
+    lines.push({ who: 'kid', to: to, en: en, ko: t[0].ko, scene: '' }, { who: to, en: t[1].en, ko: t[1].ko });
+  });
+  return { title: '오늘 배운 문장으로 웨일리와 대화하기', lines: lines.slice(0, n), cast: cast, order: 'kid', engine: 'textbook' };
 }
 
 /* ═══ 읽기 화면 ═══ */
@@ -1878,7 +1898,7 @@ function pearlsLeft() { return AV && AV.pearls ? AV.pearls.left : 0; }
 function loadAvatar() {
   if (SAMPLE || !me) return Promise.resolve(null);
   return post('/api/speak/avatar', { code: me.code, action: 'get' }).then(function (j) {
-    if (j && j.success) { AV = { look: j.look, owned: j.owned || [], nick: j.nick || '', pearls: j.pearls, madeAt: j.madeAt }; LS.set('avatar', AV); }
+    if (j && j.success) { AV = { look: j.look, owned: j.owned || [], nick: j.nick || '', pearls: j.pearls, madeAt: j.madeAt, whale: j.whale || null }; LS.set('avatar', AV); }
     renderMyCard(); return AV;
   });
 }
@@ -1904,7 +1924,39 @@ function openCard(first) {
 function renderCard() {
   $('#cPhoto').innerHTML = WhaleAvatar.svg(card.look, { label: me.name + ' 캐릭터' });
   $('#cPearl').textContent = '🦪 ' + pearlsLeft();
+  renderXch();
 }
+/* 진주 ↔ 고래 포인트 바꾸기 (진주 10개 = 1P) */
+var XN = 1;
+function renderXch() {
+  var box = $('#cXch'), w = AV && AV.whale;
+  if (SAMPLE || !w) { box.hidden = true; return; }
+  box.hidden = false;
+  if (w.error) { $('#xWhale').textContent = '🐳 ?'; $('#xCap').textContent = '고래 포인트를 불러오지 못했어요: ' + w.error; $('#xTo').disabled = $('#xFrom').disabled = true; return; }
+  var rate = w.rate || 10, room = Math.max(0, (w.monthCap || 50) - (w.monthOut || 0));
+  var maxN = Math.max(1, Math.max(Math.floor(pearlsLeft() / rate), w.balance || 0));
+  XN = Math.min(Math.max(1, XN), Math.min(maxN, 100));
+  $('#xPearl').textContent = '🦪 ' + pearlsLeft(); $('#xWhale').textContent = '🐳 ' + (w.balance || 0) + 'P';
+  $('#xN').textContent = XN; $('#xEq').textContent = '= 진주 ' + (XN * rate) + '개';
+  $('#xTo').disabled = pearlsLeft() < XN * rate || XN > room;
+  $('#xFrom').disabled = (w.balance || 0) < XN;
+  $('#xCap').textContent = '진주 → 포인트는 이번 달 ' + room + 'P 더 바꿀 수 있어요 (한 달 최대 ' + (w.monthCap || 50) + 'P)';
+}
+$('#xMinus').onclick = function () { XN = Math.max(1, XN - 1); sfx('tap'); renderXch(); };
+$('#xPlus').onclick = function () { XN++; sfx('tap'); renderXch(); };
+async function exchange(action) {
+  var w = AV.whale, rate = w.rate || 10;
+  var msg = action === 'toPoint' ? '진주 ' + (XN * rate) + '개를 고래 포인트 ' + XN + 'P로 바꿀까요?' : '고래 포인트 ' + XN + 'P를 진주 ' + (XN * rate) + '개로 바꿀까요?';
+  if (!confirm(msg)) return;
+  $('#xTo').disabled = $('#xFrom').disabled = true;
+  var j = await post('/api/speak/avatar', { code: me.code, action: action, points: XN });
+  if (j && j.pearls) { AV.pearls = j.pearls; if (j.whale) AV.whale = j.whale; LS.set('avatar', AV); }
+  if (j && j.success) { sfx('great'); confetti(60); toast(action === 'toPoint' ? '🐳 고래 포인트 ' + XN + 'P를 받았어요!' : '🦪 진주 ' + (XN * rate) + '개를 받았어요!'); }
+  else toast((j && j.error) || '바꾸지 못했어요. 다시 해 봐요');
+  renderCard(); renderOpts(); renderMyCard();
+}
+$('#xTo').onclick = function () { exchange('toPoint'); };
+$('#xFrom').onclick = function () { exchange('fromPoint'); };
 function renderOpts() {
   var p = card.tab, P = WhaleAvatar.PARTS[p];
   $$('#cTabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.p === p)); });
@@ -1933,7 +1985,7 @@ function showBuy() {
   go.onclick = async function () {
     go.disabled = true;
     var j = await post('/api/speak/avatar', { code: me.code, action: 'buy', item: WhaleAvatar.key(u[0][0], u[0][1]) });
-    if (j && j.success) { AV = Object.assign(AV || {}, { owned: j.owned, pearls: j.pearls }); LS.set('avatar', AV); sfx('great'); confetti(80); toast('🎉 ' + it[1] + '을(를) 샀어요!'); renderCard(); renderOpts(); renderMyCard(); }
+    if (j && j.success) { AV = Object.assign(AV || {}, { owned: j.owned, pearls: j.pearls }, j.whale ? { whale: j.whale } : {}); LS.set('avatar', AV); sfx('great'); confetti(80); toast('🎉 ' + it[1] + '을(를) 샀어요!'); renderCard(); renderOpts(); renderMyCard(); }
     else { toast((j && j.error) || '사지 못했어요. 다시 해 봐요'); go.disabled = false; }
   };
 }
@@ -1948,7 +2000,7 @@ $('#cSave').onclick = async function () {
   var j = await post('/api/speak/avatar', { code: me.code, action: 'save', look: card.look, nick: nick });
   b.disabled = false; b.textContent = '학생증 완성! ✨';
   if (j && j.success) {
-    AV = { look: card.look, owned: j.owned, nick: nick, pearls: j.pearls, madeAt: j.madeAt || todayStr() }; LS.set('avatar', AV);
+    AV = { look: card.look, owned: j.owned, nick: nick, pearls: j.pearls, madeAt: j.madeAt || todayStr(), whale: j.whale || (AV && AV.whale) || null }; LS.set('avatar', AV);
     sfx('great'); confetti(150); toast('✨ 멋진 학생증이 완성됐어요!'); setTimeout(goHome, 900);
   } else toast((j && j.error) || '저장하지 못했어요. 다시 해 봐요');
 };
@@ -2029,7 +2081,7 @@ async function finishSession(status) {
     var url = new URL(REPORT + encodeURIComponent(s.id), location.href).href, sh = $('#bShare');
     sh.hidden = false;
     sh.onclick = function () {
-      var text = me.name + '의 오늘 영어 말하기 결과예요 🐳 발음 분석과, 바다 친구들과 나눈 영어 대화 음성을 들어 보세요!';
+      var text = me.name + '의 오늘 영어 말하기 결과예요 🐳 웨일리와 나눈 영어 대화 음성과 발음 분석을 확인해 보세요!';
       if (navigator.share) navigator.share({ title: '웨일리 스피킹 결과', text: text, url: url }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('주소를 복사했어요. 카톡에 붙여 넣어 보내 주세요'); });
       else prompt('주소를 복사해 주세요', url);

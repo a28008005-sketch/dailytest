@@ -86,6 +86,7 @@ h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:18px 0 2px;color
 .err{padding:40px 8px;text-align:center;font-size:18px;font-weight:700}
 .foot{text-align:center;color:#3f6a9c;font-weight:700;font-size:13px;margin-top:22px;line-height:1.7}
 @media (max-width:420px){.tile b{font-size:20px}.tile span{font-size:11px}.big{font-size:60px}}
+.phead{display:flex;align-items:center;gap:12px;margin-bottom:6px}.phead h1{margin:0}.pface{width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none;background:#e8f2ff;display:flex;align-items:center;justify-content:center}.ana{margin-top:12px;display:grid;gap:8px}.ana p{margin:0;padding:10px 12px;border-radius:12px;background:#f5f8ff;font-size:14.5px;line-height:1.5;word-break:keep-all}
 </style>
 </head>
 <body>
@@ -118,7 +119,63 @@ function wordsHtml(it) {
   if (!it.words || !it.words.length) return esc(it.en);
   return it.words.map(function (w) { return '<span class="w ' + (w.err === 'Omission' ? 'o' : grade(w.acc)) + '">' + esc(w.w) + '</span>'; }).join(' ');
 }
+var FULL = new URLSearchParams(location.search).get('full') === '1'; // 선생님용: 단어·문장 하나하나까지
+// 부모님용: 전체 음성 + 분석만 (단어·문장 목록은 보여 주지 않는다)
+function renderParent(d) {
+  var s = d.summary || {}, items = d.items || [], talk = d.talk || [];
+  var date = (d.date || '').replace(/^(\d+)-(\d+)-(\d+)$/, function (_, y, m, dd) { return Number(m) + '월 ' + Number(dd) + '일'; });
+  var face = window.WhaleAvatar ? WhaleAvatar.svg(d.avatar, { size: 64 }) : '';
+  var h = '<div class="phead">' + (face ? '<span class="pface">' + face + '</span>' : '') + '<div><h1>' + esc(d.name || '') + '의 오늘 영어 말하기</h1><p class="sub">' + esc(date) + ' · ' + esc(d.level || '') + ' ' + esc(d.dayLabel || '') + '</p></div></div>';
+  var readClips = items.filter(function (x) { return Number.isInteger(x.clip); }).map(function (x) { return x.clip; });
+  var talkClips = talk.filter(function (t) { return Number.isInteger(t.clip); }).map(function (t) { return t.clip; });
+  // 1) 전체 음성
+  h += '<div class="card"><div class="lab">🎧 오늘의 영어 목소리</div>';
+  if (d.audioGone) h += '<p class="sub" style="margin-top:6px">녹음은 60일이 지나 정리됐어요. 분석 결과는 그대로 남아 있어요.</p>';
+  else {
+    if (d.dialogAudio) h += '<button class="allbtn mixbtn" type="button" id="mix" data-n="' + d.dialogAudio + '">💬 웨일리와 나눈 영어 대화 듣기</button>';
+    else if (talkClips.length) h += '<button class="allbtn mixbtn" type="button" id="seqT">💬 웨일리와 나눈 영어 대화 듣기</button>';
+    if (readClips.length) h += '<button class="allbtn" type="button" id="seqR" style="margin-top:8px">📖 오늘 읽은 단어·문장 전체 듣기</button>';
+    h += '<p class="sub" style="font-size:13px;margin-top:8px">아이가 오늘 배운 표현으로 웨일리에게 ' + talk.length + '번 질문하고 대답을 들었어요.</p>';
+  }
+  h += '</div>';
+  // 2) 분석
+  h += '<div class="card"><div class="lab">📊 오늘의 발음 분석</div><div class="big">' + (typeof s.total === 'number' ? r0(s.total) : '🎧') + '</div>';
+  if (typeof s.total === 'number') {
+    h += '<div class="tiles">' + DIMS.map(function (x) { var v = s[x[0]]; return '<div class="tile ' + grade(v) + '"><b>' + r0(v) + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
+    var ds = DIMS.filter(function (x) { return typeof s[x[0]] === 'number'; }).sort(function (a, b) { return s[b[0]] - s[a[0]]; });
+    var MEAN = { pron: '전체 발음', accuracy: '소리를 정확하게 내는 것', fluency: '막힘없이 이어 읽기', completeness: '빠뜨리지 않고 끝까지 읽기', prosody: '강세·억양(리듬)' };
+    var TIP = { pron: '원어민 소리를 한 번 듣고 따라 하는 연습', accuracy: '헷갈리는 소리를 천천히 듣고 입 모양 따라 하기', fluency: '문장을 끊지 않고 한 번에 읽어 보기', completeness: '끝 단어까지 또박또박 읽기', prosody: '큰 점 표시가 있는 곳을 크고 길게 읽기' };
+    var weak = items.reduce(function (a, it) { return a + (it.words || []).filter(function (w) { return w.err === 'Omission' || (typeof w.acc === 'number' && w.acc < 60); }).length; }, 0);
+    if (ds.length) h += '<div class="ana"><p>👍 <b>잘한 점</b> · ' + MEAN[ds[0][0]] + ' (' + r0(s[ds[0][0]]) + '점)</p>' +
+      (ds.length > 1 ? '<p>🌱 <b>더 연습할 점</b> · ' + MEAN[ds[ds.length - 1][0]] + ' (' + r0(s[ds[ds.length - 1][0]]) + '점) — ' + TIP[ds[ds.length - 1][0]] + '</p>' : '') +
+      (weak ? '<p>🎯 오늘 다시 연습하면 좋은 단어가 <b>' + weak + '개</b> 있어요. 선생님이 수업에서 함께 짚어 줄게요.</p>' : '<p>🎯 오늘은 다시 연습할 단어 없이 깔끔하게 읽었어요!</p>') + '</div>';
+  }
+  h += '<div class="meta"><span>읽기 ' + (d.read || 0) + '/' + (d.total || items.length) + '</span><span>AI 대화 ' + talk.length + '번</span>' + (d.durationSec ? '<span>' + Math.max(1, Math.round(d.durationSec / 60)) + '분</span>' : '') + '</div></div>';
+  h += '<button class="allbtn" type="button" id="share" style="margin-top:4px">📤 이 결과 보내기</button>';
+  document.getElementById('out').innerHTML = h;
+  document.title = (d.name || '') + ' 영어 말하기 · ' + (d.dayLabel || '');
+  var mx = document.getElementById('mix');
+  if (mx) mx.onclick = function () { if (mx.classList.contains('on')) return stop(); play(mx.dataset.n, mx); };
+  var seq = function (btn, clips, label) {
+    if (!btn) return;
+    btn.onclick = async function () {
+      if (btn.dataset.on) { delete btn.dataset.on; stop(); btn.textContent = label; return; }
+      btn.dataset.on = '1'; btn.textContent = '■ 멈추기';
+      for (var i = 0; i < clips.length && btn.dataset.on; i++) { await play(clips[i], null); await new Promise(function (r) { setTimeout(r, 250); }); }
+      delete btn.dataset.on; btn.textContent = label;
+    };
+  };
+  seq(document.getElementById('seqR'), readClips, '📖 오늘 읽은 단어·문장 전체 듣기');
+  seq(document.getElementById('seqT'), talkClips, '💬 웨일리와 나눈 영어 대화 듣기');
+  var sh = document.getElementById('share');
+  if (sh) sh.onclick = function () {
+    var text = (d.name || '') + '의 오늘 영어 말하기 결과예요 🐳 (웨일리와 영어 대화 + 발음 분석)';
+    if (navigator.share) navigator.share({ title: '웨일리 스피킹 결과', text: text, url: location.origin + location.pathname + '?id=' + id }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text + '\n' + location.origin + location.pathname + '?id=' + id).then(function () { sh.textContent = '✓ 주소를 복사했어요'; });
+  };
+}
 function render(d) {
+  if (!FULL) return renderParent(d);
   var s = d.summary || {}, items = d.items || [], talk = d.talk || [];
   var date = (d.date || '').replace(/^(\d+)-(\d+)-(\d+)$/, function (_, y, m, dd) { return Number(m) + '월 ' + Number(dd) + '일'; });
   var st = d.status === 'stopped' ? '중간에 멈춤' : d.status === 'recording' ? '하는 중' : '완료';

@@ -67,8 +67,12 @@
     return out;
   }
   function intonation(text) {
-    var t = text.trim(), ws = t.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean);
+    var t = text.trim();
     if (!/\?\s*$/.test(t)) return 'down';
+    // 억양은 마지막 문장(질문)으로 정한다: "Hi, Whaley! What is it?" → "What is it?"
+    var parts = t.split(/[.!?]\s+/); t = parts[parts.length - 1];
+    t = t.replace(/^(wow|cool|oh|really|hi|hello|hey|and|so|well|ok|okay|yes|no)\b[,!]?\s*/i, '').replace(/^(and\s+)?this one\?\s*/i, '');
+    var ws = t.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean);
     if (/^how about\b/i.test(t)) return 'up';
     if (WH[ws[0]]) return 'down';
     if (AUX[ws[0]] && / or /i.test(t)) return 'down'; // A야 B야? → 끝을 내림
