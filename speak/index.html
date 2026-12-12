@@ -1101,7 +1101,8 @@ var Rec = {
   stream: null, ctx: null, proc: null, mr: null, chunks: [], pcm: [], on: false, level: 0, noise: 0.01,
   init: async function () {
     var tr = this.stream && this.stream.getAudioTracks()[0];
-    if (!this.reset && this.stream && this.stream.active && tr && tr.readyState === 'live' && this.ctx && this.ctx.state !== 'closed') { if (this.ctx.state !== 'running') await this.ctx.resume(); return; }
+    if (!this.reset && this.stream && this.stream.active && tr && tr.readyState === 'live' && this.ctx && this.ctx.state === 'running') return;
+    // 멈췄던 소리 장치를 다시 켜면 휴대폰에서 무음만 들어오는 경우가 있어서, 아예 새로 연결한다
     this.reset = false;
     // 앱을 껐다 켜거나 전화가 오면 마이크가 끊긴다 → 새로 연결
     if (this.stream) { try { this.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
@@ -1110,16 +1111,25 @@ var Rec = {
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     var AC = window.AudioContext || window.webkitAudioContext, self = this;
     this.ctx = new AC();
-    var src = this.ctx.createMediaStreamSource(this.stream);
+    var src = this.src = this.ctx.createMediaStreamSource(this.stream); // 붙잡아 두지 않으면 휴대폰이 중간에 연결을 치워 버린다
     this.proc = this.ctx.createScriptProcessor(4096, 1, 1);
     this.proc.onaudioprocess = function (e) {
       var d = e.inputBuffer.getChannelData(0), s = 0;
       for (var i = 0; i < d.length; i += 4) s += d[i] * d[i];
-      self.level = Math.sqrt(s / (d.length / 4));
+      self.level = Math.sqrt(s / (d.length / 4)); self.tick = Date.now(); if (self.level > 1e-6) self.alive = Date.now();
       if (self.on) { self.pcm.push(new Float32Array(d)); if (self.level > self.peak) self.peak = self.level; }
     };
     src.connect(this.proc); this.proc.connect(this.ctx.destination);
     if (this.ctx.state !== 'running') await this.ctx.resume();
+  },
+  // 녹음 직전: 마이크 소리가 실제로 흘러 들어오는지 확인하고, 멈춰 있으면 새로 연결한다
+  ready: async function () {
+    await this.init();
+    for (var round = 0; round < 2; round++) {
+      var t0 = Date.now(), self = this;
+      while (Date.now() - t0 < 600) { if (self.alive && self.alive >= t0) return; await sleep(50); }
+      this.reset = true; await this.init();
+    }
   },
   mime: function () {
     if (!window.MediaRecorder) return null;
@@ -1183,7 +1193,7 @@ function deadMic(take) {
   if (!take || (take.frames > 0 && take.peak > 0.0004)) { Rec.deadN = 0; return false; }
   Rec.reset = true; Rec.deadN = (Rec.deadN || 0) + 1; // 다음 녹음 전에 마이크를 새로 연결한다 (기다렸다가)
   var diag = ' [' + (take ? take.frames : '-') + '/' + (take && take.peak ? take.peak.toFixed(4) : 0) + '/' + (Rec.ctx ? Rec.ctx.state : '-') + ']';
-  if (Rec.deadN === 1) return '마이크 소리가 안 들렸어요. 마이크를 다시 연결했으니 한 번 더 눌러 주세요!';
+  if (Rec.deadN === 1) return '앗, 마이크가 잠깐 쉬었어요. 다시 연결했으니 한 번 더 눌러 주세요!';
   var ios = /iPhone|iPad/i.test(navigator.userAgent || '');
   return (inAppBrowser() ? '카톡·앱 안 화면은 마이크가 안 돼요. 화면 위 주황 버튼으로 ' + (ios ? 'Safari' : '크롬') + '에서 열어 주세요.'
     : '마이크가 막혀 있어요. 통화·녹음 앱과 블루투스 이어폰을 끄고, ' + (ios ? '설정 → Safari → 마이크를 "허용"' : '크롬 → 설정 → 사이트 설정 → 마이크를 "허용"') + '으로 바꿔 주세요.') + diag;
@@ -1370,7 +1380,7 @@ $('#bAll').onclick = async function () {
 // 녹음이 끝나면 채점은 뒤에서 한다. 무료 채점 서버는 느릴 수 있어서(10초 안팎),
 // 아이는 기다리지 않고 다음 문장으로 넘어가고, 점수는 도착하는 대로 번호·목록에 채워진다.
 async function readTake() {
-  try { await Rec.init(); } catch (e) { $('#coachSay').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
+  try { await Rec.ready(); } catch (e) { $('#coachSay').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
   stopAudio(); var i = S.idx, it = S.items[i], sess = S;
   var take = await recordOnce($('#micBtn'), $('#micLab'), $('#eq'), $('#pulse'), '#coachW', it.kind === 'word' ? 6 : 16);
   if (S !== sess || S.idx !== i) return;
@@ -1615,7 +1625,7 @@ $('#dlHear').onclick = function () { speak(pairs()[S.tIdx].kid.en); };
 $('#dlHearSlow').onclick = function () { speak(pairs()[S.tIdx].kid.en, { slow: true }); };
 var CHEER = ['👍 자신감 최고!', '🌟 멋지게 물어봤어요!', '😎 진짜 영어 대화 같아요!', '🎉 목소리 좋아요!', '💪 아주 당당해요!'];
 async function talkTake() {
-  try { await Rec.init(); } catch (e) { $('#tLab').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
+  try { await Rec.ready(); } catch (e) { $('#tLab').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
   stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic');
   var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 12);
   if (S !== sess || S.tIdx !== k) return;
