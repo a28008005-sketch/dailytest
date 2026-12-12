@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<title>웨일리 라이브러리 · 샘플</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=UnifrakturMaguntia&family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fbf7ee;--ink:#1d1b17;--mut:#8a8172;--ln:#e4dccb;--nv:#003c70;--rust:#b4532a;--gold:#b8943f;--sea:#0f4c6e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:#efe9dc;color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;word-break:keep-all;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:0 0 90px}
+.sample{margin:12px 16px 0;background:#fff4d6;border:1.5px dashed #e0b24a;color:#7a5200;border-radius:12px;padding:7px 12px;font-size:12.5px;font-weight:700;text-align:center}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:10px 16px;background:rgba(239,233,220,.92);backdrop-filter:blur(8px)}
+.tabs button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 6px;font-weight:800;font-size:13.5px;color:var(--mut)}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:#fbf7ee}
+
+/* ── 서재 ── */
+.lib{padding:6px 16px}
+.lib h1{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:34px;letter-spacing:.5px;margin:6px 0 0;color:var(--ink)}
+.lib .sub{font-family:"Cormorant Garamond",serif;font-style:italic;color:var(--mut);font-size:16px;margin-bottom:4px}
+.today{display:grid;grid-template-columns:108px 1fr;gap:14px;align-items:center;background:var(--ink);color:#f4efe2;border-radius:18px;padding:14px;margin:14px 0 4px}
+.today .k{font-size:11px;letter-spacing:2px;color:var(--gold);font-weight:900}
+.today h2{font-family:"Playfair Display",serif;font-size:22px;margin:4px 0 2px;line-height:1.15}
+.today p{margin:0;font-size:13px;color:#cfc6b2}
+.today .go{margin-top:10px;display:inline-block;background:#f4efe2;color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:900;font-size:13px}
+.shelf{margin-top:18px}
+.shelf h3{display:flex;align-items:baseline;justify-content:space-between;font-family:"Cormorant Garamond",serif;font-size:21px;margin:0 0 8px;border-bottom:1px solid var(--ln);padding-bottom:4px}
+.shelf h3 small{font-family:"Noto Sans KR";font-size:12px;color:var(--mut);font-weight:700}
+.row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.bk{flex:none;width:108px}
+.bk .t{font-size:12.5px;font-weight:800;margin-top:6px;line-height:1.3}
+.bk .m{font-size:11px;color:var(--mut);font-weight:700}
+/* 표지: 클래식 문고판 */
+.cv{position:relative;width:108px;aspect-ratio:2/3;border-radius:3px 7px 7px 3px;overflow:hidden;box-shadow:inset 4px 0 0 rgba(0,0,0,.18),0 8px 16px rgba(60,40,10,.22);display:flex;flex-direction:column}
+.cv .band{height:30%;display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",serif;font-weight:700;font-size:9px;letter-spacing:2px;color:#fff}
+.cv .mid{flex:1;background:#f6efdf;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 6px}
+.cv .mid b{font-family:"Playfair Display",serif;font-size:13px;line-height:1.1;color:var(--ink)}
+.cv .mid i{font-family:"Cormorant Garamond",serif;font-size:10px;color:var(--mut);margin-top:3px}
+.cv .orn{font-size:20px;margin-bottom:2px}
+.cv .lv{position:absolute;right:4px;bottom:4px;background:rgba(255,255,255,.9);border-radius:4px;font-size:9px;font-weight:900;padding:1px 4px;color:var(--ink)}
+/* 표지: 신문 */
+.cv.np{background:#f4f1ea}
+.cv.np .mh{font-family:"UnifrakturMaguntia",serif;font-size:13px;text-align:center;border-bottom:1px solid #222;padding:6px 2px 2px}
+.cv.np .hl{font-family:"Playfair Display",serif;font-weight:900;font-size:12px;line-height:1.05;padding:5px 6px 3px}
+.cv.np .ph{margin:0 6px;flex:1;border-radius:2px;background-size:cover;background-position:center;filter:grayscale(.3) contrast(1.05)}
+.cv.np .cl{height:22px;margin:4px 6px 6px;background:repeating-linear-gradient(#bbb 0 1px,transparent 1px 4px)}
+/* 표지: 웨일리 오리지널 */
+.cv.og{background:linear-gradient(160deg,#9fd8ff,#2f8fd6)}
+.cv.og img{width:86%;margin:14% auto 0;display:block;filter:drop-shadow(0 6px 6px rgba(0,30,60,.3))}
+.cv.og b{font-family:"Playfair Display",serif;color:#fff;font-size:12.5px;text-align:center;padding:4px 6px;line-height:1.1;text-shadow:0 1px 3px rgba(0,30,60,.5)}
+
+/* ── 원서 읽기 ── */
+.book{background:var(--paper);min-height:80vh;margin:6px 12px 0;border-radius:6px;box-shadow:0 10px 30px rgba(60,40,10,.15);padding:28px 24px 30px;position:relative}
+.book:before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:linear-gradient(90deg,rgba(0,0,0,.07),transparent);border-radius:6px 0 0 6px}
+.run{display:flex;justify-content:space-between;font-family:"Cormorant Garamond",serif;font-style:italic;color:var(--mut);font-size:14px;border-bottom:1px solid var(--ln);padding-bottom:6px}
+.chap{text-align:center;margin:26px 0 6px}
+.chap .no{font-family:"Cormorant Garamond",serif;letter-spacing:4px;font-size:13px;color:var(--rust);font-weight:700}
+.chap h2{font-family:"Playfair Display",serif;font-size:31px;margin:6px 0 4px;line-height:1.15}
+.chap .by{font-family:"Cormorant Garamond",serif;font-style:italic;color:var(--mut);font-size:16px}
+.chap .orn{color:var(--gold);letter-spacing:8px;margin-top:10px}
+.prose{font-family:"Libre Caslon Text",Georgia,serif;font-size:19px;line-height:1.85;color:#26221b;margin-top:18px;hyphens:auto}
+.prose p{margin:0 0 .9em;text-indent:1.3em}
+.prose p.first{text-indent:0}
+.prose p.first:first-letter{float:left;font-family:"Playfair Display",serif;font-size:3.6em;line-height:.85;padding:.08em .1em 0 0;color:var(--rust)}
+.prose .s.now{background:linear-gradient(transparent 58%,#ffe39a 58%)}
+.prose .gl{border-bottom:1.5px dotted var(--rust);cursor:pointer}
+.tip{position:relative;display:block;margin:-4px 0 14px;background:#fff;border:1px solid var(--ln);border-left:3px solid var(--rust);border-radius:6px;padding:8px 12px;font-family:"Noto Sans KR";font-size:13.5px;text-indent:0}
+.tip b{font-family:"Libre Caslon Text",serif;font-size:15px}
+.tip em{font-style:normal;color:#7b61ff;font-family:sans-serif;margin:0 6px}
+.moral{margin-top:18px;text-align:center;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:20px;color:var(--nv)}
+.moral small{display:block;font-family:"Noto Serif KR";font-style:normal;font-size:13px;color:var(--mut);margin-top:2px}
+.folio{text-align:center;font-family:"Cormorant Garamond",serif;color:var(--mut);margin-top:18px}
+.src{margin-top:14px;font-size:11.5px;color:var(--mut);text-align:center;line-height:1.6}
+
+/* ── 신문 ── */
+.news{background:#f7f5ef;margin:6px 12px 0;border-radius:4px;box-shadow:0 10px 30px rgba(30,30,30,.13);padding:18px 18px 26px;font-family:"Libre Caslon Text",Georgia,serif;color:#1a1a1a}
+.mast{text-align:center;border-bottom:3px double #1a1a1a;padding-bottom:6px}
+.mast .nm{font-family:"UnifrakturMaguntia",serif;font-size:42px;line-height:1}
+.mast .ed{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.5px;text-transform:uppercase;border-top:1px solid #1a1a1a;margin-top:6px;padding-top:4px;font-family:"Cormorant Garamond",serif;font-weight:700}
+.kick{margin-top:14px;font-size:11.5px;letter-spacing:3px;color:var(--rust);font-weight:700;font-family:"Cormorant Garamond",serif}
+.news h2{font-family:"Playfair Display",serif;font-weight:900;font-size:33px;line-height:1.08;margin:4px 0 6px}
+.deck{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:19px;line-height:1.35;color:#3d3d3d}
+.byl{font-size:12px;color:#666;margin:8px 0 10px;border-top:1px solid #ccc;border-bottom:1px solid #ccc;padding:5px 0;display:flex;justify-content:space-between}
+.photo{margin:0 0 4px;border-radius:2px;overflow:hidden;aspect-ratio:16/9;background:radial-gradient(ellipse at 30% 20%,#6aa9c9,#0f3d58 70%,#082536);position:relative}
+.photo img{position:absolute;width:62%;left:20%;top:16%;filter:grayscale(.15) drop-shadow(0 10px 14px rgba(0,0,0,.4))}
+.photo .ray{position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 18px,transparent 18px 60px)}
+.cap{font-size:11.5px;color:#666;font-style:italic;margin-bottom:12px}
+.body{font-size:17.5px;line-height:1.75}
+.body p{margin:0 0 .85em}
+.body p:first-child:first-letter{float:left;font-family:"Playfair Display",serif;font-weight:900;font-size:3.3em;line-height:.85;padding:.06em .08em 0 0}
+.body .s.now{background:linear-gradient(transparent 58%,#ffe39a 58%)}
+.pull{margin:14px 0;padding:10px 0;border-top:2px solid #1a1a1a;border-bottom:2px solid #1a1a1a;font-family:"Playfair Display",serif;font-style:italic;font-size:21px;line-height:1.3;text-align:center}
+.box{border:1.5px solid #1a1a1a;padding:10px 12px;margin-top:14px;background:#fff}
+.box h4{margin:0 0 6px;font-family:"Cormorant Garamond",serif;letter-spacing:2px;font-size:14px}
+.box ul{margin:0;padding-left:0;list-style:none;font-size:14.5px}
+.box li{display:flex;gap:8px;padding:3px 0;border-bottom:1px dotted #ccc;font-family:"Noto Sans KR";font-size:13.5px}
+.box li b{font-family:"Libre Caslon Text",serif;font-size:15px;min-width:76px}
+.box li em{font-style:normal;color:#7b61ff;font-family:sans-serif;min-width:66px}
+.talk{margin-top:12px;background:var(--nv);color:#fff;border-radius:12px;padding:12px 14px;font-family:"Noto Sans KR";display:flex;gap:10px;align-items:center}
+.talk img{width:46px;height:46px}
+.talk b{display:block;font-size:13px;color:#ffd77a}
+.talk span{font-family:"Libre Caslon Text",serif;font-size:16px}
+
+/* ── 하단 오디오 바 ── */
+.player{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:calc(100% - 24px);max-width:736px;background:#1d1b17;color:#f4efe2;border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:6}
+.player .pp{width:44px;height:44px;border-radius:50%;border:0;background:#f4efe2;color:#1d1b17;font-size:18px;flex:none}
+.player .tr{flex:1}
+.player .tr div{height:4px;background:#4a453b;border-radius:9px;overflow:hidden}
+.player .tr i{display:block;height:100%;width:38%;background:var(--gold)}
+.player .tr span{display:flex;justify-content:space-between;font-size:11px;color:#bdb4a0;margin-top:5px;font-weight:700}
+.player .sp{border:1px solid #6a6355;background:transparent;color:#f4efe2;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800}
+.player .mic{width:44px;height:44px;border-radius:50%;border:0;background:#ff5f6d;color:#fff;font-size:18px;flex:none}
+@media (min-width:900px){.news .cols{column-count:2;column-gap:28px}.body p{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sample">🧪 샘플 화면이에요 · 명작은 저작권이 끝난 원작을 고래영어가 레벨에 맞게 새로 쓰고, 뉴스는 직접 취재·작성해요</div>
+  <div class="tabs" id="tabs">
+    <button type="button" data-v="lib" aria-pressed="true">📚 서재</button>
+    <button type="button" data-v="book" aria-pressed="false">📖 원서 읽기</button>
+    <button type="button" data-v="news" aria-pressed="false">📰 뉴스 읽기</button>
+  </div>
+
+  <!-- 서재 -->
+  <section class="lib" id="v-lib">
+    <h1>Whaley Library</h1>
+    <div class="sub">Classics, news & stories — one a day, at your level.</div>
+    <div class="today">
+      <div class="cv np"><div class="mh">The Whaley Times</div><div class="hl">Humpback Whales Have Hit Songs</div><div class="ph" style="background-image:radial-gradient(ellipse at 30% 30%,#6aa9c9,#0f3d58 70%)"></div><div class="cl"></div></div>
+      <div><div class="k">TODAY'S READ · 오늘의 읽기</div><h2>Humpback Whales Have Hit Songs</h2><p>Science · Level 860 · 4 min · 182 words</p><span class="go">오늘 읽기 시작 →</span></div>
+    </div>
+
+    <div class="shelf"><h3>Classics <small>명작 고전 · 저작권이 끝난 원작을 새로 씀</small></h3>
+      <div class="row">
+        <div class="bk"><div class="cv"><div class="band" style="background:#b4532a">AESOP'S FABLES</div><div class="mid"><div class="orn">🦁</div><b>The Lion and the Mouse</b><i>Aesop</i></div><div class="band" style="background:#b4532a;height:12%"></div><span class="lv">520</span></div><div class="t">사자와 생쥐</div><div class="m">이솝 우화 · 5분</div></div>
+        <div class="bk"><div class="cv"><div class="band" style="background:#003c70">KOREAN FOLKTALES</div><div class="mid"><div class="orn">🌞🌙</div><b>The Sun and the Moon</b><i>Korean Folktale</i></div><div class="band" style="background:#003c70;height:12%"></div><span class="lv">860</span></div><div class="t">해님 달님</div><div class="m">한국 전래동화 · 7분</div></div>
+        <div class="bk"><div class="cv"><div class="band" style="background:#2f6b3a">AESOP'S FABLES</div><div class="mid"><div class="orn">🐢🐇</div><b>The Tortoise and the Hare</b><i>Aesop</i></div><div class="band" style="background:#2f6b3a;height:12%"></div><span class="lv">240</span></div><div class="t">토끼와 거북이</div><div class="m">이솝 우화 · 3분</div></div>
+        <div class="bk"><div class="cv"><div class="band" style="background:#6b2f5e">GRIMM'S TALES</div><div class="mid"><div class="orn">👞🧵</div><b>The Elves and the Shoemaker</b><i>Brothers Grimm</i></div><div class="band" style="background:#6b2f5e;height:12%"></div><span class="lv">1240</span></div><div class="t">구두장이와 요정</div><div class="m">그림 형제 · 8분</div></div>
+      </div>
+    </div>
+
+    <div class="shelf"><h3>The Whaley Times <small>어린이 영어 신문 · 고래영어가 직접 작성</small></h3>
+      <div class="row">
+        <div class="bk"><div class="cv np"><div class="mh">The Whaley Times</div><div class="hl">Humpback Whales Have Hit Songs</div><div class="ph" style="background-image:radial-gradient(ellipse at 30% 30%,#6aa9c9,#0f3d58 70%)"></div><div class="cl"></div></div><div class="t">혹등고래의 유행가</div><div class="m">과학 · 860</div></div>
+        <div class="bk"><div class="cv np"><div class="mh">The Whaley Times</div><div class="hl">Why Do Leaves Turn Red?</div><div class="ph" style="background-image:radial-gradient(circle at 40% 40%,#f2a65a,#b4532a 70%)"></div><div class="cl"></div></div><div class="t">나뭇잎은 왜 빨개질까</div><div class="m">자연 · 520</div></div>
+        <div class="bk"><div class="cv np"><div class="mh">The Whaley Times</div><div class="hl">Snow Day! How Snowflakes Form</div><div class="ph" style="background-image:radial-gradient(circle at 50% 40%,#e8f4ff,#8fb6d6 70%)"></div><div class="cl"></div></div><div class="t">눈송이는 어떻게 생길까</div><div class="m">과학 · 520</div></div>
+        <div class="bk"><div class="cv np"><div class="mh">The Whaley Times</div><div class="hl">Kimchi Day Around the World</div><div class="ph" style="background-image:radial-gradient(circle at 50% 40%,#ff8a65,#8c1d2c 70%)"></div><div class="cl"></div></div><div class="t">세계 김치의 날</div><div class="m">문화 · 860</div></div>
+      </div>
+    </div>
+
+    <div class="shelf"><h3>Whaley Originals <small>웨일리 친구들의 이야기 · 그날 배운 단어로</small></h3>
+      <div class="row">
+        <div class="bk"><div class="cv og"><img src="../arcade/img/octo_happy.webp" alt=""><b>Where Is My Hat?</b><span class="lv">240</span></div><div class="t">내 모자 어디 있지?</div><div class="m">오리지널 · 3분</div></div>
+        <div class="bk"><div class="cv og" style="background:linear-gradient(160deg,#ffd6a5,#ff8a65)"><img src="../arcade/img/crab_happy.webp" alt=""><b>Sam the Crab</b><span class="lv">P</span></div><div class="t">꽃게 샘</div><div class="m">오리지널 · 2분</div></div>
+        <div class="bk"><div class="cv og" style="background:linear-gradient(160deg,#c3f0ca,#3aa76d)"><img src="../arcade/img/turtle_happy.webp" alt=""><b>Turtle's Big Race</b><span class="lv">520</span></div><div class="t">거북이의 큰 경주</div><div class="m">오리지널 · 4분</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 원서 읽기 -->
+  <section id="v-book" hidden>
+    <article class="book">
+      <div class="run"><span>Aesop's Fables</span><span>Level 520</span></div>
+      <div class="chap"><div class="no">CHAPTER ONE</div><h2>The Lion and the Mouse</h2><div class="by">An Aesop's Fable · Retold by Whale English</div><div class="orn">✦ ✦ ✦</div></div>
+      <div class="prose">
+        <p class="first"><span class="s">A great lion was sleeping under a tall tree.</span> <span class="s">A little mouse ran across his nose by mistake.</span> <span class="s">The lion woke up and caught her in his huge paw.</span></p>
+        <p><span class="s now">“Please let me go,” said the mouse. “One day, I will help you.”</span></p>
+        <p><span class="s">The lion laughed. “How can a tiny mouse help a king?”</span> <span class="s">But he opened his paw, and the mouse ran away.</span></p>
+        <p><span class="s">A few days later, hunters caught the lion in a strong <span class="gl">net</span>.</span></p>
+        <span class="tip"><b>net</b><em>/nɛt/</em> 그물 — 줄을 엮어 만든 것. <i>a fishing net 고기 잡는 그물</i></span>
+        <p><span class="s">He roared and roared, but he could not get out.</span> <span class="s">The little mouse heard him.</span> <span class="s">She ran to the net and <span class="gl">chewed</span> the ropes, one by one.</span> <span class="s">Soon, the great lion was free.</span></p>
+      </div>
+      <div class="moral">“Little friends can be great friends.”<small>작은 친구도 큰 힘이 될 수 있어요.</small></div>
+      <div class="folio">— 3 —</div>
+      <div class="src">원작: 이솝 우화 (기원전, 저작권 없음) · 영어 문장은 고래영어가 레벨에 맞게 새로 썼어요</div>
+    </article>
+  </section>
+
+  <!-- 뉴스 읽기 -->
+  <section id="v-news" hidden>
+    <article class="news">
+      <div class="mast"><div class="nm">The Whaley Times</div><div class="ed"><span>Kids' Edition</span><span>Saturday, December 12, 2026</span><span>Level 860</span></div></div>
+      <div class="kick">SCIENCE · OCEAN</div>
+      <h2>Humpback Whales Have Hit Songs</h2>
+      <div class="deck">Their songs change every year, and a new tune can travel across a whole ocean.</div>
+      <div class="byl"><span>By the Whaley Times Team</span><span>4 min read · 182 words</span></div>
+      <div class="photo"><div class="ray"></div><img src="../arcade/img/whale_swim.webp" alt=""></div>
+      <div class="cap">Illustration: Whaley the humpback, singing her favorite song.</div>
+      <div class="body cols">
+        <p><span class="s">Humpback whales are famous singers.</span> <span class="s now">The males sing long songs made of moans, cries and squeaks.</span> <span class="s">One song can go on for hours.</span></p>
+        <p><span class="s">Here is the surprising part: the songs do not stay the same.</span> <span class="s">Every year, the whales change their songs a little bit.</span> <span class="s">All the whales in one group learn the new version together.</span></p>
+        <div class="pull">“A new song can spread from whale to whale, like a hit song on the radio.”</div>
+        <p><span class="s">Scientists have also found that a brand-new song can move across the ocean.</span> <span class="s">Whales near Australia sang a new song, and a few years later, whales thousands of kilometers away were singing it too.</span></p>
+        <p><span class="s">Why do they sing?</span> <span class="s">Scientists are still finding out.</span> <span class="s">But one thing is clear — whales are great listeners and great learners.</span></p>
+      </div>
+      <div class="box"><h4>WORD WATCH · 오늘의 단어</h4><ul>
+        <li><b>moan</b><em>/moʊn/</em>낮게 웅웅거리는 소리</li>
+        <li><b>version</b><em>/ˈvɝʒən/</em>(조금 바뀐) 판, 버전</li>
+        <li><b>spread</b><em>/spɹɛd/</em>퍼지다</li>
+        <li><b>brand-new</b><em>/ˌbɹændˈnu/</em>완전히 새로운</li>
+      </ul></div>
+      <div class="talk"><img src="../arcade/img/whale_happy.webp" alt=""><div><b>THINK &amp; TALK · 웨일리에게 물어봐요</b><span>“Whaley, what is your favorite song?”</span></div></div>
+      <div class="src" style="font-family:Noto Sans KR">기사 내용: 혹등고래의 노래 변화와 전파에 관한 과학 연구를 바탕으로 고래영어가 어린이용으로 작성</div>
+    </article>
+  </section>
+</div>
+
+<div class="player" id="player" hidden>
+  <button class="pp" type="button" aria-label="재생">▶</button>
+  <div class="tr"><div><i></i></div><span><span>문장 2 / 9</span><span>0:41 / 1:48</span></span></div>
+  <button class="sp" type="button">0.8×</button>
+  <button class="mic" type="button" aria-label="따라 읽기">🎤</button>
+</div>
+
+<script>
+'use strict';
+function show(v) {
+  ['lib', 'book', 'news'].forEach(function (k) { document.getElementById('v-' + k).hidden = k !== v; });
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === v); });
+  document.getElementById('player').hidden = v === 'lib';
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { show(b.dataset.v); }; });
+document.querySelector('.today').onclick = function () { show('news'); };
+var q = new URLSearchParams(location.search).get('v'); if (q) show(q);
+</script>
+</body>
+</html>
