@@ -2810,7 +2810,7 @@ const DIALOG_SYSTEM = [
   '- to: 대답하는 친구 id. 주어진 친구들이 골고루 나오게 한다. 첫 질문은 whaley 에게.',
   '- 대화가 한 장면처럼 이어지게 한다(같은 장소·상황). 진짜 친구랑 이야기하듯 자연스럽게.',
   '- 레벨에 맞게 짧고 쉽게(파닉스·240은 6단어 안팎, 520·860은 10단어 안팎, 1240·1680은 14단어 안팎). 오늘 배운 것과 상관없는 어려운 단어는 쓰지 않는다.',
-  '- scene: 그 질문이 무엇에 대한 것인지 보여 주는 이모지 1~4개 (예: 가방 색깔 → "🎒💙", 날씨 → "☀️🌈"). 글자는 넣지 않는다.',
+  '- scene: 그 질문이 무엇에 대한 것인지 보여 주는 물건·동물·장소 이모지 1~3개 (예: 양말 색깔 → "🧦", 날씨 → "☀️"). 색깔은 앱이 물건에 직접 칠하므로 색을 나타내는 이모지(🎨, 색 동그라미, 색 하트, 무지개)는 절대 넣지 않는다. 글자는 넣지 않는다.',
   '- kid_ko, ans_ko 에는 자연스러운 한국어 뜻. title_ko 에는 장면 한 줄(예: "바닷속 문구점에서 물건 색깔 묻기").',
   '- 아이 이름이나 개인정보는 넣지 않는다.',
 ].join('\n');
@@ -2877,7 +2877,7 @@ function cleanDialog(out, n, cast) {
 async function llamaJson(env, system, user) {
   const res = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
     messages: [
-      { role: 'system', content: system + '\n\n반드시 JSON 하나만 출력한다. 모양: {"title_ko":"...","turns":[{"to":"whaley","kid_en":"...","kid_ko":"...","ans_en":"...","ans_ko":"...","scene":"🎒💙"}]}' },
+      { role: 'system', content: system + '\n\n반드시 JSON 하나만 출력한다. 모양: {"title_ko":"...","turns":[{"to":"whaley","kid_en":"...","kid_ko":"...","ans_en":"...","ans_ko":"...","scene":"🎒"}]}' },
       { role: 'user', content: user },
     ],
     max_tokens: 1600,

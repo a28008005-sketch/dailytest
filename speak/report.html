@@ -73,6 +73,7 @@ h1{font-family:var(--f-t);font-weight:400;font-size:30px;margin:18px 0 2px;color
 .mixbtn{margin:0 0 10px;background:linear-gradient(90deg,#ff6fae,#ffb347)!important}
 .talk .fn{display:block;font-family:var(--f-e);font-weight:900;font-size:12px;color:#1d58d8}
 .talk .dk{margin:0 0 0 24px}.talk .dw{margin:8px 24px 0 0}
+.qplay{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.qplay .qp{width:auto;height:auto;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:800}
 .talk .say{border:0;background:#fff;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;flex:none}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:800;color:var(--muted);margin-top:4px}
 .legend i{font-style:normal}
@@ -154,16 +155,14 @@ function render(d) {
   var face = window.WhaleAvatar ? WhaleAvatar.svg(d.avatar, { size: 40 }) : '🙂';
   if (talk.length && talk[0].order === 'kid') { // 아이가 묻고 → 바다 친구가 대답
     var tp2 = talk.filter(function (t) { return t.scores && typeof t.scores.pron === 'number'; }), avg2 = tp2.length ? tp2.reduce(function (a, t) { return a + t.scores.pron; }, 0) / tp2.length : null;
-    h += '<div class="card"><div class="lab">💬 바다 친구들과 영어 대화' + (d.dialogTitle ? ' · ' + esc(d.dialogTitle) : '') + '</div>' +
-      '<p class="sub" style="margin:4px 0 8px">아이가 영어로 질문하고, 바다 친구가 대답했어요.</p>' +
+    h += '<div class="card"><div class="lab">💬 웨일리와 영어 대화' + (d.dialogTitle ? ' · ' + esc(d.dialogTitle) : '') + '</div>' +
+      '<p class="sub" style="margin:4px 0 10px">아이가 오늘 배운 문장으로 웨일리에게 영어로 ' + talk.length + '번 질문하고 대답을 들었어요. 실제 목소리로 들어 보세요.</p>' +
       (d.dialogAudio && !d.audioGone ? '<button class="allbtn mixbtn" type="button" id="mix" data-n="' + d.dialogAudio + '">🎧 우리 아이 영어 대화 듣기</button>' : '') +
-      talk.map(function (t) {
-        var has = Number.isInteger(t.clip), p = t.scores && t.scores.pron, f = FR[t.who] || FR.whaley;
-        return '<div class="talk">' + (t.scene ? '<div class="scn">' + esc(t.scene) + '</div>' : '') +
-          '<div class="dk"><button class="play" type="button" data-n="' + (has ? t.clip : '') + '"' + (has ? '' : ' disabled') + ' aria-label="아이 질문 듣기">▶</button><div><b>' + esc(t.kid) + '</b><small>' + esc(t.kidKo || '') + '</small>' +
-          '</div><span class="who">' + face + '</span></div>' +
-          '<div class="dw"><span class="who"><img src="../arcade/img/' + f[1] + '_happy.webp" alt="" style="width:40px;height:40px;object-fit:contain"></span><div><span class="fn">' + f[0] + '</span><b>' + esc(t.ai) + '</b><small>' + esc(t.aiKo || '') + '</small></div><button class="say" type="button" data-t="' + esc(t.ai) + '" data-v="' + f[2] + '" aria-label="친구 대답 듣기">🔊</button></div></div>';
-      }).join('') + '</div>';
+      // 대사 글은 보여 주지 않고, 아이 목소리만 질문별로 들을 수 있게
+      '<div class="qplay">' + talk.map(function (t, i) {
+        var has = Number.isInteger(t.clip);
+        return '<button class="play qp" type="button" data-n="' + (has ? t.clip : '') + '"' + (has ? '' : ' disabled') + ' aria-label="' + (i + 1) + '번째 질문 듣기">▶ ' + (i + 1) + '번 질문</button>';
+      }).join('') + '</div></div>';
   } else if (talk.length && talk[0].kid) { // 새 모양: 오늘 레슨으로 만든 역할 대화 (웨일리 ↔ 아이)
     var tp = talk.filter(function (t) { return t.scores && typeof t.scores.pron === 'number'; }), avg = tp.length ? tp.reduce(function (a, t) { return a + t.scores.pron; }, 0) / tp.length : null;
     h += '<div class="card"><div class="lab">💬 웨일리와 영어 대화' + (d.dialogTitle ? ' · ' + esc(d.dialogTitle) : '') + '</div>' +
