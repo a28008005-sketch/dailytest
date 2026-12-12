@@ -141,7 +141,7 @@ h2{font-family:var(--en);font-size:22px;margin:0;letter-spacing:-.03em;font-weig
 .ipa{width:96px;height:96px;border-radius:28px;background:var(--violet);color:#fff;display:grid;place-items:center;font-family:var(--en);font-size:54px;font-weight:800;flex:none;position:relative}
 .ipa small{position:absolute;bottom:8px;font-size:11px;opacity:.75;font-weight:700}
 .rhead h2{font-size:26px}
-.side{background:#fff8f1;border:1px solid var(--line);border-radius:22px;margin-top:14px;position:relative;padding-top:26px}
+.side{background:#fbf7f0;border:1px solid var(--line);border-radius:22px;margin-top:14px;position:relative;padding-top:26px}
 .side svg{display:block;width:100%;height:auto}
 .side .replay{position:absolute;right:10px;top:8px;padding:6px 10px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-size:12px;font-weight:800;z-index:1}
 .photo{margin:12px 0 0;border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line)}
@@ -314,7 +314,7 @@ h2{font-family:var(--en);font-size:22px;margin:0;letter-spacing:-.03em;font-weig
     <div class="ipa" id="rIpa">ɹ<small>/r/</small></div>
     <div><h2 class="en" id="rName">The curly R</h2><div class="muted" style="font-size:14px;margin-top:4px" id="rKo"></div></div>
   </div>
-  <div class="side"><span class="lbl">SIDE VIEW · 입 옆모습</span><button class="replay" id="rReplay">▶ 움직임 다시 보기</button><div id="rSide"></div><div class="legend"><span><i style="background:#ef6b7f"></i>입술</span><span><i style="background:#fff;border:1.5px solid #3b2b2b"></i>이</span><span><i style="background:#ffd23f"></i>볼록이(잇몸)</span><span><i style="background:#ff8fa3"></i>혀</span><span><i style="background:#ffd7de;border:1.5px solid #3b2b2b"></i>입천장</span></div></div>
+  <div class="side"><span class="lbl">SIDE VIEW · 입 옆모습</span><button class="replay" id="rReplay">▶ 움직임 다시 보기</button><div id="rSide"></div><div class="legend"><span><i style="background:#f58f8f"></i>입술</span><span><i style="background:#fff;border:1.5px solid #5b3a2f"></i>이</span><span><i style="background:#ffd66b"></i>볼록이(잇몸)</span><span><i style="background:#ff6f8f"></i>혀</span><span><i style="background:#fcd1d9;border:1.5px solid #5b3a2f"></i>입천장</span></div></div>
   <figure class="photo" id="rPhoto" hidden><img id="rPhotoImg" alt="입 모양 사진"><figcaption>📷 앞에서 본 진짜 입 모양 · 거울을 보고 똑같이!</figcaption></figure>
   <div class="recipe" id="rIng"></div>
   <div class="feel" id="rFeel"></div>
@@ -484,13 +484,13 @@ function frontMouth(kind) {
 }
 
 /* ─── 그림: 입 옆모습 (아이용 교과서 삽화: 굵은 선 + 이름표) ─── */
-var INK = '#3b2b2b';
+var INK = '#5b3a2f';
 function sideMouth(c, opt) {
   opt = opt || {};
   var dy = Math.round(c.jaw * 22), L = c.lips, bite = L === 'bite';
   var lx = L === 'round' ? -7 : L === 'spread' ? 4 : 0, lr = L === 'round' ? 3 : L === 'spread' ? -2 : 0;
   var f = function (n) { return Math.round(n * 10) / 10; };
-  var st = ' stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+  var st = ' stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
   var TG = {
     mid: 'M214 238 C208 196 186 150 150 146 C126 144 108 ' + f(148 + dy * .6) + ' 100 ' + f(152 + dy * .6) + ' C98 ' + f(158 + dy * .6) + ' 104 ' + f(162 + dy * .6) + ' 116 ' + f(164 + dy * .6) + ' C150 ' + f(172 + dy * .5) + ' 172 200 176 238Z',
     tip: 'M214 238 C210 190 190 150 160 142 C136 136 116 134 107 129 C102 136 108 146 120 154 C150 170 172 200 176 238Z',
@@ -502,32 +502,34 @@ function sideMouth(c, opt) {
   var s = '<svg viewBox="0 0 336 240" role="img" aria-label="입 옆모습">';
   // 머리 (옆얼굴, 왼쪽을 봄)
   var chin = bite ? 4 : dy;
-  s += '<path d="M104 40 C98 56 96 70 92 80 C88 90 72 100 62 108 C58 112 62 118 70 118 L84 118 L86 ' + (150 + chin) + ' C84 ' + (172 + chin) + ' 84 ' + (190 + chin) + ' 96 ' + (200 + chin) + ' C110 ' + (208 + chin) + ' 132 206 150 204 L152 240 L256 240 C252 212 268 180 270 140 C274 80 250 20 190 12 C150 8 116 18 104 40Z" fill="#ffe1c8"' + st + '/>';
-  s += '<path d="M100 48 C110 16 170 2 214 12 C252 22 272 54 270 96 L256 100 C252 66 236 44 200 38 C164 34 128 44 112 62Z" fill="#5a3b2e"' + st + '/>';
+  s += '<path d="M104 40 C98 56 96 70 92 80 C88 90 72 100 62 108 C58 112 62 118 70 118 L84 118 L86 ' + (150 + chin) + ' C84 ' + (172 + chin) + ' 84 ' + (190 + chin) + ' 96 ' + (200 + chin) + ' C110 ' + (208 + chin) + ' 132 206 150 204 L152 240 L256 240 C252 212 268 180 270 140 C274 80 250 20 190 12 C150 8 116 18 104 40Z" fill="#fbe4d3"' + st + '/>' +
+       '<path d="M112 46 C124 26 156 16 192 20 C238 26 262 62 260 120 C258 160 248 190 246 222" fill="none" stroke="#efc3ab" stroke-width="5" stroke-linecap="round" opacity=".7"/>';
   s += '<circle cx="114" cy="74" r="4.5" fill="' + INK + '"/><path d="M106 64 q8 -5 16 0" stroke="' + INK + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-       '<ellipse cx="128" cy="96" rx="11" ry="6" fill="#ffb3ba" opacity=".7"/>' +
-       '<path d="M236 70 C250 66 256 82 250 96 C246 104 236 102 234 94" fill="#ffd2b3"' + st + '/>';
+       '<ellipse cx="128" cy="96" rx="12" ry="7" fill="#f7b3a8" opacity=".55"/>' +
+       '<path d="M232 66 C252 58 264 80 256 100 C250 112 236 110 232 100" fill="#f8d6c2"' + st + '/>' +
+       '<path d="M240 74 C250 72 254 84 248 94" fill="none" stroke="#d99b84" stroke-width="2.2" stroke-linecap="round"/>';
   // 입 안 (잘라서 보여 주는 부분)
-  s += '<path d="M90 124 C98 116 106 118 110 126 C120 112 150 104 190 104 C214 104 232 112 240 128 L244 240 L196 240 C190 220 150 ' + (196 + dy) + ' 112 ' + (176 + dy) + ' L94 ' + (162 + dy) + 'Z" fill="#ffd7de"/>';
+  s += '<path d="M90 124 C98 116 106 118 110 126 C120 112 150 104 190 104 C214 104 232 112 240 128 L244 240 L196 240 C190 220 150 ' + (196 + dy) + ' 112 ' + (176 + dy) + ' L94 ' + (162 + dy) + 'Z" fill="#fcd1d9"/>' +
+       '<path d="M114 122 C130 114 156 110 190 110 C212 110 226 116 234 128" fill="none" stroke="#f3a9b8" stroke-width="7" stroke-linecap="round" opacity=".55"/>';
   // 목구멍 벽
   s += '<path d="M240 128 L244 240" stroke="' + INK + '" stroke-width="2.4" fill="none"/>';
   // 입천장 + 볼록 잇몸 + 목젖
   s += '<path d="M90 124 C98 116 106 118 110 126 C120 112 150 104 190 104 C214 104 232 112 240 128" fill="none"' + st + '/>' +
-       '<path d="M226 116 C232 124 234 134 230 140 C226 144 222 138 222 130" fill="#ff9fb0"' + st + '/>' +
-       '<circle cx="104" cy="122" r="' + (opt.hot === 'ridge' ? 7 : 5) + '" fill="#ffd23f"' + st.replace('2.4', '1.6') + '/>';
+       '<path d="M226 116 C232 124 234 134 230 140 C226 144 222 138 222 130" fill="#f59bb0"' + st + '/>' +
+       '<circle cx="104" cy="122" r="' + (opt.hot === 'ridge' ? 7 : 5) + '" fill="#ffd66b"' + st.replace('2.6', '1.8') + '/>';
   // 혀
   var tg = TG[c.t] || TG.mid;
-  s += '<path d="' + tg + '" fill="#ff8fa3"' + st + '/>' +
-       '<path d="' + tg.split(' C')[0] + ' C' + tg.split(' C')[1] + '" fill="none" stroke="#ffc4cf" stroke-width="3" stroke-linecap="round" transform="translate(-2 4)" opacity=".8"/>';
+  s += '<path d="' + tg + '" fill="#ff6f8f"' + st + '/>' +
+       '<path d="' + tg.split(' C')[0] + ' C' + tg.split(' C')[1] + '" fill="none" stroke="#ffb3c4" stroke-width="4" stroke-linecap="round" transform="translate(-3 6)" opacity=".75"/>';
   // 아랫니 + 아랫입술
   var lt = bite ? 4 : dy;
   s += '<path d="M93 ' + (166 + lt) + ' L103 ' + (166 + lt) + ' L102 ' + (150 + lt) + ' C101 ' + (145 + lt) + ' 95 ' + (145 + lt) + ' 94 ' + (150 + lt) + 'Z" fill="#fff"' + st + '/>';
   var ll = bite ? 'M90 146 C78 144 70 150 72 158 C74 166 86 168 96 162Z'
     : 'M90 ' + (152 + dy) + ' C' + (74 + lx) + ' ' + (150 + dy - lr) + ' ' + (64 + lx) + ' ' + (158 + dy) + ' ' + (68 + lx) + ' ' + (166 + dy) + ' C' + (72 + lx) + ' ' + (174 + dy + lr) + ' 84 ' + (174 + dy) + ' 96 ' + (168 + dy) + 'Z';
-  s += '<path d="' + ll + '" fill="#ef6b7f"' + st + '/>';
+  s += '<path d="' + ll + '" fill="#f58f8f"' + st + '/>';
   // 윗니 + 윗입술
   s += '<path d="M91 124 L102 124 L101 144 C100 149 93 149 92 144Z" fill="#fff"' + st + '/>';
-  s += '<path d="M86 118 C' + (72 + lx) + ' ' + (118 - lr) + ' ' + (62 + lx) + ' 126 ' + (64 + lx) + ' 134 C' + (66 + lx) + ' ' + (142 + lr) + ' 78 144 92 142Z" fill="#ef6b7f"' + st + '/>';
+  s += '<path d="M86 118 C' + (72 + lx) + ' ' + (118 - lr) + ' ' + (62 + lx) + ' 126 ' + (64 + lx) + ' 134 C' + (66 + lx) + ' ' + (142 + lr) + ' 78 144 92 142Z" fill="#f58f8f"' + st + '/>';
   // 바람
   if (c.air) {
     var ay = c.t === 'between' ? 146 : bite ? 144 : 150 + dy * .4;
