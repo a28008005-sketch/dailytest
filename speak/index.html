@@ -413,6 +413,20 @@ details.pick summary::-webkit-details-marker{display:none}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:18px;padding:13px 20px;font-weight:800;font-size:15px;z-index:60;max-width:calc(100% - 32px);text-align:center;animation:up .3s both}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:70}
 @media (max-width:400px){.tile b{font-size:25px}.stat b{font-size:20px}.stat .ic{font-size:20px}.micwrap,.micbtn{width:116px;height:116px}.stage-hero .whaley{width:124px;height:124px}.say{font-size:18px}}
+/* 리듬 표시 */
+.target .sy.st,.say-en .sy.st{position:relative;color:#e8590c}
+.target .w.g .sy.st,.target .w.m .sy.st,.target .w.l .sy.st{color:inherit}
+.target .sy.st:before,.say-en .sy.st:before{content:"";position:absolute;left:50%;top:-.02em;width:.19em;height:.19em;border-radius:50%;background:#ff7a3d;transform:translateX(-50%);box-shadow:0 0 0 2px #fff}
+.target .sd{font-style:normal;color:#b8c0d6;font-weight:700;margin:0 .02em}
+.target .w.fn,.say-en .w.fn{font-weight:700;color:#8a93ad;font-size:.8em}
+.target .w.nuc .sy.st,.say-en .w.nuc .sy.st{text-decoration:underline;text-decoration-thickness:.09em;text-underline-offset:.16em;text-decoration-color:#ffb38a}
+.target .into,.say-en .into{font-style:normal;color:#7b61ff;font-size:.85em;margin-left:.12em;font-family:sans-serif;font-weight:900}
+.target .ck,.say-en .ck{font-style:normal;color:#a3abc4;font-weight:400}
+.target .lk,.say-en .lk{font-style:normal;color:#ff7a3d;font-weight:700;display:inline-block;transform:translateY(.16em);margin:0 -.12em;font-size:.8em}
+.plg{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;margin:6px 0 2px;font-size:13px;color:var(--muted);font-weight:700}
+.plg span{display:inline-flex;align-items:center;gap:4px;background:#f6f4ff;border-radius:999px;padding:3px 10px}
+.plg b{color:#7b61ff;font-family:sans-serif}.plg .lg-st{color:#ff7a3d;font-size:11px}.plg .lg-fn{color:#8a93ad;font-size:12px}
+.rhy[aria-pressed="false"]{opacity:.55}
 /* 태블릿 세로: 한 칸이지만 조금 넓고 글씨 크게 */
 @media (min-width:740px) and (orientation:portrait){.wrap,.hero .in,.lbar .in,.steps{max-width:760px}.target{font-size:42px}.target.word{font-size:64px}.micwrap,.micbtn{width:146px;height:146px}}
 /* 태블릿 가로: 넓게 두 칸으로 */
@@ -559,7 +573,8 @@ details.pick summary::-webkit-details-marker{display:none}
       <div class="top"><span class="kind" id="rKind"></span><span class="try" id="rTry"></span></div>
       <div class="target" id="rTarget"></div>
       <p class="ko" id="rKo"></p>
-      <div class="lis"><button class="b3 soft sm" type="button" id="bListen">🔊 듣기</button><button class="b3 soft sm" type="button" id="bSlow">🐢 천천히</button></div>
+      <div class="plg" id="rLeg"></div>
+      <div class="lis"><button class="b3 soft sm" type="button" id="bListen">🔊 듣기</button><button class="b3 soft sm" type="button" id="bSlow">🐢 천천히</button><button class="b3 soft sm rhy" type="button" id="bRhy" aria-pressed="true">🎵 리듬</button></div>
       <div class="mic">
         <div class="micwrap"><button class="micbtn" type="button" id="micBtn" aria-label="녹음">
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>
@@ -631,6 +646,7 @@ details.pick summary::-webkit-details-marker{display:none}
         <div class="lab" id="dlTurnLab">내 차례!</div>
         <div class="say-en" id="dlKid"></div>
         <div class="say-ko" id="dlKidKo"></div>
+        <div class="plg" id="dlLeg"></div>
         <div class="lis" style="margin-top:12px"><button class="b3 soft sm" type="button" id="dlHear">🔊 들어 보기</button><button class="b3 soft sm" type="button" id="dlHearSlow">🐢 천천히</button></div>
         <div class="mic">
           <div class="micwrap"><button class="micbtn" type="button" id="tMic" aria-label="질문 녹음">
@@ -721,6 +737,7 @@ details.pick summary::-webkit-details-marker{display:none}
 <script src="audio-map.js"></script>
 <script src="free-sets.js"></script>
 <script src="avatar.js"></script>
+<script src="prosody.js"></script>
 <script>
 'use strict';
 var API = 'https://hello-world.a28008005.workers.dev';
@@ -1395,11 +1412,32 @@ function openItem(i) {
 }
 function renderTarget(it, att) {
   var el = $('#rTarget'); el.className = 'target' + (it.kind === 'word' ? ' word' : '');
-  if (!att || !att.words || !att.words.length) { el.textContent = it.en; return; }
+  var vw = att && att.words && att.words.length ? vis(att.words) : null;
+  if (rhythmOn() && window.Prosody) {
+    var toks = it.en.trim().split(/\s+/), grades = vw && vw.length === toks.length ? vw.map(function (w) { return w.err === 'Omission' ? 'o' : grade(w.acc); }) : null;
+    if (!vw || grades) {
+      var r = Prosody.render(it.en, { level: day().L, kind: it.kind, grades: grades });
+      el.innerHTML = r.html; $('#rLeg').innerHTML = Prosody.legend(r); $('#rLeg').hidden = false;
+      if (grades) $$('#rTarget .w').forEach(function (s) { s.onclick = function () { showPhon(att, +s.dataset.k); }; });
+      return;
+    }
+  }
+  $('#rLeg').hidden = true;
+  if (!vw) { el.textContent = it.en; return; }
   el.innerHTML = vis(att.words).map(function (w, k) {
     return '<span class="w ' + (w.err === 'Omission' ? 'o' : grade(w.acc)) + '" data-k="' + k + '">' + esc(w.w) + '</span>';
   }).join(' ');
   $$('#rTarget .w').forEach(function (s) { s.onclick = function () { showPhon(att, +s.dataset.k); }; });
+}
+function rhythmOn() { return LS.get('rhythm', true) !== false; }
+$('#bRhy').onclick = function () {
+  LS.set('rhythm', !rhythmOn()); this.setAttribute('aria-pressed', String(rhythmOn()));
+  var res = S && S.res[S.idx]; renderTarget(S.items[S.idx], res && res.last && !res.last.pending ? res.last : null);
+};
+function kidLine(en) {
+  var el = $('#dlKid');
+  if (rhythmOn() && window.Prosody) { var r = Prosody.render(en, { level: day().L }); el.innerHTML = r.html; $('#dlLeg').innerHTML = Prosody.legend(r); $('#dlLeg').hidden = false; }
+  else { el.textContent = en; $('#dlLeg').hidden = true; }
 }
 function vis(words) { return (words || []).filter(function (w) { return w.err !== 'Insertion'; }); }
 var MAX_TRIES = 3; // 한 문장 채점은 3번까지 (다시 읽을 때마다 채점 요금이 붙는다)
@@ -1663,7 +1701,7 @@ async function playTurn() {
   var t = S.talk[k] || (S.talk[k] = { kid: P.kid.en, kidKo: P.kid.ko, ai: P.ai.en, aiKo: P.ai.ko, who: P.who, scene: P.scene, tries: 0, clip: S.items.length + k, best: null });
   $('#dlTurn').hidden = false;
   $('#dlTurnLab').innerHTML = '🎤 <b style="color:#b01361">' + esc(cm(P.who).name) + '</b>에게 물어봐요! (' + (k + 1) + '/' + pairs().length + ')';
-  $('#dlKid').textContent = P.kid.en; $('#dlKidKo').textContent = P.kid.ko || '';
+  kidLine(P.kid.en); $('#dlKidKo').textContent = P.kid.ko || '';
   tIdle();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
