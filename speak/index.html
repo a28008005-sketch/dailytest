@@ -897,7 +897,7 @@ function goHome() {
   $('#meChip').textContent = '🐳 ' + me.name + ' ▾'; $('#meChip').hidden = SAMPLE;
   $('#myCard').hidden = true; $('.stats').hidden = SAMPLE; $('#tutorBox').hidden = SAMPLE; $('#pickBox').hidden = SAMPLE; $('#nodeT').hidden = SAMPLE;
   $('#mKind').textContent = SAMPLE ? '체험하기' : '오늘의 항해'; $('#mEnd').textContent = SAMPLE ? '점수 보기' : '선생님께';
-  renderInstall(); phoneScorerStart(); phoneNote();
+  renderInstall(); phoneScorerStop(); phoneNote();
   if (SAMPLE) {
     $('#hello').innerHTML = '웨일리 스피킹 체험!<small>단어 3개, 문장 2개를 읽으면 발음을 분석해 줘요. 로그인 없이 해 볼 수 있어요.</small>';
     dayId = chooseDay(); renderMission(); $('#recentBox').hidden = true;
@@ -953,8 +953,20 @@ function phoneNote() {
     : PS.failed ? '휴대폰 채점을 쓸 수 없어서 학원 서버로 채점해요 (조금 느려요)'
     : '⚡ 휴대폰 채점기 준비 중 ' + Math.round(PS.p * 100) + '% (처음 한 번 약 120MB, 와이파이 권장)';
 }
+// 휴대폰 채점기는 메모리를 700MB 가까이 써서, 보통 휴대폰에서는 앱 전체가 버벅인다.
+// → 메모리 8GB 이상 안드로이드에서만, 숙제를 시작할 때 켜고 홈으로 오면 끈다. 나머지는 학원 서버로 채점.
+function phoneScorerOk() {
+  var ua = navigator.userAgent || '';
+  if (/iPhone|iPad|Macintosh/i.test(ua) && 'ontouchend' in document) return false;
+  return (navigator.deviceMemory || 0) >= 8 && LS.get('phoneScorer', true) !== false;
+}
+function phoneScorerStop() {
+  if (!PS.w || Object.keys(PS.cb).length) return;
+  try { PS.w.terminate(); } catch (e) {}
+  PS.w = null; PS.ready = false; PS.p = 0;
+}
 function phoneScorerStart() {
-  if (PS.w || PS.failed || !window.Worker || !window.WebAssembly) return;
+  if (PS.w || PS.failed || !window.Worker || !window.WebAssembly || !phoneScorerOk()) return;
   var c = navigator.connection; if (c && (c.saveData)) return; // 데이터 절약 모드면 받지 않는다
   try { PS.w = new Worker('scorer-worker.js'); } catch (e) { PS.failed = true; return; }
   PS.w.onmessage = function (e) {
@@ -1211,6 +1223,7 @@ async function startSession(freeSet) {
     return;
   }
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
+  phoneScorerStart();
   var d = day(), items = freeSet ? freeSet.items.map(function (x) { return { en: x[0], ko: x[1] || '', kind: 'sent' }; }) : itemsOf(dayId);
   var st = SAMPLE ? { success: true, id: 'sample' } : await post('/api/speak/start', freeSet
     ? { code: me.code, dayId: 'free-' + freeSet.id, dayLabel: '자유 학습 · ' + freeSet.title, level: freeSet.level || '내 문장' }
