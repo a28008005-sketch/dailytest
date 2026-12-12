@@ -409,6 +409,7 @@ details.pick summary::-webkit-details-marker{display:none}
 .praise small{display:block;font-size:14px;font-weight:800;color:var(--ink2);margin-top:3px}
 .praise i{font-style:normal;font-family:var(--f-e);font-weight:900;font-size:12px;color:#b8860b}
 .cast .cm .mf svg{width:44px;height:44px;display:block}
+.inapp{position:sticky;top:0;z-index:70;background:#fff4d6;border-bottom:2px solid #f5c04a;padding:12px 16px;font-size:14px;line-height:1.55;color:#5a3d00;word-break:keep-all}.inapp b{color:#b25d00}.inapp button{display:block;width:100%;margin-top:8px;border:0;border-radius:12px;padding:11px;background:#ff8a00;color:#fff;font-weight:900;font-size:15px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:18px;padding:13px 20px;font-weight:800;font-size:15px;z-index:60;max-width:calc(100% - 32px);text-align:center;animation:up .3s both}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:70}
 @media (max-width:400px){.tile b{font-size:25px}.stat b{font-size:20px}.stat .ic{font-size:20px}.micwrap,.micbtn{width:116px;height:116px}.stage-hero .whaley{width:124px;height:124px}.say{font-size:18px}}
@@ -416,6 +417,7 @@ details.pick summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
+<div class="inapp" id="inapp" hidden></div>
 <canvas id="fx"></canvas>
 
 <!-- ① 로그인 -->
@@ -683,6 +685,7 @@ function readMe() {
   ['tutor.me', 'sbs.me'].forEach(function (k) { if (!m) { try { m = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {} } });
   return m && m.code ? m : null;
 }
+setTimeout(function () { try { inAppNote(); } catch (e) {} }, 0);
 var SAMPLE = new URLSearchParams(location.search).get('sample') === '1'; // 체험: 로그인 없이 240 Day1 다섯 개
 var SAMPLE_DAY = 'lv240-V1U1D1';
 var me = SAMPLE ? { name: '체험', code: 'SAMPLE' } : readMe();
@@ -697,6 +700,29 @@ function post(path, body) {
     .then(function (r) { return r.json(); }).catch(function () { return null; });
 }
 var toastT = 0;
+// 카톡·네이버·인스타·Claude 앱 안의 브라우저는 마이크가 안 되는 경우가 많다 → 크롬/사파리로 열게 안내
+function inAppBrowser() {
+  var ua = navigator.userAgent || '';
+  if (/KAKAOTALK/i.test(ua)) return 'kakao';
+  if (/NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|Claude/i.test(ua)) return 'app';
+  if (/Android/i.test(ua) && /; wv\)/.test(ua)) return 'app';
+  if (/iPhone|iPad/i.test(ua) && !/Safari\//.test(ua) && !navigator.standalone) return 'app';
+  return '';
+}
+function openOutside() {
+  var url = location.href, ua = navigator.userAgent || '', kind = inAppBrowser();
+  if (kind === 'kakao') { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); return; }
+  if (/Android/i.test(ua)) { location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; return; }
+  try { navigator.clipboard.writeText(url); toast('주소를 복사했어요. 사파리에 붙여 넣어 주세요'); } catch (e) {}
+}
+function inAppNote() {
+  var kind = inAppBrowser(), el = $('#inapp'); if (!kind || !el) return;
+  var ios = /iPhone|iPad/i.test(navigator.userAgent || '');
+  el.innerHTML = '🎤 지금은 <b>' + (kind === 'kakao' ? '카카오톡' : '앱') + ' 안의 화면</b>이라 목소리 인식이 안 될 수 있어요.<br>' +
+    (ios && kind !== 'kakao' ? '오른쪽 아래(또는 위) 메뉴에서 <b>“Safari로 열기”</b>를 눌러 주세요.' : '아래 버튼을 눌러 <b>' + (ios ? 'Safari' : '크롬') + '</b>으로 열어 주세요.') +
+    (ios && kind !== 'kakao' ? '<button type="button" id="inappBtn">주소 복사하기</button>' : '<button type="button" id="inappBtn">' + (ios ? 'Safari' : '크롬') + '으로 열기</button>');
+  el.hidden = false; $('#inappBtn').onclick = openOutside;
+}
 function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 2800); }
 function todayStr() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 function show(id) {
@@ -1062,7 +1088,12 @@ function deviceSay(text, opt) {
 var Rec = {
   stream: null, ctx: null, proc: null, mr: null, chunks: [], pcm: [], on: false, level: 0, noise: 0.01,
   init: async function () {
-    if (this.stream && this.stream.active) { if (this.ctx.state !== 'running') await this.ctx.resume(); return; }
+    var tr = this.stream && this.stream.getAudioTracks()[0];
+    if (this.stream && this.stream.active && tr && tr.readyState === 'live' && !tr.muted) { if (this.ctx.state !== 'running') await this.ctx.resume(); return; }
+    // 앱을 껐다 켜거나 전화가 오면 마이크가 끊긴다 → 새로 연결
+    if (this.stream) { try { this.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+    if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
+    this.stream = null; this.ctx = null;
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     var AC = window.AudioContext || window.webkitAudioContext, self = this;
     this.ctx = new AC();
@@ -1072,7 +1103,7 @@ var Rec = {
       var d = e.inputBuffer.getChannelData(0), s = 0;
       for (var i = 0; i < d.length; i += 4) s += d[i] * d[i];
       self.level = Math.sqrt(s / (d.length / 4));
-      if (self.on) self.pcm.push(new Float32Array(d));
+      if (self.on) { self.pcm.push(new Float32Array(d)); if (self.level > self.peak) self.peak = self.level; }
     };
     src.connect(this.proc); this.proc.connect(this.ctx.destination);
     if (this.ctx.state !== 'running') await this.ctx.resume();
@@ -1084,7 +1115,7 @@ var Rec = {
     return '';
   },
   start: function () {
-    this.pcm = []; this.chunks = []; this.on = true; this.t0 = Date.now();
+    this.pcm = []; this.chunks = []; this.on = true; this.t0 = Date.now(); this.peak = 0;
     var mt = this.mime(), self = this;
     if (mt !== null) {
       try {
@@ -1100,7 +1131,7 @@ var Rec = {
       var finish = function () {
         var wav = encodeWav(self.pcm, self.ctx.sampleRate);
         var blob = self.chunks.length ? new Blob(self.chunks, { type: (self.chunks[0].type || 'audio/webm') }) : null;
-        done({ wav: wav, clip: blob || wav, sec: (Date.now() - self.t0) / 1000 });
+        done({ wav: wav, clip: blob || wav, sec: (Date.now() - self.t0) / 1000, peak: self.peak, frames: self.pcm.length });
       };
       if (self.mr && self.mr.state !== 'inactive') { self.mr.onstop = finish; try { self.mr.stop(); } catch (e) { finish(); } }
       else finish();
@@ -1133,12 +1164,21 @@ function encodeWav(chunks, rate) {
   return new Blob([buf], { type: 'audio/wav' });
 }
 // 버튼 하나로: 누르면 시작, 말을 멈추면(또는 다시 누르면) 끝. 소리 크기에 맞춰 막대가 춤춘다
+// 마이크에서 소리가 아예 안 들어오면(0에 가까움) 연결 문제 → 다시 연결하고 이유를 알려 준다
+function deadMic(take) {
+  if (!take || (take.frames && take.peak > 0.0015)) return false;
+  try { Rec.stream && Rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+  Rec.stream = null; Rec.init().catch(function () {});
+  return inAppBrowser() ? '마이크 소리가 안 들어와요 😢 화면 위 주황 버튼으로 ' + (/iPhone|iPad/i.test(navigator.userAgent) ? 'Safari' : '크롬') + '에서 열어 주세요'
+    : '마이크 소리가 안 들어와요. 다른 앱(통화·음악)을 끄고 다시 눌러 주세요. 계속 안 되면 앱을 껐다 켜 주세요';
+}
 function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
   return new Promise(function (resolve) {
     var heard = false, quietSince = 0, stopped = false, t0 = Date.now(), bars = [];
     eq.innerHTML = ''; for (var b = 0; b < 13; b++) { var i = document.createElement('i'); eq.appendChild(i); bars.push(i); }
     eq.hidden = false; btn.disabled = false; btn.classList.add('on'); lab.textContent = '듣고 있어요… 다 읽으면 잠깐 멈춰요';
     if (whale) setWhale(whale, 'listen');
+    if (Rec.ctx && Rec.ctx.state !== 'running') { try { Rec.ctx.resume(); } catch (e) {} }
     Rec.start(); sfx('tap');
     var hist = [];
     var tick = setInterval(function () {
@@ -1316,7 +1356,8 @@ async function readTake() {
   stopAudio(); var i = S.idx, it = S.items[i], sess = S;
   var take = await recordOnce($('#micBtn'), $('#micLab'), $('#eq'), $('#pulse'), '#coachW', it.kind === 'word' ? 6 : 16);
   if (S !== sess || S.idx !== i) return;
-  if (!take.wav) { micIdle(); setWhale('#coachW', 'oops'); $('#coachSay').textContent = '목소리가 잘 안 들렸어요. 조금 더 크게!'; return; }
+  var dm = deadMic(take);
+  if (dm || !take.wav) { micIdle(); setWhale('#coachW', 'oops'); $('#coachSay').textContent = dm || '목소리가 잘 안 들렸어요. 조금 더 크게!'; return; }
   var res = S.res[i], seq = (res.seq = (res.seq || 0) + 1);
   res.tries++; res.pending = (res.pending || 0) + 1;
   res.last = { pending: true, scores: {}, words: [], clip: take.clip };
@@ -1331,8 +1372,10 @@ async function readTake() {
     if (PS.ready) {
       j = await phoneAssess(take.wav, it.en);
       if (!(j && (j.success || j.error === 'no-speech'))) j = null; // 사전에 없는 단어 등 → 서버로
+      else if (j.error === 'no-speech' && take.peak > 0.05) j = null; // 크게 말했는데 못 알아들으면 서버에도 물어본다
     }
-    for (var t = 0; t < 2 && !(j && (j.success || j.error === 'no-speech')); t++) {
+    for (var t = 0; t < 3 && !(j && (j.success || j.error === 'no-speech')); t++) {
+      if (t) await sleep(t * 4000); // 채점 서버가 자고 있으면 깨어나는 데 시간이 걸린다
       try {
         var r = await fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code) + '&ref=' + encodeURIComponent(it.en), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav });
         j = await r.json();
@@ -1557,7 +1600,8 @@ async function talkTake() {
   stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic');
   var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 12);
   if (S !== sess || S.tIdx !== k) return;
-  if (!take.wav) { tIdle(); $('#tLab').textContent = '목소리가 안 들렸어요. 조금 더 크게 물어봐요!'; return; }
+  var dm2 = deadMic(take);
+  if (dm2 || !take.wav) { tIdle(); $('#tLab').textContent = dm2 || '목소리가 안 들렸어요. 조금 더 크게 물어봐요!'; return; }
   t.tries++; t.best = { clip: take.clip, wav: take.wav }; t.sent = false; // 마지막에 한 녹음을 쓴다
   b.disabled = true; $('#tLab').textContent = CHEER[(k + t.tries) % CHEER.length]; sfx('good'); setWhale('#talkW', 'cheer'); praise('ask');
   await sleep(900); if (S !== sess || S.tIdx !== k) return;
