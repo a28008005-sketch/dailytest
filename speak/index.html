@@ -400,6 +400,14 @@ details.pick summary::-webkit-details-marker{display:none}
 .sent.ok{background:var(--greenbg);color:var(--greenink)}
 .sent.err{background:var(--redbg);color:var(--redink)}
 .weak{display:flex;gap:8px;flex-wrap:wrap}
+.whaley.me svg{width:100%;height:100%;display:block;overflow:visible}
+.praise{position:fixed;left:50%;top:14px;z-index:70;display:flex;align-items:center;gap:10px;background:#fff;border-radius:24px;padding:8px 18px 8px 8px;box-shadow:0 10px 30px rgba(20,60,120,.28);border:3px solid #ffd45e;transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.3,1.6,.5,1);max-width:calc(100% - 32px);pointer-events:none}
+.praise.on{transform:translate(-50%,0)}
+.praise img{width:68px;height:68px;object-fit:contain;flex:none;animation:jump .75s cubic-bezier(.3,1.6,.5,1) infinite}
+.praise b{display:block;white-space:nowrap;font-family:var(--f-e);font-weight:900;font-size:22px;color:var(--ink);line-height:1.1}
+.praise small{display:block;font-size:14px;font-weight:800;color:var(--ink2);margin-top:3px}
+.praise i{font-style:normal;font-family:var(--f-e);font-weight:900;font-size:12px;color:#b8860b}
+.cast .cm .mf svg{width:44px;height:44px;display:block}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:18px;padding:13px 20px;font-weight:800;font-size:15px;z-index:60;max-width:calc(100% - 32px);text-align:center;animation:up .3s both}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:70}
 @media (max-width:400px){.tile b{font-size:25px}.stat b{font-size:20px}.stat .ic{font-size:20px}.micwrap,.micbtn{width:116px;height:116px}.stage-hero .whaley{width:124px;height:124px}.say{font-size:18px}}
@@ -508,7 +516,7 @@ details.pick summary::-webkit-details-marker{display:none}
     <div class="steps"><div id="sgW">🔤 단어</div><div id="sgS">📖 문장</div><div id="sgT">💬 AI 대화</div></div></div>
   <main class="wrap">
     <div class="nums" id="nums"></div>
-    <div class="coach"><div data-whaley="happy" id="coachW" style="width:86px;height:86px;flex:none"></div><div class="bub" id="coachSay">잘 듣고 따라 읽어 봐요!</div></div>
+    <div class="coach"><div data-whaley="happy" data-me id="coachW" style="width:86px;height:86px;flex:none"></div><div class="bub" id="coachSay">잘 듣고 따라 읽어 봐요!</div></div>
 
     <section class="card read">
       <div class="top"><span class="kind" id="rKind"></span><span class="try" id="rTry"></span></div>
@@ -526,7 +534,7 @@ details.pick summary::-webkit-details-marker{display:none}
     </section>
 
     <section class="card res" id="resBox" hidden>
-      <div class="band"><div data-whaley="cheer" id="resW" style="width:74px;height:74px;flex:none;margin:-8px 0 -10px -6px"></div><h3 id="resMsg"></h3><div class="score" id="resScore"></div></div>
+      <div class="band"><div data-whaley="cheer" data-me id="resW" style="width:74px;height:74px;flex:none;margin:-8px 0 -10px -6px"></div><h3 id="resMsg"></h3><div class="score" id="resScore"></div></div>
       <div class="body">
         <div class="tiles" id="tiles"></div>
         <div id="radarBox"></div>
@@ -554,7 +562,7 @@ details.pick summary::-webkit-details-marker{display:none}
   <main class="wrap">
     <!-- 1) 배우기 -->
     <section id="dlLearn">
-      <div class="coach"><div data-whaley="happy" id="talkW" style="width:96px;height:96px;flex:none"></div>
+      <div class="coach"><div data-whaley="happy" data-me id="talkW" style="width:96px;height:96px;flex:none"></div>
         <div class="bub" id="dlSay">오늘 배운 걸로 대화를 만들고 있어요…</div></div>
       <div class="cast" id="dlCast"></div>
       <section class="card">
@@ -627,7 +635,7 @@ details.pick summary::-webkit-details-marker{display:none}
 <div id="vDone" hidden>
   <main class="wrap finale">
     <div class="cheer" aria-hidden="true"><img src="../arcade/img/crab_happy.webp" alt=""><img src="../arcade/img/octo_happy.webp" alt="">
-      <div data-whaley="cheer" style="width:150px;height:150px"></div>
+      <div data-whaley="cheer" data-me style="width:150px;height:150px"></div>
       <img src="../arcade/img/turtle_happy.webp" alt=""><img src="../arcade/img/seal_happy.webp" alt=""></div>
     <h1 id="dHello">오늘 항해 성공!</h1>
     <div class="bigstars" id="dStars"></div>
@@ -654,6 +662,7 @@ details.pick summary::-webkit-details-marker{display:none}
 </div>
 
 <div class="toast" id="toast" hidden></div>
+<div class="praise" id="praise" aria-live="polite"><img id="prImg" alt=""><div><i id="prWho"></i><b id="prEn"></b><small id="prKo"></small></div></div>
 
 <script src="audio-map.js"></script>
 <script src="free-sets.js"></script>
@@ -689,7 +698,10 @@ function post(path, body) {
 var toastT = 0;
 function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 2800); }
 function todayStr() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
-function show(id) { ['vLogin', 'vHome', 'vMake', 'vRead', 'vTalk', 'vDone', 'vCard'].forEach(function (v) { $('#' + v).hidden = v !== id; }); window.scrollTo(0, 0); }
+function show(id) {
+  ['vLogin', 'vHome', 'vMake', 'vRead', 'vTalk', 'vDone', 'vCard'].forEach(function (v) { $('#' + v).hidden = v !== id; }); window.scrollTo(0, 0);
+  $$('#' + id + ' [data-me]').forEach(function (el) { setWhale(el, el.dataset.st || el.getAttribute('data-whaley')); }); // 꾸민 캐릭터가 바로 보이게
+}
 
 /* ═══ 웨일리 (게임과 같은 그림, 표정별) ═══ */
 var IMG = '../arcade/img/';
@@ -701,9 +713,19 @@ function mountWhales() {
     setWhale(el, el.getAttribute('data-whaley'));
   });
 }
+// 학습 화면(data-me)에는 웨일리 대신 내 캐릭터가 상황에 맞는 표정으로 나온다
+var MOOD = { listen: 'listen', think: 'think', cheer: 'cheer', oops: 'oops' };
 function setWhale(el, state) {
   if (typeof el === 'string') el = $(el); if (!el) return;
-  var img = el.querySelector('img'); if (!img) return;
+  el.dataset.st = state;
+  if (el.hasAttribute('data-me') && window.WhaleAvatar && !SAMPLE) {
+    var look = (typeof AV !== 'undefined' && AV && AV.look) || null, mk = state + '|' + JSON.stringify(look);
+    if (el.dataset.mk !== mk) { el.innerHTML = '<div class="whaley me">' + WhaleAvatar.svg(look, { mood: MOOD[state], label: '내 캐릭터' }) + '</div>'; el.dataset.mk = mk; }
+    el.firstChild.className = 'whaley me s-' + state;
+    return;
+  }
+  var img = el.querySelector('img');
+  if (!img) { el.innerHTML = '<img class="whaley" alt="웨일리" draggable="false">'; img = el.firstChild; el.dataset.mk = ''; }
   var src = IMG + (WHALE[state] || 'whale') + '.webp';
   if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   img.className = 'whaley s-' + state;
@@ -1173,7 +1195,22 @@ var SEA_CAST = {
   coco: { name: 'Coco', ko: '코코', img: 'clown', voice: 1.18 }
 };
 var LEVEL_CAST = { phonics: ['whaley', 'crabby'], lv240: ['whaley', 'crabby', 'tako'], lv520: ['whaley', 'tako', 'shelly'], lv860: ['whaley', 'shelly', 'pobi'], lv1240: ['whaley', 'pobi', 'coco', 'tako'], lv1680: ['whaley', 'crabby', 'tako', 'shelly', 'pobi', 'coco'] };
-function castOf() { return LEVEL_CAST[day().L] || LEVEL_CAST.lv240; }
+function castOf() { return ['whaley']; } // 대화 상대는 웨일리
+function praiseCast() { var c = (LEVEL_CAST[day().L] || LEVEL_CAST.lv240).filter(function (x) { return x !== 'whaley'; }); return c.length ? c : ['crabby']; }
+// 잘했을 때 레벨별 바다 친구가 튀어나와 칭찬한다
+var PRAISE = {
+  big: [['Wow, perfect!', '완벽해요! 원어민 같아요!'], ['Amazing!', '대단해요!'], ['You are a star!', '최고의 스타!'], ['Super duper!', '짱짱이에요!']],
+  good: [['Great job!', '아주 잘했어요!'], ['Nice!', '좋아요!'], ['Well done!', '잘했어요!'], ['Keep going!', '이대로 쭉!']],
+  ask: [['Good question!', '질문 멋졌어요!'], ['So brave!', '자신감 최고!'], ['Loud and clear!', '목소리 또렷해요!'], ['Nice asking!', '잘 물어봤어요!']]
+};
+var praiseT, praiseN = 0;
+function praise(kind) {
+  var list = PRAISE[kind] || PRAISE.good, line = list[Math.floor(Math.random() * list.length)];
+  var pc = praiseCast(), c = cm(pc[praiseN++ % pc.length]), el = $('#praise');
+  $('#prImg').src = IMG + c.img + '_happy.webp'; $('#prWho').textContent = c.name + ' 🎉'; $('#prEn').textContent = line[0]; $('#prKo').textContent = line[1];
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(praiseT); praiseT = setTimeout(function () { el.classList.remove('on'); }, 2600);
+}
 function cm(id) { return SEA_CAST[id] || SEA_CAST.whaley; }
 // 질문 그림: AI가 고른 이모지가 없으면 문장 속 단어로 고른다
 var EMO = { bag: '🎒', pencil: '✏️', pen: '🖊️', book: '📘', eraser: '🧽', ruler: '📏', desk: '🪑', chair: '🪑', cap: '🧢', hat: '👒', shirt: '👕', skirt: '👗', dress: '👗', pants: '👖', socks: '🧦', shoes: '👟', jacket: '🧥', glasses: '👓', red: '🔴', blue: '🔵', yellow: '🟡', green: '🟢', pink: '🩷', purple: '🟣', orange: '🟠', black: '⚫', white: '⚪', brown: '🟤', color: '🎨', apple: '🍎', banana: '🍌', grape: '🍇', grapes: '🍇', milk: '🥛', juice: '🧃', water: '💧', pizza: '🍕', bread: '🍞', cake: '🍰', egg: '🥚', rice: '🍚', candy: '🍬', cookie: '🍪', ice: '🍦', hungry: '😋', eat: '🍽️', lunch: '🍱', breakfast: '🥞', dinner: '🍲', cat: '🐱', dog: '🐶', fish: '🐟', bird: '🐦', rabbit: '🐰', lion: '🦁', tiger: '🐯', monkey: '🐵', bear: '🐻', duck: '🦆', pig: '🐷', cow: '🐮', horse: '🐴', elephant: '🐘', frog: '🐸', sun: '☀️', sunny: '☀️', rain: '🌧️', rainy: '🌧️', snow: '❄️', snowy: '❄️', cloudy: '☁️', windy: '🌬️', hot: '🥵', cold: '🥶', weather: '🌤️', ball: '⚽', soccer: '⚽', baseball: '⚾', basketball: '🏀', swim: '🏊', swimming: '🏊', run: '🏃', dance: '💃', sing: '🎤', piano: '🎹', guitar: '🎸', draw: '🖍️', play: '🎮', game: '🎮', read: '📖', bike: '🚲', car: '🚗', bus: '🚌', train: '🚆', school: '🏫', home: '🏠', house: '🏠', park: '🌳', zoo: '🦒', beach: '🏖️', sea: '🌊', happy: '😄', sad: '😢', angry: '😠', tired: '😴', sleepy: '😴', sick: '🤒', fine: '😊', time: '⏰', clock: '⏰', birthday: '🎂', old: '🎂', family: '👨‍👩‍👧', mom: '👩', dad: '👨', sister: '👧', brother: '👦', friend: '🧑‍🤝‍🧑', teacher: '🧑‍🏫', toy: '🧸', robot: '🤖', doll: '🪆', flower: '🌸', tree: '🌳', star: '⭐', moon: '🌙', monday: '📅', sunday: '📅', today: '📅', name: '📛', where: '🗺️', big: '🐘', small: '🐭', tall: '🦒', short: '🐭' };
@@ -1372,8 +1409,8 @@ function renderResult(att, fresh) {
   $('#bNext').textContent = S.idx < S.items.length - 1 ? '계속하기' : S.sample || S.free ? '🎁 점수 보기' : '💬 AI 대화로!';
   if (fresh) {
     if (att.noScore) { setWhale('#coachW', 'happy'); $('#coachSay').textContent = '잘 읽었어요! 다음으로 가요 🎧'; sfx('good'); }
-    else if (p >= 90) { sfx('great'); confetti(110); setWhale('#coachW', 'cheer'); $('#coachSay').textContent = '우와! 원어민 같아요! 🎉'; }
-    else if (p >= 80) { sfx('good'); setWhale('#coachW', 'cheer'); $('#coachSay').textContent = '아주 좋아요! 👏'; }
+    else if (p >= 90) { sfx('great'); confetti(110); setWhale('#coachW', 'cheer'); $('#coachSay').textContent = '우와! 원어민 같아요! 🎉'; praise('big'); }
+    else if (p >= 80) { sfx('good'); setWhale('#coachW', 'cheer'); $('#coachSay').textContent = '아주 좋아요! 👏'; praise('good'); }
     else if (p >= 65) { sfx('good'); setWhale('#coachW', 'happy'); $('#coachSay').textContent = '좋아요! 빨간 소리만 고치면 완벽!'; }
     else { sfx('soft'); setWhale('#coachW', 'oops'); $('#coachSay').textContent = '괜찮아요! 천천히 듣고 다시 해 봐요'; }
   }
@@ -1461,7 +1498,7 @@ function sayLine(l) { return speak(l.en, l.who === 'kid' ? {} : { voice: cm(l.wh
 async function startTalk() {
   show('vTalk'); stopAudio(); var sess = S;
   $('#dlLearn').hidden = false; $('#dlPlay').hidden = true; $('#dlGo').disabled = true; $('#dlCast').innerHTML = '';
-  $('#dlScript').innerHTML = '<div class="muted" style="text-align:center;padding:20px"><span class="spin"></span>웨일리가 바다 친구들을 부르는 중…</div>';
+  $('#dlScript').innerHTML = '<div class="muted" style="text-align:center;padding:20px"><span class="spin"></span>웨일리가 대화를 준비하는 중…</div>';
   setWhale('#talkW', 'think'); $('#dlSay').textContent = '오늘 배운 걸로 대화를 만들고 있어요…';
   if (!sess.dlg) await Promise.race([sess.dlgP, sleep(15000)]);
   if (S !== sess) return;
@@ -1469,14 +1506,15 @@ async function startTalk() {
   var L = sess.dlg.lines, cast = sess.dlg.cast || castOf();
   $('#tCnt').textContent = '대화 ' + L.length + '문장';
   $('#tProg').style.width = Math.max(4, doneCount() / (S.items.length + pairs().length) * 100) + '%';
-  $('#dlCast').innerHTML = cast.map(function (id, i) { var c = cm(id); return '<div class="cm" style="animation-delay:' + (i * 0.12) + 's"><img src="../arcade/img/' + c.img + '_happy.webp" alt="">' + esc(c.name) + '</div>'; }).join('');
+  $('#dlCast').innerHTML = '<div class="cm"><span class="mf">' + myFace(44) + '</span>' + esc(me.name || '나') + '</div><div class="cm" style="animation-delay:.12s;padding:6px 10px">💬</div>' +
+    cast.map(function (id, i) { var c = cm(id); return '<div class="cm" style="animation-delay:' + (0.24 + i * 0.12) + 's"><img src="../arcade/img/' + c.img + '_happy.webp" alt="">' + esc(c.name) + '</div>'; }).join('');
   $('#dlTitle').textContent = '💬 ' + (sess.dlg.title || '오늘의 대화');
   $('#dlScript').innerHTML = L.map(function (l, k) { return lineHtml(l, k); }).join('');
   $$('#dlScript [data-say]').forEach(function (b) { b.onclick = function () { sayLine(L[+b.dataset.say]); }; });
   setWhale('#talkW', 'happy');
-  $('#dlSay').innerHTML = '오늘은 <b style="color:#b01361">네가 질문하는 날!</b><br>분홍 칸처럼 친구들에게 물어보면,<br>친구들이 대답해 줄 거야 🐙🦀';
+  $('#dlSay').innerHTML = '오늘은 <b style="color:#b01361">내가 질문하는 날!</b><br>분홍 칸처럼 웨일리에게 물어보면,<br>웨일리가 대답해 줄 거야 🐳<br><small style="color:var(--ink2)">크게 잘 물어보면 바다 친구들이 응원하러 와요!</small>';
   $('#dlGo').disabled = false;
-  speak('Hi! Ask us questions!');
+  speak('Hi! Ask me questions!');
 }
 $('#dlPlayAll').onclick = async function () {
   var b = $('#dlPlayAll'); if (b.dataset.on) { delete b.dataset.on; stopAudio(); b.textContent = '▶ 대화 듣기'; return; }
@@ -1496,6 +1534,7 @@ async function playTurn() {
   $('#tCnt').textContent = '질문 ' + (k + 1) + '/' + pairs().length;
   $('#tProg').style.width = Math.max(4, (doneCount() + k) / (S.items.length + pairs().length) * 100) + '%';
   $('#dlAfter').hidden = true; $('#dlFBub').hidden = true;
+  setWhale('#talkW', 'happy');
   $('#dlScene').innerHTML = splitEmoji(P.scene).slice(0, 4).map(function (e) { return '<span>' + e + '</span>'; }).join('');
   setFriend(P.who, 'swim'); $('.friend').classList.remove('talk');
   var t = S.talk[k] || (S.talk[k] = { kid: P.kid.en, kidKo: P.kid.ko, ai: P.ai.en, aiKo: P.ai.ko, who: P.who, scene: P.scene, tries: 0, clip: S.items.length + k, best: null });
@@ -1519,8 +1558,8 @@ async function talkTake() {
   if (S !== sess || S.tIdx !== k) return;
   if (!take.wav) { tIdle(); $('#tLab').textContent = '목소리가 안 들렸어요. 조금 더 크게 물어봐요!'; return; }
   t.tries++; t.best = { clip: take.clip, wav: take.wav }; t.sent = false; // 마지막에 한 녹음을 쓴다
-  b.disabled = true; $('#tLab').textContent = CHEER[(k + t.tries) % CHEER.length]; sfx('good');
-  await sleep(500); if (S !== sess || S.tIdx !== k) return;
+  b.disabled = true; $('#tLab').textContent = CHEER[(k + t.tries) % CHEER.length]; sfx('good'); setWhale('#talkW', 'cheer'); praise('ask');
+  await sleep(900); if (S !== sess || S.tIdx !== k) return;
   friendAnswers(k);
 }
 // 내 질문을 했으니 → 친구가 대답한다
@@ -1593,7 +1632,7 @@ var MIX_N = 80; // 대화 음성은 80번 조각으로 올린다
 
 /* ═══ 내 학생증 · 캐릭터 꾸미기 · 진주 상점 ═══ */
 var AV = LS.get('avatar', null); // { look, owned, nick, pearls, madeAt }
-var CARD_TABS = [['hair', '💇 머리'], ['hc', '🎨 머리색'], ['eyes', '👀 눈'], ['mouth', '👄 입'], ['cheek', '😊 볼'], ['skin', '🧑 피부'], ['outfit', '👕 옷'], ['hat', '🎩 모자'], ['glasses', '🕶️ 안경'], ['face', '✨ 얼굴'], ['pet', '🐙 친구'], ['bg', '🖼️ 배경']];
+var CARD_TABS = [['hair', '💇 머리'], ['hc', '🎨 머리색'], ['eyes', '👀 눈'], ['mouth', '👄 입'], ['acc', '🎀 머리핀'], ['glasses', '👓 안경'], ['hat', '🎩 모자'], ['outfit', '👕 옷'], ['cheek', '😊 볼'], ['skin', '🧑 피부'], ['face', '✨ 얼굴'], ['pet', '🐙 어깨 친구'], ['bg', '🖼️ 배경']];
 var card = null; // 꾸미는 중인 것
 function owns(part, id) { return !WhaleAvatar.price(part, id) || (AV && (AV.owned || []).indexOf(WhaleAvatar.key(part, id)) >= 0); }
 function pearlsLeft() { return AV && AV.pearls ? AV.pearls.left : 0; }

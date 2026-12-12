@@ -294,9 +294,9 @@ const envD = { ...env, ANTHROPIC_API_KEY: '', AI: { run: async (model, input) =>
 } } };
 r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dayId: 'lv240-V1U1D1', items: dayItems }, envD);
 assert.equal(r.success, true); assert.equal(r.engine, 'cloudflare'); assert.equal(r.count, 4);
-assert.equal(r.lines.length, 4); assert.equal(r.order, 'kid'); assert.deepEqual(r.cast, ['whaley', 'crabby', 'tako']);
-// 아이가 먼저 묻고 바다 친구가 대답 · 없는 친구(shark)는 출연진으로 바꾼다 · 그림은 이모지만
-assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'crabby']);
+assert.equal(r.lines.length, 4); assert.equal(r.order, 'kid'); assert.deepEqual(r.cast, ['whaley']);
+// 아이가 먼저 묻고 웨일리가 대답 · 없는 친구(shark)는 웨일리로 바꾼다 · 그림은 이모지만
+assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'whaley']);
 assert.equal(r.lines[0].to, 'whaley'); assert.equal(r.lines[0].scene, '🖊️'); assert.equal(r.lines[3].en, 'Yes, it is a ruler.');
 assert.equal(r.title, '문구점에서');
 // 레벨별 줄 수
@@ -307,9 +307,9 @@ for (const [lv, n] of [['phonics', 2], ['520', 6], ['860', 8], ['1240', 10], ['1
 // AI 가 없으면 교재의 묻고-답하기 짝으로
 r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
 assert.equal(r.engine, 'textbook'); assert.deepEqual(r.lines.map(l => l.en), ['What is it?', "It's a pen.", 'What is it?', "It's a ruler."]);
-assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'crabby']);
-// 레벨이 오르면 새 친구가 나온다
-assert.deepEqual((await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '1680', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null })).cast.length, 6);
+assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'whaley']);
+// 어느 레벨이든 대화 상대는 웨일리
+assert.deepEqual((await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '1680', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null })).cast, ['whaley']);
 // 원생이 아니면 안 됨
 assert.equal((await postJson('/api/speak/talk', { code: 'ZZ9999', mode: 'dialog', level: '240', items: dayItems }, envD)).success, false);
 // 무료 음성: Azure 없으면 Cloudflare AI 음성
@@ -338,8 +338,8 @@ r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'get' });
 assert.equal(r.success, true); assert.equal(r.look, null);
 const earned0 = r.pearls.earned; assert.ok(earned0 >= 42, 'earned ' + earned0);
 // 안 산 물건은 저장할 때 빠진다
-r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'save', look: { hair: 'pig', hat: 'crown', eyes: 'star' }, nick: 'Happy Pickle<3' });
-assert.equal(r.success, true); assert.equal(r.look.hair, 'pig'); assert.equal(r.look.hat, undefined); assert.equal(r.nick, 'Happy Pickle');
+r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'save', look: { hair: 'pig', hat: 'crown', eyes: 'star', acc: 'whaleclip' }, nick: 'Happy Pickle<3' });
+assert.equal(r.success, true); assert.equal(r.look.hair, 'pig'); assert.equal(r.look.hat, undefined); assert.equal(r.look.acc, 'whaleclip'); assert.equal(r.nick, 'Happy Pickle');
 // 사기 → 진주가 줄고, 산 물건은 저장된다
 r = await postJson('/api/speak/avatar', { code: 'GR2831', action: 'buy', item: 'hat:cat' });
 assert.equal(r.success, true); assert.ok(r.owned.includes('hat:cat')); assert.equal(r.pearls.left, earned0 - 30);

@@ -2780,7 +2780,7 @@ const TALK_F_SCHEMA = {
   additionalProperties: false,
 };
 
-// 대화문 줄 수: 파닉스 2 · 240 4 · 520 6 · 860 8 · 1240 10 · 1680 12 (아이가 묻고 → 바다 친구가 대답, 아이 먼저)
+// 대화문 줄 수: 파닉스 2 · 240 4 · 520 6 · 860 8 · 1240 10 · 1680 12 (아이가 묻고 → 웨일리가 대답, 아이 먼저)
 const DIALOG_LINES = { phonics: 2, '파닉스': 2, Phonics: 2, '240': 4, '520': 6, '860': 8, '1240': 10, '1680': 12 };
 function dialogLines(level) { return DIALOG_LINES[String(level || '').replace(/^lv/, '')] || 4; }
 
@@ -2793,9 +2793,9 @@ const SEA_CAST = {
   pobi: { name: 'Pobi', ko: '포비', persona: 'a playful seal who loves balls, sports and clapping' },
   coco: { name: 'Coco', ko: '코코', persona: 'a clownfish who loves jokes and hiding in sea anemones' },
 };
+// 대화 상대는 웨일리 한 명 (바다 친구들은 앱에서 칭찬할 때 나온다)
 const LEVEL_CAST = {
-  phonics: ['whaley', 'crabby'], '240': ['whaley', 'crabby', 'tako'], '520': ['whaley', 'tako', 'shelly'],
-  '860': ['whaley', 'shelly', 'pobi'], '1240': ['whaley', 'pobi', 'coco', 'tako'], '1680': ['whaley', 'crabby', 'tako', 'shelly', 'pobi', 'coco'],
+  phonics: ['whaley'], '240': ['whaley'], '520': ['whaley'], '860': ['whaley'], '1240': ['whaley'], '1680': ['whaley'],
 };
 function levelCast(level) {
   const k = String(level || '').replace(/^lv/, '');
@@ -2898,7 +2898,7 @@ async function speakDialog(env, payload) {
     .filter(x => x.en);
   const dayId = clip(payload.dayId, 40);
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://dialog.cache/v2/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + n);
+  const key = new Request('https://dialog.cache/v3/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + n);
   if (cache && dayId) {
     const hit = await cache.match(key);
     if (hit) return Object.assign(await hit.json(), { cached: true });
@@ -3107,17 +3107,21 @@ async function speakFinish(env, payload) {
 const PEARL = { done: 10, stopped: 3, talk: 2, great: 1, greatAt: 90, dayCap: 60, starter: 30 };
 // 가격은 앱 speak/avatar.js 와 같아야 한다 (speak.test.mjs 가 확인)
 const AVATAR_PRICES = {
-  'skin:alien': 40, 'skin:smurf': 40, 'hair:mohawk': 30, 'hair:afro': 40,
+  'hair:mohawk': 30, 'hair:afro': 40,
   'hc:pink': 20, 'hc:blue': 20, 'hc:green': 20, 'hc:purple': 20,
-  'eyes:heart': 30, 'eyes:spiral': 30, 'eyes:money': 40, 'mouth:teeth': 25, 'mouth:kiss': 25, 'cheek:red': 15,
-  'outfit:pajama': 40, 'outfit:pirate': 60, 'outfit:tux': 70, 'outfit:hero': 90, 'outfit:dino': 120,
+  'eyes:heart': 30, 'eyes:spiral': 30, 'eyes:money': 40,
+  'mouth:teeth': 25, 'mouth:kiss': 25,
+  'acc:ribbon': 15, 'acc:flower': 20, 'acc:starpin': 20, 'acc:heartpin': 25,
+  'glasses:goggle': 40, 'glasses:sun': 40, 'glasses:star': 50, 'glasses:groucho': 70,
   'hat:sprout': 20, 'hat:cat': 30, 'hat:party': 30, 'hat:bunny': 40, 'hat:chef': 50, 'hat:poop': 50, 'hat:pirate': 60, 'hat:crown': 80, 'hat:whale': 100,
-  'glasses:round': 20, 'glasses:goggle': 40, 'glasses:sun': 40, 'glasses:star': 50, 'glasses:groucho': 70,
+  'outfit:pajama': 40, 'outfit:pirate': 60, 'outfit:tux': 70, 'outfit:hero': 90, 'outfit:dino': 120,
+  'cheek:red': 15,
+  'skin:alien': 40, 'skin:smurf': 40,
   'face:bandaid': 15, 'face:snot': 25, 'face:mustache': 30, 'face:sticker': 20,
   'pet:crab': 70, 'pet:octo': 90, 'pet:turtle': 90, 'pet:seal': 110, 'pet:whale': 150,
   'bg:sea': 30, 'bg:stars': 30, 'bg:rainbow': 50,
 };
-const AVATAR_PARTS = ['skin', 'hair', 'hc', 'eyes', 'mouth', 'cheek', 'outfit', 'hat', 'glasses', 'face', 'pet', 'bg'];
+const AVATAR_PARTS = ['skin', 'hair', 'hc', 'eyes', 'mouth', 'cheek', 'outfit', 'hat', 'glasses', 'face', 'acc', 'pet', 'bg'];
 function cleanLook(look) {
   const o = {};
   if (!look || typeof look !== 'object') return o;
