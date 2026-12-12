@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea">
+<title>PhonoGym · 영어 소리 근육 트레이닝</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --card:#fffdf9; --ink:#141414; --sub:#6d6a63; --line:#e6e1d6;
+  --lime:#d6ff4a; --violet:#7a5cff; --coral:#ff6a48; --sky:#5cc8ff; --mint:#3fd8a5; --sun:#ffc93c;
+  --r:26px;
+  --en:'Bricolage Grotesque','Pretendard Variable',system-ui,sans-serif;
+  --ko:'Pretendard Variable',Pretendard,system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ko);word-break:keep-all}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 16px 110px;position:relative}
+.en{font-family:var(--en);letter-spacing:-.02em}
+.muted{color:var(--sub)}
+.view{display:none;animation:in .35s ease}
+.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--en);font-weight:800;font-size:22px;letter-spacing:-.04em}
+.logo i{width:30px;height:30px;border-radius:10px;background:var(--ink);display:grid;place-items:center;font-style:normal}
+.logo i b{width:12px;height:12px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(214,255,74,.25)}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px}
+.kidchip{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:14px}
+.ava{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:17px}
+.back{width:42px;height:42px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:18px}
+
+/* cards */
+.card{background:var(--card);border-radius:var(--r);padding:18px;border:1px solid var(--line)}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bento .wide{grid-column:span 2}
+h1{font-family:var(--en);font-size:34px;line-height:1.02;margin:4px 0 6px;letter-spacing:-.04em;font-weight:800}
+h2{font-family:var(--en);font-size:22px;margin:0;letter-spacing:-.03em;font-weight:800}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sub);font-family:var(--en)}
+
+/* hero */
+.hero{background:var(--ink);color:#fff;border:0;position:relative;overflow:hidden;padding:22px}
+.hero .eyebrow{color:#a9a69e}
+.hero h1{color:#fff}
+.hero .blob{position:absolute;right:-40px;top:-40px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--lime),#9be000 60%,transparent 61%);opacity:.95}
+.hero .blob2{position:absolute;right:70px;top:96px;width:70px;height:70px;border-radius:50%;background:var(--violet);filter:blur(2px)}
+.plan{display:flex;flex-direction:column;gap:8px;margin-top:16px;position:relative}
+.plan .st{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.08)}
+.plan .st .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:rgba(255,255,255,.12)}
+.plan .st.done .n{background:var(--lime);color:var(--ink)}
+.plan .st b{font-family:var(--en);font-size:16px}
+.plan .st small{display:block;color:#b9b6ae;font-size:12px}
+.plan .st .t{margin-left:auto;font-size:12px;color:#b9b6ae}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:16px;border-radius:999px;background:var(--lime);color:var(--ink);font-weight:800;font-size:17px;font-family:var(--en);position:relative}
+.go.dark{background:var(--ink);color:#fff}
+.go.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.go:active{transform:scale(.98)}
+
+/* stat tiles */
+.stat{display:flex;flex-direction:column;gap:6px}
+.stat .v{font-family:var(--en);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.stat .v small{font-size:14px;color:var(--sub);font-weight:700}
+.week{display:flex;gap:5px;margin-top:4px}
+.week span{flex:1;height:26px;border-radius:8px;background:#eee9de;display:grid;place-items:center;font-size:10px;color:var(--sub);font-weight:700}
+.week span.on{background:var(--coral);color:#fff}
+.week span.today{outline:2px solid var(--ink);outline-offset:1px}
+
+/* stage list */
+.stages{display:flex;flex-direction:column;gap:10px}
+.stage{display:flex;align-items:center;gap:14px;padding:14px;border-radius:22px;background:var(--card);border:1px solid var(--line);text-align:left;width:100%}
+.stage .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:24px;flex:none}
+.stage b{font-family:var(--en);font-size:17px;letter-spacing:-.02em;display:block}
+.stage small{color:var(--sub);font-size:13px}
+.stage .ar{margin-left:auto;font-size:13px;font-weight:800;color:var(--sub)}
+.stage.lock{opacity:.5}
+.stage.lock .ar{font-size:11px;padding:4px 8px;border-radius:999px;background:#eee9de}
+.sod{display:flex;align-items:center;gap:14px}
+.sod .g{width:76px;height:76px;border-radius:22px;background:var(--violet);color:#fff;display:grid;place-items:center;font-family:var(--en);font-weight:800;font-size:40px;flex:none}
+
+/* progress bar on drill */
+.dhead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.bar{flex:1;height:10px;border-radius:999px;background:#e6e1d6;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:999px;transition:width .4s}
+.cnt{font-family:var(--en);font-weight:800;font-size:15px}
+
+/* warm-up */
+.move{padding:0;overflow:hidden}
+.stagebox{position:relative;height:280px;display:grid;place-items:center;background:linear-gradient(160deg,#ffe2d6,#ffd0e5 55%,#e2dcff)}
+.stagebox.cam{background:#111}
+.mirror{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+.stagebox.cam .mirror{display:block}
+.stagebox.cam .face{position:absolute;right:12px;bottom:12px;width:110px;height:110px;background:rgba(255,255,255,.9);border-radius:24px}
+.face{width:230px;height:230px;border-radius:50%;background:#ffe9c9;display:grid;place-items:center;box-shadow:inset 0 -14px 0 rgba(0,0,0,.05);transition:all .3s}
+.face svg{width:80%;height:80%}
+.ring{position:absolute;left:14px;top:14px;width:64px;height:64px}
+.ring text{font-family:var(--en);font-weight:800;font-size:22px}
+.camBtn{position:absolute;right:14px;top:14px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.85);font-weight:700;font-size:13px;backdrop-filter:blur(8px)}
+.mv{padding:18px}
+.mv .tag{display:inline-block;padding:5px 10px;border-radius:999px;background:var(--lime);font-weight:800;font-size:12px;font-family:var(--en)}
+.mv h2{font-size:28px;margin:10px 0 2px}
+.mv .ko{font-size:16px;font-weight:700}
+.mv p{margin:10px 0 0;line-height:1.6;color:#3b3934;font-size:15px}
+.cue{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.cue span{padding:8px 12px;border-radius:12px;background:#f1ede4;font-family:var(--en);font-weight:700;font-size:15px}
+.cue span.hot{background:var(--ink);color:#fff}
+
+/* sound hunt */
+.hunt h1{font-size:28px}
+.playbig{width:120px;height:120px;border-radius:50%;background:var(--ink);color:var(--lime);display:grid;place-items:center;margin:18px auto 8px;font-size:44px;box-shadow:0 0 0 10px rgba(20,20,20,.06),0 0 0 22px rgba(20,20,20,.03)}
+.playbig.pulse{animation:pulse 1s ease infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 16px rgba(20,20,20,.08),0 0 0 32px rgba(20,20,20,.03)}}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.choice{padding:18px 10px 16px;border-radius:24px;background:var(--card);border:2px solid var(--line);text-align:center;transition:transform .15s}
+.choice .em{font-size:46px;line-height:1.2}
+.choice .w{font-family:var(--en);font-size:30px;font-weight:800;letter-spacing:-.03em;margin-top:6px}
+.choice .w em{font-style:normal;padding:0 3px;border-radius:8px;background:var(--sun)}
+.choice .w em.b{background:var(--sky)}
+.choice.ok{border-color:var(--mint);background:#eafff6;transform:scale(1.03)}
+.choice.no{border-color:var(--coral);background:#fff0ec;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.combo{display:flex;justify-content:center;gap:6px;margin-top:14px}
+.combo i{width:10px;height:10px;border-radius:50%;background:#e2ddd2}
+.combo i.ok{background:var(--mint)}
+.combo i.no{background:var(--coral)}
+.hint{margin-top:12px;padding:12px 14px;border-radius:16px;background:#f1ede4;font-size:14px;line-height:1.55;display:none}
+.hint.on{display:block}
+
+/* recipe */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-width:56px;height:56px;padding:0 14px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);font-family:var(--en);font-weight:800;font-size:22px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rhead{display:flex;gap:14px;align-items:center;margin-top:14px}
+.ipa{width:96px;height:96px;border-radius:28px;background:var(--violet);color:#fff;display:grid;place-items:center;font-family:var(--en);font-size:54px;font-weight:800;flex:none;position:relative}
+.ipa small{position:absolute;bottom:8px;font-size:11px;opacity:.75;font-weight:700}
+.rhead h2{font-size:26px}
+.side{background:linear-gradient(170deg,#fff6ee,#f2edff);border-radius:22px;margin-top:14px;position:relative}
+.side svg{display:block;width:100%;height:auto}
+.side .lbl{position:absolute;left:12px;top:10px;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--sub);font-family:var(--en)}
+.recipe{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ing{padding:12px;border-radius:16px;background:#f5f1e8;display:flex;gap:10px;align-items:flex-start}
+.ing .e{font-size:20px;line-height:1}
+.ing b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-family:var(--en);color:var(--sub)}
+.ing span{font-size:14px;font-weight:700;line-height:1.35}
+.ing.on{background:#eaffc0}
+.ing.off{background:#e9e6ff}
+.feel{margin-top:10px;padding:14px;border-radius:18px;background:var(--ink);color:#fff;display:flex;gap:12px;align-items:center}
+.feel .e{font-size:28px}
+.feel b{color:var(--lime);font-family:var(--en);font-size:13px;letter-spacing:.06em}
+.feel p{margin:2px 0 0;font-size:14px;line-height:1.5}
+.trap{margin-top:10px;padding:12px 14px;border-radius:16px;border:1.5px dashed var(--coral);color:#a7381f;font-size:14px;line-height:1.5;font-weight:600}
+.words{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.word{padding:12px 6px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);text-align:center}
+.word .em{font-size:30px}
+.word .w{font-family:var(--en);font-weight:800;font-size:18px;margin-top:2px}
+.word .w em{font-style:normal;color:var(--violet)}
+.word[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--ink) inset}
+.word .sc{font-size:12px;font-weight:800;margin-top:4px;color:var(--sub)}
+.rec{display:flex;align-items:center;gap:12px;margin-top:14px}
+.mic{width:76px;height:76px;border-radius:50%;background:var(--coral);color:#fff;font-size:30px;display:grid;place-items:center;flex:none;box-shadow:0 10px 24px rgba(255,106,72,.35);position:relative}
+.mic.on{animation:pulse2 1s infinite}
+@keyframes pulse2{50%{box-shadow:0 0 0 14px rgba(255,106,72,.18)}}
+.rec .tx{flex:1;font-size:14px;line-height:1.45}
+.rec .tx b{font-family:var(--en);font-size:17px;display:block}
+.lvl{height:6px;border-radius:999px;background:#eee9de;margin-top:6px;overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:var(--coral);transition:width .08s}
+.small{display:flex;gap:8px;margin-top:10px}
+.small button{flex:1;padding:12px;border-radius:14px;background:#f1ede4;font-weight:700;font-size:14px}
+.result{margin-top:14px;display:none}
+.result.on{display:block;animation:in .35s}
+.score{display:flex;align-items:center;gap:16px}
+.score svg{width:96px;height:96px;flex:none}
+.score svg text{font-family:var(--en);font-weight:800}
+.score h2{font-size:24px}
+.phs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.phs span{padding:8px 10px;border-radius:12px;font-family:var(--en);font-weight:800;font-size:17px;background:#f1ede4;position:relative}
+.phs span.t{outline:2px solid var(--ink)}
+.phs span small{display:block;font-size:10px;font-weight:700;opacity:.7;text-align:center}
+.g4{background:#d9fbe9!important}.g3{background:#eaffc0!important}.g2{background:#fff1c6!important}.g1{background:#ffe0d7!important}
+.ai{font-size:12px;font-weight:700;color:var(--sub);display:flex;align-items:center;gap:6px;margin-top:10px}
+.ai i{width:8px;height:8px;border-radius:50%;background:var(--sun)}
+.ai.ready i{background:var(--mint)}
+
+/* praise */
+.praise{text-align:center;padding:26px 20px;background:var(--ink);color:#fff;border:0;overflow:hidden;position:relative}
+.praise>*:not(.confetti){position:relative;z-index:1}
+.praise .big{font-size:84px;line-height:1;margin:10px 0}
+.praise h1{color:#fff;font-size:36px}
+.praise .rows{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.praise .rows div{padding:12px 6px;border-radius:16px;background:rgba(255,255,255,.08)}
+.praise .rows b{display:block;font-family:var(--en);font-size:24px;color:var(--lime)}
+.praise .rows small{font-size:12px;color:#c6c3bb}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:2}
+.confetti i{position:absolute;width:10px;height:16px;border-radius:3px;top:-20px;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(560px) rotate(540deg)}}
+
+/* profile */
+.kids{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.kid{padding:20px 12px;border-radius:26px;background:var(--card);border:1px solid var(--line);text-align:center}
+.kid .ava{width:72px;height:72px;font-size:38px;margin:0 auto 10px}
+.kid b{font-size:18px}
+.kid small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+.kid.add{border:2px dashed var(--line);background:transparent;color:var(--sub);display:grid;place-items:center;font-weight:700}
+.fam{margin-top:16px;font-size:13px;color:var(--sub);text-align:center;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:all .3s;z-index:9;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.proto{font-size:11px;color:var(--sub);text-align:center;margin-top:22px}
+@media (min-width:700px){.app{max-width:520px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ═══ 프로필 고르기 ═══ -->
+<section class="view" id="vKids">
+  <div class="top"><div class="logo"><i><b></b></i>PhonoGym</div></div>
+  <div class="eyebrow">Family account</div>
+  <h1>Who's training<br>today?</h1>
+  <div class="muted" style="font-size:15px">오늘 소리 근육을 단련할 친구를 골라요</div>
+  <div class="kids" id="kidList"></div>
+  <div class="fam">부모님 계정 하나로 아이 여러 명이 함께 써요.<br>아이마다 기록과 연속 출석이 따로 쌓여요.</div>
+</section>
+
+<!-- ═══ 홈 ═══ -->
+<section class="view" id="vHome">
+  <div class="top">
+    <div class="logo"><i><b></b></i>PhonoGym</div><div class="sp"></div>
+    <button class="kidchip" id="kidBtn"><span class="ava" id="kidAva"></span><span id="kidName"></span></button>
+  </div>
+
+  <div class="card hero">
+    <div class="blob"></div><div class="blob2"></div>
+    <div class="eyebrow" style="position:relative">Today's workout · 8 min</div>
+    <h1 style="position:relative">Tune your<br>mouth muscles.</h1>
+    <div style="position:relative;color:#cfccc4;font-size:14px">오늘의 소리 운동 세 가지</div>
+    <div class="plan" id="plan"></div>
+    <button class="go" id="goToday">Start workout <span>→</span></button>
+  </div>
+
+  <div class="bento" style="margin-top:12px">
+    <div class="card stat">
+      <div class="eyebrow">Streak</div>
+      <div class="v" id="streak">0<small> days</small></div>
+      <div class="week" id="week"></div>
+    </div>
+    <div class="card stat">
+      <div class="eyebrow">Sound XP</div>
+      <div class="v" id="xp">0</div>
+      <div class="muted" style="font-size:13px" id="tune">튜닝한 소리 0 / 8</div>
+    </div>
+    <div class="card wide sod" id="sodCard">
+      <div class="g" id="sodG">ɹ</div>
+      <div><div class="eyebrow">Sound of the day</div><h2 id="sodT" style="margin-top:4px">The curly R</h2><div class="muted" style="font-size:14px" id="sodK">혀끝을 말아서, 어디에도 닿지 않게</div></div>
+    </div>
+  </div>
+
+  <div class="eyebrow" style="margin:22px 4px 10px">Training path</div>
+  <div class="stages" id="stages"></div>
+  <div class="proto">PhonoGym prototype · 시제품</div>
+</section>
+
+<!-- ═══ 0. 입 운동 ═══ -->
+<section class="view" id="vWarm">
+  <div class="dhead"><button class="back" data-home>←</button><div class="bar"><i id="wBar"></i></div><div class="cnt" id="wCnt">1/6</div></div>
+  <div class="card move">
+    <div class="stagebox" id="wBox">
+      <video class="mirror" id="mirror" playsinline muted></video>
+      <svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="rgba(255,255,255,.85)"/><circle cx="32" cy="32" r="27" fill="none" stroke="#e6e1d6" stroke-width="6"/><circle id="wRing" cx="32" cy="32" r="27" fill="none" stroke="#141414" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="0" transform="rotate(-90 32 32)"/><text id="wSec" x="32" y="40" text-anchor="middle">15</text></svg>
+      <button class="camBtn" id="camBtn">🪞 거울 켜기</button>
+      <div class="face" id="wFace"></div>
+    </div>
+    <div class="mv">
+      <span class="tag" id="wTag">MOVE 1</span>
+      <h2 class="en" id="wEn"></h2>
+      <div class="ko" id="wKo"></div>
+      <p id="wHow"></p>
+      <div class="cue" id="wCue"></div>
+    </div>
+  </div>
+  <button class="go dark" id="wNext">Next move →</button>
+</section>
+
+<!-- ═══ 1. 소리 찾기 ═══ -->
+<section class="view hunt" id="vHunt">
+  <div class="dhead"><button class="back" data-home>←</button><div class="bar"><i id="hBar"></i></div><div class="cnt" id="hCnt">1/8</div></div>
+  <div class="eyebrow" style="text-align:center">Sound Hunt</div>
+  <h1 style="text-align:center">Which one<br>did you hear?</h1>
+  <button class="playbig" id="hPlay" aria-label="다시 듣기">▶</button>
+  <div class="muted" style="text-align:center;font-size:14px">버튼을 누르면 다시 들려줘요 · <button id="hSlow" style="text-decoration:underline;font-weight:700;color:var(--ink)">천천히</button></div>
+  <div class="choices" id="hChoices"></div>
+  <div class="combo" id="hCombo"></div>
+  <div class="hint" id="hHint"></div>
+</section>
+
+<!-- ═══ 2. 소리 레시피 ═══ -->
+<section class="view" id="vRecipe">
+  <div class="dhead"><button class="back" data-home>←</button><div style="flex:1"><div class="eyebrow">Sound Recipe</div><div style="font-weight:800;font-size:17px">소리 레시피</div></div><div class="pill" id="rXp">+0 XP</div></div>
+  <div class="chips" id="rChips"></div>
+  <div class="rhead">
+    <div class="ipa" id="rIpa">ɹ<small>/r/</small></div>
+    <div><h2 class="en" id="rName">The curly R</h2><div class="muted" style="font-size:14px;margin-top:4px" id="rKo"></div></div>
+  </div>
+  <div class="side"><span class="lbl">SIDE VIEW · 입 옆모습</span><div id="rSide"></div></div>
+  <div class="recipe" id="rIng"></div>
+  <div class="feel" id="rFeel"></div>
+  <div class="trap" id="rTrap"></div>
+
+  <div class="eyebrow" style="margin:20px 4px 0">Try it · 단어로 연습</div>
+  <div class="words" id="rWords"></div>
+  <div class="rec">
+    <button class="mic" id="rMic" aria-label="녹음">🎤</button>
+    <div class="tx"><b class="en" id="rTarget">red</b><span id="rMsg">마이크를 누르고 단어를 말해요</span><div class="lvl"><i id="rLvl"></i></div></div>
+  </div>
+  <div class="small"><button id="rHear">🔊 원어민 듣기</button><button id="rMine" disabled>▶ 내 소리</button><button id="rAB" disabled>🔁 번갈아</button></div>
+  <div class="ai" id="rAi"><i></i><span>AI 귀 준비 중…</span></div>
+  <div class="result" id="rRes"></div>
+  <button class="go dark" id="rDone" style="margin-top:20px">Finish workout ✓</button>
+</section>
+
+<!-- ═══ 칭찬 카드 ═══ -->
+<section class="view" id="vDone">
+  <div class="card praise" id="praise">
+    <div class="confetti" id="conf"></div>
+    <div class="eyebrow" style="color:#a9a69e">Workout complete</div>
+    <div class="big">💪</div>
+    <h1 class="en" id="pTitle">Sound Athlete!</h1>
+    <div style="color:#d4d1c9;font-size:15px;line-height:1.6" id="pMsg"></div>
+    <div class="rows" id="pRows"></div>
+  </div>
+  <button class="go" id="pShare">📤 부모님께 자랑하기</button>
+  <button class="go ghost" data-home>홈으로</button>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var API = 'https://hello-world.a28008005.workers.dev';
+var LS = {
+  get: function (k, d) { try { var v = localStorage.getItem('pg.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem('pg.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 1800); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+/* ─── 데이터 ─── */
+var MOVES = [
+  { en: 'Kiss & Smile', ko: '입술 오- 이- 운동', how: '입술을 앞으로 쭉 내밀었다가(oo) 옆으로 활짝 웃어요(ee). 입술 근육이 깨어나요.', cue: ['oo', 'ee'], a: 'round', b: 'spread' },
+  { en: 'Jaw Drop', ko: '턱 툭 떨어뜨리기', how: '손가락 두 개가 들어갈 만큼 턱을 툭 내려요. 영어의 /æ/ 소리는 한국어보다 입을 훨씬 크게 벌려요.', cue: ['a', 'a', 'a'], a: 'open', b: 'neutral' },
+  { en: 'Tongue Tap', ko: '혀끝 톡톡', how: '혀끝으로 윗니 뒤 볼록한 곳을 톡톡 쳐요. 이 자리가 /l/ /t/ /d/ /n/ 의 출발점이에요.', cue: ['la', 'la', 'la'], a: 'tip', b: 'open' },
+  { en: 'Tongue Curl', ko: '혀 말아 올리기', how: '혀끝을 뒤로 살짝 말아 올리고, 아무 데도 닿지 않게 버텨요. 영어 /r/ 의 자세예요.', cue: ['rrr'], a: 'curl', b: 'neutral' },
+  { en: 'Bunny Bite', ko: '토끼 이빨', how: '윗니로 아랫입술을 살짝 얹고 바람을 "fff-" 하고 길게 내보내요. 입술을 붙이면 /p/ 가 돼요.', cue: ['fff', 'vvv'], a: 'bite', b: 'neutral' },
+  { en: 'Bee Buzz', ko: '꿀벌 윙윙', how: '목에 손을 대고 "sss-"(조용) → "zzz-"(떨림)를 번갈아요. 손끝에 떨림이 오면 성공!', cue: ['sss', 'zzz'], a: 'teeth', b: 'teeth' }
+];
+var PAIRS = [
+  ['light', '💡', 'right', '👉', 'l', 'r', '/l/은 혀끝이 윗니 뒤에 붙고, /r/은 혀가 아무 데도 닿지 않아요.'],
+  ['fan', '🪭', 'pan', '🍳', 'f', 'p', '/f/는 바람 소리 "fff", /p/는 입술이 붙었다 터지는 소리예요.'],
+  ['vest', '🦺', 'best', '🏆', 'v', 'b', '/v/는 윗니가 아랫입술에 닿은 채 "vvv" 떨려요.'],
+  ['think', '🤔', 'sink', '🚰', 'th', 's', 'th는 혀가 이 사이로 살짝 나와요. s는 혀가 안에 있어요.'],
+  ['sheep', '🐑', 'ship', '🚢', 'ee', 'i', 'sheep은 길고 팽팽하게 "이-", ship은 짧고 힘을 빼요.'],
+  ['bad', '😈', 'bed', '🛏️', 'a', 'e', 'bad의 a는 턱을 크게 내리고, bed의 e는 조금만 벌려요.'],
+  ['rock', '🪨', 'lock', '🔒', 'r', 'l', '첫소리에서 혀끝이 붙는지(l) 안 붙는지(r) 들어 봐요.'],
+  ['thin', '🥢', 'sin', '😇', 'th', 's', 'th는 바람이 혀와 윗니 사이로 새어 나와요.']
+];
+var REC = [
+  { k: 'r', ipa: 'ɹ', name: 'The curly R', ko: '혀끝을 말고, 어디에도 닿지 않게', side: { t: 'curl', lips: 'round', jaw: .25, voice: 1, air: 0 },
+    ing: [['👄', 'Lips', '살짝 둥글게 (우)'], ['👅', 'Tongue', '끝을 뒤로 말아 띄우기'], ['🦷', 'Teeth', '닿지 않음'], ['🔊', 'Voice', 'ON 떨림'], ['💨', 'Air', '부드럽게 계속'], ['👃', 'Nose', '막힘 없음']],
+    feel: ['✋', 'Feel it', '"우-" 입 모양을 만든 뒤 혀를 뒤로 당기며 소리를 내요. 혀가 입천장에 닿으면 실패!'],
+    trap: '⚠️ 한국어 ㄹ처럼 혀를 "톡" 튕기면 /l/ 이나 /d/ 처럼 들려요.', words: [['red', '🟥'], ['rabbit', '🐰'], ['ring', '💍']] },
+  { k: 'l', ipa: 'l', name: 'The sticky L', ko: '혀끝을 윗니 뒤에 꾹 붙여요', side: { t: 'tip', lips: 'neutral', jaw: .35, voice: 1, air: 0 },
+    ing: [['👄', 'Lips', '편하게'], ['👅', 'Tongue', '끝을 윗니 뒤 볼록한 곳에'], ['🦷', 'Teeth', '살짝 벌림'], ['🔊', 'Voice', 'ON 떨림'], ['💨', 'Air', '혀 양옆으로'], ['👃', 'Nose', '막힘 없음']],
+    feel: ['🪞', 'Feel it', '거울을 보며 "la-la-la". 혀끝이 보여야 해요. 끝소리 l(ball)에서도 끝까지 붙여요.'],
+    trap: '⚠️ ball을 "보-"처럼 끝을 흐리지 말고, 혀끝을 붙인 채로 끝내요.', words: [['lion', '🦁'], ['lemon', '🍋'], ['leg', '🦵']] },
+  { k: 'f', ipa: 'f', name: 'Bunny F', ko: '윗니를 아랫입술에, 바람 fff', side: { t: 'mid', lips: 'bite', jaw: .15, voice: 0, air: 1 },
+    ing: [['👄', 'Lips', '아랫입술에 윗니 얹기'], ['👅', 'Tongue', '편하게 아래'], ['🦷', 'Teeth', '윗니가 입술에 닿음'], ['🔇', 'Voice', 'OFF 조용'], ['💨', 'Air', '길게 쉬-익'], ['👃', 'Nose', '막힘 없음']],
+    feel: ['🕯️', 'Feel it', '손바닥을 입 앞에 대고 "fff-". 차가운 바람이 길게 느껴져야 해요.'],
+    trap: '⚠️ 입술을 붙였다 떼면 ㅍ(/p/)이 돼요. fan → "팬" 이 아니에요.', words: [['fish', '🐟'], ['fan', '🪭'], ['five', '5️⃣']] },
+  { k: 'v', ipa: 'v', name: 'Buzzy V', ko: 'F 자세 그대로 + 목 떨림', side: { t: 'mid', lips: 'bite', jaw: .15, voice: 1, air: 1 },
+    ing: [['👄', 'Lips', '아랫입술에 윗니 얹기'], ['👅', 'Tongue', '편하게 아래'], ['🦷', 'Teeth', '윗니가 입술에 닿음'], ['🔊', 'Voice', 'ON 떨림'], ['💨', 'Air', '떨리며 계속'], ['👃', 'Nose', '막힘 없음']],
+    feel: ['✋', 'Feel it', '목에 손을 대고 "fff → vvv". 아랫입술이 간질간질 떨리면 성공!'],
+    trap: '⚠️ ㅂ(/b/)처럼 입술을 붙이면 vest가 best가 돼요.', words: [['vest', '🦺'], ['very', '💯'], ['violin', '🎻']] },
+  { k: 'th', ipa: 'θ', name: 'Peek-a-boo TH', ko: '혀끝이 이 사이로 빼꼼', side: { t: 'between', lips: 'neutral', jaw: .2, voice: 0, air: 1 },
+    ing: [['👄', 'Lips', '편하게 벌림'], ['👅', 'Tongue', '끝이 이 사이로 살짝'], ['🦷', 'Teeth', '혀를 가볍게 물기'], ['🔇', 'Voice', 'OFF 조용'], ['💨', 'Air', '혀 위로 스-'], ['👃', 'Nose', '막힘 없음']],
+    feel: ['🪞', 'Feel it', '거울로 혀끝이 보이는지 확인해요. 손가락을 입 앞에 대면 혀끝이 닿을락 말락!'],
+    trap: '⚠️ ㅆ(/s/)로 읽으면 think가 sink(싱크대)가 돼요.', words: [['three', '3️⃣'], ['thumb', '👍'], ['bath', '🛁']] },
+  { k: 'z', ipa: 'z', name: 'Bee Z', ko: 'S 자세 + 꿀벌 떨림', side: { t: 'ridge', lips: 'spread', jaw: .1, voice: 1, air: 1 },
+    ing: [['👄', 'Lips', '살짝 옆으로'], ['👅', 'Tongue', '윗니 뒤 가까이, 닿지 않게'], ['🦷', 'Teeth', '거의 맞닿음'], ['🔊', 'Voice', 'ON 윙윙'], ['💨', 'Air', '가늘고 길게'], ['👃', 'Nose', '막힘 없음']],
+    feel: ['🐝', 'Feel it', '"sss → zzz" 목에 손을 대고 떨림이 생기는 순간을 찾아요.'],
+    trap: '⚠️ ㅈ처럼 혀를 붙였다 떼면 zoo가 "주"가 돼요. 끊지 말고 윙- 이어요.', words: [['zoo', '🦓'], ['zebra', '🦓'], ['zip', '🤐']] },
+  { k: 'æ', ipa: 'æ', name: 'Big-mouth A', ko: '턱을 툭, 입은 옆으로', side: { t: 'low', lips: 'spread', jaw: 1, voice: 1, air: 0 },
+    ing: [['👄', 'Lips', '옆으로 당기기'], ['👅', 'Tongue', '바닥에 납작'], ['🦷', 'Teeth', '크게 벌림'], ['🔊', 'Voice', 'ON'], ['💨', 'Air', '짧게'], ['👃', 'Nose', '막힘 없음']],
+    feel: ['✌️', 'Feel it', '손가락 두 개를 세워 입에 넣어 보고, 그만큼 벌린 채 "애-"'],
+    trap: '⚠️ ㅔ(/ɛ/)만큼만 벌리면 bad가 bed가 돼요.', words: [['cat', '🐱'], ['apple', '🍎'], ['bag', '👜']] },
+  { k: 'ɪ', ipa: 'ɪ', name: 'Lazy I', ko: '힘을 빼고 짧게 "이"', side: { t: 'mid', lips: 'neutral', jaw: .3, voice: 1, air: 0 },
+    ing: [['👄', 'Lips', '힘 빼고 편하게'], ['👅', 'Tongue', '조금 높게, 느슨하게'], ['🦷', 'Teeth', '조금 벌림'], ['🔊', 'Voice', 'ON'], ['💨', 'Air', '아주 짧게'], ['👃', 'Nose', '막힘 없음']],
+    feel: ['😴', 'Feel it', '"이-"를 길게 하다가 힘을 쭉 빼면 "에"에 가까운 짧은 소리가 돼요.'],
+    trap: '⚠️ sheep처럼 "이-" 길게 늘이면 ship이 sheep(양)이 돼요.', words: [['sit', '🪑'], ['fish', '🐟'], ['big', '🐘']] }
+];
+
+/* ─── 그림: 앞모습 입 ─── */
+function frontMouth(kind) {
+  var lip = '#e8637a', in_ = '#6b2235', teeth = '#fff', tongue = '#ff8fa3';
+  var s = '<svg viewBox="0 0 200 200"><ellipse cx="68" cy="70" rx="9" ry="12" fill="#2b2b2b"/><ellipse cx="132" cy="70" rx="9" ry="12" fill="#2b2b2b"/><circle cx="71" cy="66" r="3" fill="#fff"/><circle cx="135" cy="66" r="3" fill="#fff"/><ellipse cx="50" cy="104" rx="12" ry="7" fill="#ffb3b3" opacity=".7"/><ellipse cx="150" cy="104" rx="12" ry="7" fill="#ffb3b3" opacity=".7"/>';
+  var m = {
+    neutral: '<path d="M78 128 Q100 138 122 128 Q100 146 78 128Z" fill="' + lip + '"/>',
+    round: '<ellipse cx="100" cy="134" rx="15" ry="16" fill="' + lip + '"/><ellipse cx="100" cy="134" rx="6" ry="7" fill="' + in_ + '"/>',
+    spread: '<path d="M60 126 Q100 122 140 126 Q100 150 60 126Z" fill="' + lip + '"/><path d="M68 127 Q100 125 132 127 Q100 141 68 127Z" fill="' + in_ + '"/><path d="M72 127 L128 127 L126 132 L74 132Z" fill="' + teeth + '"/>',
+    open: '<ellipse cx="100" cy="140" rx="24" ry="30" fill="' + lip + '"/><ellipse cx="100" cy="140" rx="17" ry="23" fill="' + in_ + '"/><path d="M85 122 L115 122 L113 128 L87 128Z" fill="' + teeth + '"/><ellipse cx="100" cy="156" rx="13" ry="7" fill="' + tongue + '"/>',
+    tip: '<ellipse cx="100" cy="138" rx="22" ry="24" fill="' + lip + '"/><ellipse cx="100" cy="138" rx="15" ry="17" fill="' + in_ + '"/><path d="M86 123 L114 123 L112 128 L88 128Z" fill="' + teeth + '"/><path d="M90 152 Q92 128 100 127 Q108 128 110 152Z" fill="' + tongue + '"/>',
+    curl: '<ellipse cx="100" cy="136" rx="18" ry="19" fill="' + lip + '"/><ellipse cx="100" cy="136" rx="12" ry="13" fill="' + in_ + '"/><path d="M90 146 Q92 134 100 134 Q108 134 110 146Z" fill="' + tongue + '"/><path d="M96 136 Q100 131 104 136" stroke="#d65a74" stroke-width="2" fill="none"/>',
+    bite: '<path d="M72 128 Q100 120 128 128 Q100 150 72 128Z" fill="' + lip + '"/><path d="M80 124 L120 124 L118 133 L82 133Z" fill="' + teeth + '" stroke="#eee" /><path d="M78 133 Q100 140 122 133" stroke="#c94b63" stroke-width="2" fill="none"/>',
+    teeth: '<path d="M66 126 Q100 120 134 126 Q100 146 66 126Z" fill="' + lip + '"/><path d="M74 125 L126 125 L126 130 L74 130Z" fill="' + teeth + '"/><path d="M76 131 L124 131 L122 135 L78 135Z" fill="' + teeth + '"/>'
+  };
+  return s + (m[kind] || m.neutral) + '</svg>';
+}
+
+/* ─── 그림: 옆모습 (입 단면: 입술·이·혀 위치) ─── */
+function sideMouth(c) {
+  var dy = Math.round(c.jaw * 26), L = c.lips;
+  var lx = L === 'round' ? -9 : L === 'spread' ? 5 : 0;           // 입술이 앞으로(-) / 옆으로 당김(+)
+  var bite = L === 'bite';
+  var f = function (n) { return Math.round(n * 10) / 10; };
+  /* 혀: 뿌리(오른쪽 아래) → 혀끝 → 혀 밑면, 닫힌 도형 */
+  var T = {
+    tip:     'M300 150 C250 96 190 74 140 72 C118 71 104 68 99 63 C98 70 104 80 116 88 C150 104 210 130 300 172Z',
+    ridge:   'M300 150 C250 98 190 80 140 78 C120 77 108 76 102 74 C101 82 108 90 120 96 C156 110 214 134 300 172Z',
+    curl:    'M300 150 C252 100 196 82 150 84 C134 85 124 82 121 72 C120 65 126 61 131 64 C126 68 128 76 136 90 C170 108 220 132 300 172Z',
+    between: 'M300 150 C250 100 190 86 140 86 C112 86 86 84 70 84 C70 92 86 96 112 98 C156 108 214 134 300 172Z',
+    low:     'M300 152 C252 118 196 ' + (106 + dy) + ' 140 ' + (104 + dy) + ' C118 ' + (104 + dy) + ' 104 ' + (102 + dy) + ' 97 ' + (98 + dy) + ' C96 ' + (106 + dy) + ' 106 ' + (114 + dy) + ' 124 ' + (116 + dy) + ' C170 ' + (120 + dy) + ' 230 ' + (140 + dy * .4) + ' 300 174Z',
+    mid:     'M300 150 C252 100 196 86 146 88 C122 89 108 ' + (92 + dy * .5) + ' 99 ' + (96 + dy * .6) + ' C98 ' + (104 + dy * .6) + ' 108 ' + (108 + dy * .6) + ' 124 ' + (110 + dy * .6) + ' C168 ' + (116 + dy * .5) + ' 226 ' + (136 + dy * .3) + ' 300 172Z'
+  }[c.t];
+  var s = '<svg viewBox="0 0 300 200" role="img" aria-label="입 옆모습">';
+  // 입 안 (어두운 분홍)
+  s += '<path d="M84 62 L120 44 L300 36 L300 200 L110 200 L84 ' + (110 + dy) + 'Z" fill="#b8475f"/>';
+  // 윗머리 (코·윗입술·입천장)
+  s += '<path d="M300 0 L150 0 C124 0 112 18 104 30 L66 50 C58 55 60 62 70 62 ' +
+       'C' + f(60 + lx) + ' 63 ' + f(52 + lx) + ' 70 ' + f(56 + lx) + ' 77 C' + f(60 + lx) + ' 82 72 83 82 79 ' +
+       'L88 66 Q96 62 101 59 C118 46 160 38 204 45 C244 52 272 74 284 104 L300 104Z" fill="#ffd9bf"/>';
+  // 윗입술 색
+  s += '<path d="M70 62 C' + f(60 + lx) + ' 63 ' + f(52 + lx) + ' 70 ' + f(56 + lx) + ' 77 C' + f(60 + lx) + ' 82 72 83 82 79" fill="none" stroke="#e8637a" stroke-width="7" stroke-linecap="round"/>';
+  // 입천장 선 + 잇몸 볼록
+  s += '<path d="M90 66 Q96 62 101 59 C118 46 160 38 204 45 C244 52 272 74 284 104" fill="none" stroke="#f0a58f" stroke-width="4" stroke-linecap="round"/>';
+  // 윗니
+  s += '<path d="M84 63 L95 63 L94 80 Q89 83 85 80Z" fill="#fff" stroke="#e3d9cc" stroke-width="1.2"/>';
+  // 혀
+  s += '<path d="' + T + '" fill="#ff7f98"/><path d="' + T + '" fill="none" stroke="#ffb1c1" stroke-width="2" opacity=".9"/>';
+  // 아래턱 (턱 벌림만큼 내려감)
+  var ll = bite ? 'M82 77 C72 76 64 80 66 88 C68 96 78 98 86 96' : 'M84 ' + (96 + dy) + ' C' + f(72 + lx) + ' ' + (93 + dy) + ' ' + f(56 + lx) + ' ' + (98 + dy) + ' ' + f(58 + lx) + ' ' + (106 + dy) + ' C' + f(60 + lx) + ' ' + (114 + dy) + ' 70 ' + (118 + dy) + ' 80 ' + (116 + dy);
+  var chinTop = bite ? 96 : 116 + dy;
+  s += '<path d="M300 200 L300 176 C250 160 170 ' + (138 + dy) + ' 112 ' + (118 + dy) + ' L96 ' + (100 + dy) + ' ' + (bite ? 'L86 96 L80 96' : 'L84 ' + (96 + dy)) +
+       ' L80 ' + chinTop + ' C70 ' + (chinTop + 20) + ' 74 ' + (chinTop + 48) + ' 96 ' + (chinTop + 64) + ' L130 200Z" fill="#ffd9bf"/>';
+  s += '<path d="' + ll + '" fill="none" stroke="#e8637a" stroke-width="7" stroke-linecap="round"/>';
+  // 아랫니
+  s += '<path d="M85 ' + (103 + dy) + ' L95 ' + (103 + dy) + ' L95 ' + (88 + dy) + ' Q90 ' + (85 + dy) + ' 86 ' + (88 + dy) + 'Z" fill="#fff" stroke="#e3d9cc" stroke-width="1.2"/>';
+  // 바람·목소리 표시
+  if (c.air) {
+    var ay = c.t === 'between' ? 86 : bite ? 82 : 84 + dy * .5;
+    s += '<g stroke="#2aa7e8" stroke-width="3" stroke-linecap="round" fill="none"><path d="M46 ' + f(ay) + ' h-24"><animate attributeName="stroke-dasharray" values="0 30;24 4;0 30" dur="1.1s" repeatCount="indefinite"/></path><path d="M44 ' + f(ay + 8) + ' h-16"><animate attributeName="stroke-dasharray" values="0 30;16 4;0 30" dur="1.1s" begin=".3s" repeatCount="indefinite"/></path></g>' +
+         '<text x="14" y="' + f(ay - 8) + '" font-size="10" font-weight="800" fill="#2aa7e8" font-family="sans-serif">AIR</text>';
+  }
+  if (c.voice) s += '<g transform="translate(236 168)"><path d="M0 0 q5 -7 10 0 t10 0 t10 0 t10 0" stroke="#fff" stroke-width="3" fill="none"><animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur=".25s" repeatCount="indefinite"/></path><text x="20" y="20" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" font-family="sans-serif">VOICE ON</text></g>';
+  var note = function (x, y, tx, ty, t) { return '<path d="M' + x + ' ' + y + ' L' + tx + ' ' + (ty + 4) + '" stroke="#141414" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="' + (tx - 4) + '" y="' + (ty - 12) + '" width="' + (t.length * 11 + 10) + '" height="20" rx="10" fill="#141414"/><text x="' + (tx + 1) + '" y="' + (ty + 2) + '" font-size="11" font-weight="800" fill="#d6ff4a" font-family="sans-serif">' + t + '</text>'; };
+  if (c.t === 'curl') s += note(128, 62, 150, 22, '혀끝은 공중에!');
+  if (c.t === 'tip') s += note(99, 62, 130, 22, '혀끝을 여기에 꾹');
+  if (c.t === 'ridge') s += note(101, 74, 130, 22, '닿을락 말락');
+  if (c.t === 'between') s += note(72, 86, 120, 22, '이 사이로 빼꼼');
+  if (bite) s += note(80, 80, 120, 22, '윗니 + 아랫입술');
+  if (c.t === 'low' && !bite) s += note(100, 98 + dy, 140, 22, '턱을 크게 툭');
+  return s + '</svg>';
+}
+
+/* ─── 소리 (원어민 음성) ─── */
+var audioCache = {};
+function say(text, slow) {
+  return new Promise(function (resolve) {
+    var key = text + (slow ? '|s' : '');
+    var a = audioCache[key] || new Audio(API + '/api/speak/tts?t=' + encodeURIComponent(text) + (slow ? '&slow=1' : ''));
+    audioCache[key] = a;
+    var done = false, fin = function () { if (!done) { done = true; resolve(); } };
+    var fallback = function () {
+      if (done) return; delete audioCache[key];
+      if (!window.speechSynthesis) return fin();
+      var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = slow ? .6 : .9;
+      u.onend = fin; u.onerror = fin; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      setTimeout(fin, 4000);
+    };
+    a.onended = fin; a.onerror = fallback;
+    try { a.currentTime = 0; } catch (e) {}
+    var p = a.play(); if (p && p.catch) p.catch(fallback);
+  });
+}
+
+/* ─── 아이 프로필 ─── */
+var KID = null;
+function kids() { return LS.get('kids', []); }
+function kdata(k, d) { return LS.get(KID.id + '.' + k, d); }
+function ksave(k, v) { LS.set(KID.id + '.' + k, v); }
+var COLORS = ['#d6ff4a', '#ffc93c', '#5cc8ff', '#ff9ec4', '#3fd8a5', '#b9a6ff'];
+var EMOJI = ['🐳', '🦊', '🐯', '🐰', '🐼', '🦄'];
+function renderKids() {
+  var list = kids();
+  $('#kidList').innerHTML = list.map(function (k) {
+    var st = LS.get(k.id + '.days', []).length;
+    return '<button class="kid" data-id="' + k.id + '"><div class="ava" style="background:' + k.color + '">' + k.emoji + '</div><b>' + k.name + '</b><small>' + (st ? st + '일 훈련' : '처음 시작해요') + '</small></button>';
+  }).join('') + '<button class="kid add" id="addKid">＋<br>아이 추가</button>';
+  $$('#kidList .kid[data-id]').forEach(function (b) { b.onclick = function () { pick(b.dataset.id); }; });
+  $('#addKid').onclick = function () {
+    var n = prompt('아이 이름을 적어 주세요'); if (!n) return;
+    var l = kids(), i = l.length % COLORS.length;
+    l.push({ id: 'k' + Date.now().toString(36), name: n.trim().slice(0, 8), color: COLORS[i], emoji: EMOJI[i] });
+    LS.set('kids', l); renderKids();
+  };
+}
+function pick(id) {
+  KID = kids().filter(function (k) { return k.id === id; })[0];
+  LS.set('last', id); show('vHome');
+}
+
+/* ─── 화면 전환 ─── */
+function show(id) {
+  $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === id); });
+  window.scrollTo(0, 0);
+  stopCam(); clearInterval(W.timer); clearInterval(W.alt);
+  if (id === 'vHome') renderHome();
+  if (id === 'vKids') renderKids();
+}
+$$('[data-home]').forEach(function (b) { b.onclick = function () { show('vHome'); }; });
+$('#kidBtn').onclick = function () { show('vKids'); };
+
+/* ─── 홈 ─── */
+function sodIndex() { var d = new Date(); return (d.getDate() + d.getMonth() * 3) % REC.length; }
+function renderHome() {
+  $('#kidAva').textContent = KID.emoji; $('#kidAva').style.background = KID.color; $('#kidName').textContent = KID.name;
+  var t = kdata('today', {}); if (t.d !== today()) t = { d: today(), s: [] };
+  var plan = [['Warm-up', '입 운동 · 6 moves', '2분'], ['Sound Hunt', '소리 찾기 · 8 rounds', '3분'], ['Sound Recipe', '소리 레시피 · 3 words', '3분']];
+  $('#plan').innerHTML = plan.map(function (p, i) {
+    var dn = t.s.indexOf(i) >= 0;
+    return '<div class="st' + (dn ? ' done' : '') + '"><span class="n">' + (dn ? '✓' : i + 1) + '</span><div><b>' + p[0] + '</b><small>' + p[1] + '</small></div><span class="t">' + p[2] + '</span></div>';
+  }).join('');
+  var next = [0, 1, 2].filter(function (i) { return t.s.indexOf(i) < 0; })[0];
+  $('#goToday').innerHTML = next == null ? 'Done today! 다시 하기 ↺' : (t.s.length ? 'Continue workout →' : 'Start workout →');
+  $('#goToday').onclick = function () { startStage(next == null ? 0 : next, true); };
+  var days = kdata('days', []);
+  var st = 0, d = new Date(); if (days.indexOf(today()) < 0) d.setDate(d.getDate() - 1);
+  while (days.indexOf(d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()) >= 0) { st++; d.setDate(d.getDate() - 1); }
+  $('#streak').innerHTML = st + '<small> days</small>';
+  var w = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  $('#week').innerHTML = w.map(function (x, i) {
+    var dd = new Date(mon); dd.setDate(mon.getDate() + i);
+    var k = dd.getFullYear() + '-' + (dd.getMonth() + 1) + '-' + dd.getDate();
+    return '<span class="' + (days.indexOf(k) >= 0 ? 'on ' : '') + (k === today() ? 'today' : '') + '">' + x + '</span>';
+  }).join('');
+  $('#xp').textContent = kdata('xp', 0);
+  var tuned = kdata('tuned', {}); $('#tune').textContent = '튜닝한 소리 ' + Object.keys(tuned).length + ' / ' + REC.length;
+  var s = REC[sodIndex()]; $('#sodG').textContent = s.ipa; $('#sodT').textContent = s.name; $('#sodK').textContent = s.ko;
+  $('#sodCard').onclick = function () { R.i = sodIndex(); startStage(2, false); };
+  var stages = [
+    ['0', 'Warm-up', '입 운동 · 거울 보며 6가지', '#ffe2d6', '🫦', 0],
+    ['1', 'Sound Hunt', '비슷한 소리 구별하기', '#e2f6ff', '👂', 1],
+    ['2', 'Sound Recipe', '소리 만드는 법 + AI 채점', '#ece6ff', '🧪', 2],
+    ['3', 'Blend & Break', '소리 합치고 쪼개기', '#f1ede4', '🧩'],
+    ['4', 'Stress & Squash', '강세는 크게, 나머지는 작게', '#f1ede4', '🥁'],
+    ['5', 'Rhythm Blocks', '덩어리로 리듬 타기', '#f1ede4', '🎵'],
+    ['6', 'Read & Shine', '짧은 책 소리 내어 읽기', '#f1ede4', '📖']
+  ];
+  $('#stages').innerHTML = stages.map(function (s) {
+    var lock = s[5] == null;
+    return '<button class="stage' + (lock ? ' lock' : '') + '" ' + (lock ? '' : 'data-s="' + s[5] + '"') + '><span class="ic" style="background:' + s[3] + '">' + s[4] + '</span><span><small class="en" style="font-weight:800">STAGE ' + s[0] + '</small><b>' + s[1] + '</b><small>' + s[2] + '</small></span><span class="ar">' + (lock ? 'Soon' : '→') + '</span></button>';
+  }).join('');
+  $$('#stages [data-s]').forEach(function (b) { b.onclick = function () { startStage(+b.dataset.s, false); }; });
+}
+var CHAIN = false;
+function startStage(i, chain) { CHAIN = chain; [startWarm, startHunt, startRecipe][i](); }
+function stageDone(i, xp) {
+  var t = kdata('today', {}); if (t.d !== today()) t = { d: today(), s: [], xp: 0 };
+  if (t.s.indexOf(i) < 0) t.s.push(i);
+  t.xp = (t.xp || 0) + xp; ksave('today', t);
+  ksave('xp', kdata('xp', 0) + xp);
+  var days = kdata('days', []); if (days.indexOf(today()) < 0) { days.push(today()); ksave('days', days); }
+  if (CHAIN && i < 2) { toast('+' + xp + ' XP · 다음 운동으로!'); setTimeout(function () { startStage(i + 1, true); }, 600); }
+  else if (CHAIN || i === 2) praise();
+  else { toast('+' + xp + ' XP'); show('vHome'); }
+}
+
+/* ─── 0. 입 운동 ─── */
+var W = { i: 0, timer: 0, alt: 0, stream: null };
+var SECS = 15;
+function startWarm() { W.i = 0; show('vWarm'); renderMove(); }
+function renderMove() {
+  var m = MOVES[W.i];
+  $('#wBar').style.width = (W.i / MOVES.length * 100) + '%';
+  $('#wCnt').textContent = (W.i + 1) + '/' + MOVES.length;
+  $('#wTag').textContent = 'MOVE ' + (W.i + 1);
+  $('#wEn').textContent = m.en; $('#wKo').textContent = m.ko; $('#wHow').textContent = m.how;
+  $('#wCue').innerHTML = m.cue.map(function (c) { return '<span>' + c + '</span>'; }).join('');
+  $('#wNext').textContent = W.i === MOVES.length - 1 ? 'Finish warm-up ✓' : 'Next move →';
+  var flip = 0, cues = $$('#wCue span');
+  var tick = function () {
+    $('#wFace').innerHTML = frontMouth(flip % 2 ? m.b : m.a);
+    cues.forEach(function (c, k) { c.classList.toggle('hot', k === flip % cues.length); });
+    flip++;
+  };
+  clearInterval(W.alt); tick(); W.alt = setInterval(tick, 1100);
+  var left = SECS; clearInterval(W.timer);
+  var ring = function () { $('#wSec').textContent = left; $('#wRing').style.strokeDashoffset = (169.6 * (1 - left / SECS)).toFixed(1); };
+  ring();
+  W.timer = setInterval(function () { left--; ring(); if (left <= 0) { clearInterval(W.timer); toast('좋아요! 다음 동작으로 넘어가요'); } }, 1000);
+}
+$('#wNext').onclick = function () {
+  if (W.i < MOVES.length - 1) { W.i++; renderMove(); }
+  else { clearInterval(W.timer); clearInterval(W.alt); stageDone(0, 20); }
+};
+$('#camBtn').onclick = function () {
+  if (W.stream) { stopCam(); return; }
+  if (!navigator.mediaDevices) return toast('이 기기는 카메라를 쓸 수 없어요');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }).then(function (s) {
+    W.stream = s; var v = $('#mirror'); v.srcObject = s; v.play();
+    $('#wBox').classList.add('cam'); $('#camBtn').textContent = '✕ 거울 끄기';
+  }).catch(function () { toast('카메라를 허용해 주세요'); });
+};
+function stopCam() {
+  if (W.stream) { W.stream.getTracks().forEach(function (t) { t.stop(); }); W.stream = null; }
+  var b = $('#wBox'); if (b) b.classList.remove('cam'); var c = $('#camBtn'); if (c) c.textContent = '🪞 거울 켜기';
+}
+
+/* ─── 1. 소리 찾기 ─── */
+var H = { q: [], i: 0, ok: 0, res: [], lock: false };
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function startHunt() {
+  H.q = shuffle(PAIRS.slice()).map(function (p) { return { p: p, ans: Math.random() < .5 ? 0 : 1, flip: Math.random() < .5 }; });
+  H.i = 0; H.ok = 0; H.res = []; show('vHunt'); renderRound();
+}
+function mark(word, letters, cls) {
+  var i = word.toLowerCase().indexOf(letters);
+  return i < 0 ? word : word.slice(0, i) + '<em class="' + cls + '">' + word.slice(i, i + letters.length) + '</em>' + word.slice(i + letters.length);
+}
+function renderRound() {
+  var r = H.q[H.i], p = r.p; H.lock = false;
+  $('#hBar').style.width = (H.i / H.q.length * 100) + '%';
+  $('#hCnt').textContent = (H.i + 1) + '/' + H.q.length;
+  var opts = [[p[0], p[1], p[4], ''], [p[2], p[3], p[5], 'b']].map(function (o, k) { return { w: o[0], e: o[1], l: o[2], c: o[3], k: k }; });
+  if (r.flip) opts.reverse();
+  $('#hChoices').innerHTML = opts.map(function (o) { return '<button class="choice" data-k="' + o.k + '"><div class="em">' + o.e + '</div><div class="w">' + mark(o.w, o.l, o.c) + '</div></button>'; }).join('');
+  $('#hCombo').innerHTML = H.q.map(function (x, k) { return '<i class="' + (H.res[k] == null ? '' : H.res[k] ? 'ok' : 'no') + '"></i>'; }).join('');
+  $('#hHint').classList.remove('on');
+  $$('#hChoices .choice').forEach(function (b) { b.onclick = function () { answer(b); }; });
+  setTimeout(playQ, 350);
+}
+function playQ(slow) {
+  var r = H.q[H.i], w = r.ans ? r.p[2] : r.p[0];
+  $('#hPlay').classList.add('pulse');
+  say(w, slow).then(function () { $('#hPlay').classList.remove('pulse'); });
+}
+$('#hPlay').onclick = function () { playQ(false); };
+$('#hSlow').onclick = function () { playQ(true); };
+function answer(b) {
+  if (H.lock) return; H.lock = true;
+  var r = H.q[H.i], ok = +b.dataset.k === r.ans;
+  H.res[H.i] = ok; if (ok) H.ok++;
+  b.classList.add(ok ? 'ok' : 'no');
+  if (!ok) { $$('#hChoices .choice').forEach(function (c) { if (+c.dataset.k === r.ans) c.classList.add('ok'); }); $('#hHint').textContent = '💡 ' + r.p[6]; $('#hHint').classList.add('on'); }
+  $('#hCombo').innerHTML = H.q.map(function (x, k) { return '<i class="' + (H.res[k] == null ? '' : H.res[k] ? 'ok' : 'no') + '"></i>'; }).join('');
+  var go = function () { if (H.i < H.q.length - 1) { H.i++; renderRound(); } else { ksave('hunt', H.ok); stageDone(1, H.ok * 5); } };
+  if (ok) setTimeout(go, 800);
+  else say(r.ans ? r.p[2] : r.p[0]).then(function () { setTimeout(go, 1600); });
+}
+
+/* ─── 2. 소리 레시피 ─── */
+var R = { i: 0, w: 0, best: {}, xp: 0, blob: null };
+function startRecipe() { R.xp = 0; R.best = {}; show('vRecipe'); renderRecipe(); scorerStart(); }
+function hl(word, ipa) {
+  var map = { 'ɹ': /r/, l: /l/, f: /f/, v: /v/, 'θ': /th/, z: /z/, 'æ': /a/, 'ɪ': /i/ };
+  var re = map[ipa], m = word.match(re); if (!m) return word;
+  return word.slice(0, m.index) + '<em>' + m[0] + '</em>' + word.slice(m.index + m[0].length);
+}
+function renderRecipe() {
+  var s = REC[R.i];
+  $('#rChips').innerHTML = REC.map(function (x, k) { return '<button aria-pressed="' + (k === R.i) + '" data-i="' + k + '">' + x.ipa + '</button>'; }).join('');
+  $$('#rChips button').forEach(function (b) { b.onclick = function () { R.i = +b.dataset.i; R.w = 0; renderRecipe(); }; });
+  $('#rIpa').innerHTML = s.ipa + '<small>/' + s.k + '/</small>';
+  $('#rName').textContent = s.name; $('#rKo').textContent = s.ko;
+  $('#rSide').innerHTML = sideMouth(s.side);
+  $('#rIng').innerHTML = s.ing.map(function (g) {
+    var cls = g[1] === 'Voice' ? (/ON/.test(g[2]) ? ' on' : ' off') : '';
+    return '<div class="ing' + cls + '"><span class="e">' + g[0] + '</span><div><b>' + g[1] + '</b><span>' + g[2] + '</span></div></div>';
+  }).join('');
+  $('#rFeel').innerHTML = '<span class="e">' + s.feel[0] + '</span><div><b>' + s.feel[1].toUpperCase() + '</b><p>' + s.feel[2] + '</p></div>';
+  $('#rTrap').textContent = s.trap;
+  renderWords();
+  $('#rRes').classList.remove('on'); $('#rMine').disabled = $('#rAB').disabled = true; R.blob = null;
+  $('#rMsg').textContent = '마이크를 누르고 단어를 말해요';
+}
+function renderWords() {
+  var s = REC[R.i];
+  $('#rWords').innerHTML = s.words.map(function (w, k) {
+    var b = R.best[s.ipa + '|' + w[0]];
+    return '<button class="word" aria-pressed="' + (k === R.w) + '" data-k="' + k + '"><div class="em">' + w[1] + '</div><div class="w">' + hl(w[0], s.ipa) + '</div><div class="sc">' + (b != null ? '★ ' + b : '·') + '</div></button>';
+  }).join('');
+  $$('#rWords .word').forEach(function (b) { b.onclick = function () { R.w = +b.dataset.k; renderWords(); $('#rTarget').textContent = s.words[R.w][0]; say(s.words[R.w][0]); }; });
+  $('#rTarget').textContent = s.words[R.w][0];
+}
+$('#rHear').onclick = function () { say(REC[R.i].words[R.w][0], true); };
+$('#rMine').onclick = function () { if (R.blob) new Audio(URL.createObjectURL(R.blob)).play(); };
+$('#rAB').onclick = function () {
+  var w = REC[R.i].words[R.w][0];
+  say(w).then(function () { if (!R.blob) return; var a = new Audio(URL.createObjectURL(R.blob)); setTimeout(function () { a.play(); }, 250); });
+};
+
+/* 녹음 */
+var MIC = { rec: null, stream: null, chunks: [], t: 0, raf: 0 };
+$('#rMic').onclick = function () { if (MIC.rec && MIC.rec.state === 'recording') stopRec(); else startRec(); };
+function startRec() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast('이 브라우저는 녹음을 지원하지 않아요');
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (st) {
+    MIC.stream = st; MIC.chunks = [];
+    MIC.rec = new MediaRecorder(st);
+    MIC.rec.ondataavailable = function (e) { if (e.data.size) MIC.chunks.push(e.data); };
+    MIC.rec.onstop = function () { finishRec(new Blob(MIC.chunks, { type: MIC.rec.mimeType || 'audio/webm' })); };
+    MIC.rec.start();
+    $('#rMic').classList.add('on'); $('#rMic').textContent = '■'; $('#rMsg').textContent = '듣고 있어요… 말한 뒤 ■ 누르기';
+    try {
+      var ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), d = new Uint8Array(256);
+      ac.createMediaStreamSource(st).connect(an); MIC.ac = ac;
+      var loop = function () { an.getByteTimeDomainData(d); var m = 0; for (var i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i] - 128)); $('#rLvl').style.width = Math.min(100, m * 1.6) + '%'; MIC.raf = requestAnimationFrame(loop); };
+      loop();
+    } catch (e) {}
+    MIC.t = setTimeout(stopRec, 3500);
+  }).catch(function () { toast('마이크를 허용해 주세요'); });
+}
+function stopRec() {
+  clearTimeout(MIC.t); cancelAnimationFrame(MIC.raf); $('#rLvl').style.width = '0';
+  if (MIC.rec && MIC.rec.state === 'recording') MIC.rec.stop();
+  if (MIC.stream) MIC.stream.getTracks().forEach(function (t) { t.stop(); });
+  if (MIC.ac) { try { MIC.ac.close(); } catch (e) {} MIC.ac = null; }
+  $('#rMic').classList.remove('on'); $('#rMic').textContent = '🎤';
+}
+function toWave16k(blob) {
+  return blob.arrayBuffer().then(function (ab) {
+    var Ctx = window.AudioContext || window.webkitAudioContext, ac = new Ctx();
+    return new Promise(function (res, rej) { ac.decodeAudioData(ab, res, rej); }).then(function (buf) {
+      ac.close();
+      var off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * 16000)), 16000);
+      var src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+      return off.startRendering();
+    }).then(function (r) { return new Float32Array(r.getChannelData(0)); });
+  });
+}
+function finishRec(blob) {
+  R.blob = blob; $('#rMine').disabled = $('#rAB').disabled = false;
+  var s = REC[R.i], word = s.words[R.w][0];
+  $('#rMsg').textContent = 'AI가 소리를 듣고 있어요…';
+  scorerReady().then(function (ok) {
+    if (!ok) { $('#rMsg').textContent = '▶ 내 소리와 🔁 번갈아 듣기로 비교해 봐요'; showResult(null, s, word); return; }
+    return toWave16k(blob).then(function (wave) { return assess(wave, word); }).then(function (r) { showResult(r, s, word); });
+  }).catch(function () { $('#rMsg').textContent = '다시 한 번 말해 볼까요?'; });
+}
+function grade(v) { return v >= 85 ? 'g4' : v >= 70 ? 'g3' : v >= 55 ? 'g2' : 'g1'; }
+function showResult(r, s, word) {
+  var box = $('#rRes');
+  if (!r || !r.success) {
+    box.innerHTML = '<div class="card" style="padding:14px;font-size:14px;line-height:1.55">' + (r && r.error === 'no-speech' ? '🎧 소리가 잘 안 들렸어요. 마이크 가까이에서 또박또박 말해 볼까요?' : '🔁 <b>번갈아 듣기</b>로 원어민 소리와 내 소리를 비교해 봐요. 레시피 카드를 보면서 입 모양을 다시 맞춰요.') + '</div>';
+    box.classList.add('on'); $('#rMsg').textContent = '마이크를 누르고 다시 말해요'; return;
+  }
+  var w = (r.words || [])[0] || { ph: [] }, ph = w.ph || [];
+  var tgt = ph.filter(function (p) { return p.p === s.ipa; })[0];
+  var v = Math.round(tgt ? tgt.acc : (w.acc != null ? w.acc : 0));
+  var key = s.ipa + '|' + word; R.best[key] = Math.max(R.best[key] || 0, v);
+  var gain = v >= 85 ? 15 : v >= 70 ? 10 : 5; R.xp += gain; $('#rXp').textContent = '+' + R.xp + ' XP';
+  if (v >= 80) { var t = kdata('tuned', {}); t[s.ipa] = 1; ksave('tuned', t); }
+  var col = v >= 85 ? '#3fd8a5' : v >= 70 ? '#9bd200' : v >= 55 ? '#ffc93c' : '#ff6a48';
+  var head = v >= 85 ? 'Perfect tune! 🎯' : v >= 70 ? 'So close! 👏' : 'Let\'s re-tune 🔧';
+  var tip = v >= 85 ? '/' + s.k + '/ 소리를 정확하게 만들었어요.' : v >= 70 ? '레시피에서 ' + s.ing[1][2] + ' 한 번만 더 확인해요.' : s.trap.replace('⚠️ ', '');
+  var C = 2 * Math.PI * 40;
+  box.innerHTML = '<div class="card"><div class="score"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="#eee9de" stroke-width="9"/><circle cx="48" cy="48" r="40" fill="none" stroke="' + col + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - v / 100)).toFixed(1) + '" transform="rotate(-90 48 48)"/><text x="48" y="55" text-anchor="middle" font-size="26">' + v + '</text></svg>' +
+    '<div><div class="eyebrow">/' + s.k + '/ sound score</div><h2 class="en" style="margin-top:4px">' + head + '</h2><div class="muted" style="font-size:14px;margin-top:4px;line-height:1.5">' + tip + '</div></div></div>' +
+    '<div class="phs">' + ph.map(function (p) { return '<span class="' + grade(p.acc) + (p.p === s.ipa ? ' t' : '') + '">' + p.p + '<small>' + Math.round(p.acc) + '</small></span>'; }).join('') + '</div></div>';
+  box.classList.add('on'); renderWords();
+  $('#rMsg').textContent = v >= 85 ? '다음 단어도 해 볼까요?' : '레시피를 보고 다시 도전!';
+}
+$('#rDone').onclick = function () { stageDone(2, Math.max(10, R.xp)); };
+
+/* 휴대폰 안 AI 채점기 (웨일리 스피킹과 같은 엔진) */
+var PS = { w: null, ready: false, failed: false, p: 0, n: 0, cb: {}, wait: [] };
+function aiNote() {
+  var el = $('#rAi'); if (!el) return;
+  el.classList.toggle('ready', PS.ready);
+  el.querySelector('span').textContent = PS.ready ? 'AI 귀 준비 완료 · 소리 하나하나를 채점해요' : PS.failed ? 'AI 채점 없이 듣고 비교하기 모드' : 'AI 귀 준비 중… ' + Math.round(PS.p * 100) + '% (처음 한 번만 받아요)';
+}
+function scorerStart() {
+  aiNote();
+  if (PS.w || PS.failed) return;
+  var dm = navigator.deviceMemory;
+  if (!window.Worker || !window.WebAssembly || (dm && dm <= 2)) { PS.failed = true; aiNote(); return; }
+  try { PS.w = new Worker('../speak/scorer-worker.js'); } catch (e) { PS.failed = true; aiNote(); return; }
+  PS.w.onmessage = function (e) {
+    var m = e.data || {};
+    if (m.type === 'progress') { PS.p = m.p; aiNote(); }
+    else if (m.type === 'ready') { PS.ready = true; aiNote(); PS.wait.splice(0).forEach(function (f) { f(true); }); }
+    else if (m.type === 'fail') { PS.failed = true; aiNote(); PS.wait.splice(0).forEach(function (f) { f(false); }); }
+    else if (m.type === 'result' && PS.cb[m.id]) { var f = PS.cb[m.id]; delete PS.cb[m.id]; f(m.r); }
+  };
+  PS.w.onerror = function () { PS.failed = true; aiNote(); PS.wait.splice(0).forEach(function (f) { f(false); }); };
+  PS.w.postMessage({ type: 'load' });
+}
+function scorerReady() {
+  if (PS.ready) return Promise.resolve(true);
+  if (PS.failed) return Promise.resolve(false);
+  $('#rMsg').textContent = 'AI 귀가 아직 준비 중이에요. 조금만 기다려요…';
+  return new Promise(function (res) { PS.wait.push(res); setTimeout(function () { res(false); }, 60000); });
+}
+function assess(wave, ref) {
+  return new Promise(function (resolve) {
+    var id = ++PS.n; PS.cb[id] = resolve;
+    PS.w.postMessage({ type: 'assess', id: id, wave: wave, ref: ref }, [wave.buffer]);
+    setTimeout(function () { if (PS.cb[id]) { delete PS.cb[id]; resolve({ success: false, error: 'timeout' }); } }, 25000);
+  });
+}
+
+/* ─── 칭찬 카드 ─── */
+function praise() {
+  var t = kdata('today', {}); show('vDone');
+  var titles = ['Sound Athlete!', 'Tongue Ninja!', 'Mouth Muscle MVP!', 'Sound Champion!'];
+  $('#pTitle').textContent = titles[kdata('days', []).length % titles.length];
+  $('#pMsg').textContent = KID.name + ', 오늘 소리 근육 운동을 끝까지 해냈어요. 내일도 만나요!';
+  var hunt = kdata('hunt', 0);
+  $('#pRows').innerHTML = '<div><b>' + (t.s || []).length + '/3</b><small>오늘 운동</small></div><div><b>' + hunt + '/8</b><small>소리 찾기</small></div><div><b>+' + (t.xp || 0) + '</b><small>XP</small></div>';
+  var c = $('#conf'), cols = ['#d6ff4a', '#ffc93c', '#5cc8ff', '#ff9ec4', '#7a5cff'];
+  c.innerHTML = Array.apply(null, Array(36)).map(function (_, i) { return '<i style="left:' + (Math.random() * 100) + '%;background:' + cols[i % 5] + ';animation-delay:' + (Math.random() * .8).toFixed(2) + 's"></i>'; }).join('');
+}
+$('#pShare').onclick = function () {
+  var t = kdata('today', {}), text = '💪 ' + KID.name + ' 오늘의 PhonoGym 소리 운동 완료!\n운동 ' + (t.s || []).length + '/3 · 소리 찾기 ' + kdata('hunt', 0) + '/8 · +' + (t.xp || 0) + ' XP';
+  if (navigator.share) navigator.share({ title: 'PhonoGym', text: text }).catch(function () {});
+  else { try { navigator.clipboard.writeText(text); toast('복사했어요'); } catch (e) {} }
+};
+
+/* ─── 시작 ─── */
+(function boot() {
+  var l = kids(), last = LS.get('last');
+  var k = l.filter(function (x) { return x.id === last; })[0];
+  if (k) { KID = k; show('vHome'); } else show('vKids');
+})();
+</script>
+</body>
+</html>
