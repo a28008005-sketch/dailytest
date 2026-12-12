@@ -413,6 +413,34 @@ details.pick summary::-webkit-details-marker{display:none}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:18px;padding:13px 20px;font-weight:800;font-size:15px;z-index:60;max-width:calc(100% - 32px);text-align:center;animation:up .3s both}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:70}
 @media (max-width:400px){.tile b{font-size:25px}.stat b{font-size:20px}.stat .ic{font-size:20px}.micwrap,.micbtn{width:116px;height:116px}.stage-hero .whaley{width:124px;height:124px}.say{font-size:18px}}
+/* 태블릿 세로: 한 칸이지만 조금 넓고 글씨 크게 */
+@media (min-width:740px) and (orientation:portrait){.wrap,.hero .in,.lbar .in,.steps{max-width:760px}.target{font-size:42px}.target.word{font-size:64px}.micwrap,.micbtn{width:146px;height:146px}}
+/* 태블릿 가로: 넓게 두 칸으로 */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap,.hero .in,.lbar .in,.steps{max-width:1180px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+  .cols>.col-a,.cols>.col-b{min-width:0}
+  .col-b>.card:first-child,.col-b>section:first-child{margin-top:0}
+  #vHome .cols{grid-template-columns:1.05fr 1fr}
+  #vHome .col-b{padding-top:12px}
+  .stage-hero{max-width:820px}
+  #vRead .col-a{position:sticky;top:96px}
+  #vRead .card.read{padding:26px 28px 24px}
+  .target{font-size:46px}.target.word{font-size:72px}
+  .micwrap,.micbtn{width:150px;height:150px}
+  .coach .bub{font-size:20px}
+  #dlLearn .col-a{position:sticky;top:96px}
+  #dlPlay .col-a{position:sticky;top:96px}
+  .stage3{min-height:420px;padding:24px 20px 20px}
+  .scene{width:min(400px,82%)}
+  .friend img{width:150px;height:150px}
+  .turn .say-en{font-size:38px}
+  #vCard .cols{grid-template-columns:.9fr 1.1fr}
+  #vCard .col-a{position:sticky;top:90px}
+  .opts{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+  #vDone .cols{text-align:left}
+  #vDone .col-a{text-align:center}
+}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -448,7 +476,8 @@ details.pick summary::-webkit-details-marker{display:none}
     <button class="mycard" type="button" id="myCard" hidden><span class="ph" id="myFace"></span><span class="tx"><b id="myName"></b><small id="myNick"></small></span><span class="pearl" id="myPearl">🦪 -</span><span class="go">학생증 · 꾸미기 ›</span></button>
     <div class="friends" aria-hidden="true"><img src="../arcade/img/crab_happy.webp" alt=""><img src="../arcade/img/octo_happy.webp" alt=""><img src="../arcade/img/turtle_happy.webp" alt=""><img src="../arcade/img/seal_happy.webp" alt=""><img src="../arcade/img/clown_happy.webp" alt=""></div>
   </div></header>
-  <main class="wrap">
+  <main class="wrap cols">
+    <div class="col-a">
     <div class="stats">
       <div class="stat s1"><div class="ic">🔥</div><b id="stStreak">-</b><span>연속 학습</span></div>
       <div class="stat s2"><div class="ic">🎯</div><b id="stToday">-</b><span>오늘 연습</span></div>
@@ -479,6 +508,8 @@ details.pick summary::-webkit-details-marker{display:none}
       <button class="b3 wide sm" type="button" id="bInstall" style="margin-top:12px">📲 설치하기</button>
     </div>
 
+    </div><!-- col-a -->
+    <div class="col-b">
     <div id="freeBox" hidden>
       <div class="sechead"><h3>🌈 자유 학습</h3><button class="b3 purple sm" type="button" id="bMake">+ 문장 만들기</button></div>
       <div class="fchips" id="fChips"></div>
@@ -493,6 +524,7 @@ details.pick summary::-webkit-details-marker{display:none}
     <div class="card" id="tutorBox">
       <a class="extra" href="../tutor/"><div class="o">🃏</div><div><b>문장 카드로 더 연습하기</b><span>그림 카드를 보고 영어로 말해요</span></div></a>
     </div>
+  </div><!-- col-b -->
   </main>
 </div>
 
@@ -519,6 +551,8 @@ details.pick summary::-webkit-details-marker{display:none}
     <div class="steps"><div id="sgW">🔤 단어</div><div id="sgS">📖 문장</div><div id="sgT">💬 AI 대화</div></div></div>
   <main class="wrap">
     <div class="nums" id="nums"></div>
+    <div class="cols">
+    <div class="col-a">
     <div class="coach"><div data-whaley="happy" data-me id="coachW" style="width:86px;height:86px;flex:none"></div><div class="bub" id="coachSay">잘 듣고 따라 읽어 봐요!</div></div>
 
     <section class="card read">
@@ -536,6 +570,8 @@ details.pick summary::-webkit-details-marker{display:none}
       <p class="note">다 읽고 잠깐 멈추면 저절로 끝나요 · 녹음은 선생님께 숙제로 보내져요</p>
     </section>
 
+    </div><!-- col-a -->
+    <div class="col-b">
     <section class="card res" id="resBox" hidden>
       <div class="band"><div data-whaley="cheer" data-me id="resW" style="width:74px;height:74px;flex:none;margin:-8px 0 -10px -6px"></div><h3 id="resMsg"></h3><div class="score" id="resScore"></div></div>
       <div class="body">
@@ -555,6 +591,7 @@ details.pick summary::-webkit-details-marker{display:none}
       <div class="listhead"><h4 id="listTitle">전체 문장</h4><button class="b3 sm" type="button" id="bAll">▶ 전체 듣기</button></div>
       <ol class="list" id="list"></ol>
     </section>
+  </div></div><!-- col-b, cols -->
   </main>
 </div>
 
@@ -564,11 +601,13 @@ details.pick summary::-webkit-details-marker{display:none}
     <div class="steps"><div class="ok">🔤 단어</div><div class="ok">📖 문장</div><div class="on">💬 AI 대화</div></div></div>
   <main class="wrap">
     <!-- 1) 배우기 -->
-    <section id="dlLearn">
+    <section id="dlLearn" class="cols">
+      <div class="col-a">
       <div class="coach"><div data-whaley="happy" data-me id="talkW" style="width:96px;height:96px;flex:none"></div>
         <div class="bub" id="dlSay">오늘 배운 걸로 대화를 만들고 있어요…</div></div>
       <div class="cast" id="dlCast"></div>
-      <section class="card">
+      </div>
+      <section class="card col-b">
         <div class="lab" id="dlTitle">오늘의 대화</div>
         <div class="dlg" id="dlScript"><div class="muted" style="text-align:center;padding:20px"><span class="spin"></span>웨일리가 대화를 만드는 중…</div></div>
         <div class="row" style="margin-top:16px">
@@ -579,12 +618,15 @@ details.pick summary::-webkit-details-marker{display:none}
       </section>
     </section>
     <!-- 2) 대화하기 -->
-    <section id="dlPlay" hidden>
+    <section id="dlPlay" class="cols" hidden>
+      <div class="col-a">
       <div class="stage3" id="dlStage">
         <div class="scene" id="dlScene"></div>
         <div class="friend"><img id="dlFImg" src="../arcade/img/whale_happy.webp" alt=""><b id="dlFName">Whaley</b></div>
         <div class="fbub" id="dlFBub" hidden><b id="dlFEn"></b><small id="dlFKo"></small></div>
       </div>
+      </div>
+      <div class="col-b">
       <section class="card turn" id="dlTurn" hidden>
         <div class="lab" id="dlTurnLab">내 차례!</div>
         <div class="say-en" id="dlKid"></div>
@@ -603,6 +645,7 @@ details.pick summary::-webkit-details-marker{display:none}
         <button class="b3 gold" type="button" id="dlNextQ">다음 질문 →</button>
       </div>
       <div class="dlg live" id="dlChat"></div>
+      </div>
     </section>
   </main>
 </div>
@@ -611,6 +654,8 @@ details.pick summary::-webkit-details-marker{display:none}
 <div id="vCard" hidden>
   <div class="lbar"><div class="in"><button class="x" type="button" id="cardX" aria-label="닫기">✕</button><div class="ctitle">🪪 내 학생증</div><div class="cpearl" id="cPearl">🦪 -</div></div></div>
   <main class="wrap">
+    <div class="cols">
+    <div class="col-a">
     <p class="cintro" id="cIntro"></p>
     <div class="idcard" id="idCard">
       <div class="idh"><img src="../arcade/img/whale_happy.webp" alt=""><div><b>고래영어 학생증</b><small>WHALE ENGLISH · STUDENT ID</small></div></div>
@@ -624,6 +669,8 @@ details.pick summary::-webkit-details-marker{display:none}
       </div>
       <div class="idf"><span class="bars" aria-hidden="true"></span><span class="stamp">고래영어<br>초전캠퍼스</span></div>
     </div>
+    </div>
+    <div class="col-b">
     <div class="card maker">
       <div class="ptabs" id="cTabs"></div>
       <div class="opts" id="cOpts"></div>
@@ -631,6 +678,7 @@ details.pick summary::-webkit-details-marker{display:none}
     </div>
     <div class="row" style="margin-top:14px"><button class="b3 white" type="button" id="cRand">🎲 랜덤</button><button class="b3 gold" type="button" id="cSave">학생증 완성! ✨</button></div>
     <p class="note">🦪 진주는 숙제를 끝내면 10개, AI 대화 한 줄에 2개, 90점 넘으면 1개씩 모여요 (하루 최대 60개)<br>진주는 꾸미기 전용이에요. 마켓데이 고래 포인트와는 따로예요.</p>
+  </div></div><!-- col-b, cols -->
   </main>
 </div>
 
@@ -642,7 +690,8 @@ details.pick summary::-webkit-details-marker{display:none}
       <img src="../arcade/img/turtle_happy.webp" alt=""><img src="../arcade/img/seal_happy.webp" alt=""></div>
     <h1 id="dHello">오늘 항해 성공!</h1>
     <div class="bigstars" id="dStars"></div>
-    <section class="card">
+    <div class="cols">
+    <section class="card col-a">
       <div class="lab">오늘 평균</div>
       <div class="bignum" id="dBig">-</div>
       <p class="note" id="dSub" style="font-size:15px;margin:6px 0 16px"></p>
@@ -651,6 +700,7 @@ details.pick summary::-webkit-details-marker{display:none}
       <div class="tiles" id="dTiles"></div>
       <div id="dRadar"></div>
     </section>
+    <div class="col-b">
     <section class="card" id="dWeakBox" hidden style="text-align:left">
       <div class="lab">한 번 더 들어 보면 좋은 단어</div>
       <div class="weak" id="dWeak"></div>
@@ -661,6 +711,7 @@ details.pick summary::-webkit-details-marker{display:none}
       <button class="b3 white" type="button" id="bReport">📋 결과 보기</button>
       <button class="b3" type="button" id="bHome">처음으로</button>
     </div>
+  </div></div><!-- col-b, cols -->
   </main>
 </div>
 
@@ -1393,7 +1444,7 @@ async function readTake() {
   renderTarget(it, null); renderResult(res.last, true); renderTop(); renderNums(); renderList(); micIdle();
   $('#rTry').textContent = (res.tries + 1) + '번째 도전';
   setWhale('#coachW', 'happy'); $('#coachSay').textContent = '녹음 완료! 웨일리가 채점하는 동안 다음으로 가도 돼요 👍';
-  setTimeout(function () { $('#resBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+  if (!matchMedia('(min-width:900px) and (orientation:landscape)').matches) setTimeout(function () { $('#resBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
 
   var p = (async function () {
     var j = null;
