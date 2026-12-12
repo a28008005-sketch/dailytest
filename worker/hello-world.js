@@ -3194,30 +3194,68 @@ async function speakAvatar(env, payload) {
 
 // ── 캐릭터 3D 그림 (Workers AI) ──
 // 정해 둔 그림 목록(ART)만 만든다. 한 번 만든 그림은 저장소에 두고 다시 만들지 않는다(무료 사용량 보호).
-// /api/speak/art?id=<그림 id>&v=<0~3 변형>&m=<lucid|flux>
-const ART_STYLE = 'cute 3D character render in the style of a premium mobile game, glossy vinyl toy figure, soft clay-like shading, big expressive eyes, rounded proportions, soft studio lighting, gentle rim light, vibrant friendly colors, high detail, centered, plain flat pastel background';
+// /api/speak/art?id=<그림 id>&v=<0~7 변형>&m=<flux|lucid>   (flux 가 기본: 무료 사용량으로 하루 수백 장)
+// 캐릭터·소품은 흰 배경으로 만들어서 앱에 넣을 때 배경을 지운다.
+const ART_STYLE = '3D animated movie character style like Pixar and Disney, adorable chibi proportions with a big round head, big sparkling friendly eyes, rosy cheeks, smooth soft clay-like shading, soft studio lighting, gentle rim light, polished premium mobile game avatar, high detail';
+const ART_KID = 'head and shoulders portrait, centered, facing the camera, whole head fully visible with space above the hair, wearing a navy school blazer, white shirt collar and a golden yellow tie with a tiny gold whale pin, plain pure white background, no text';
+const ART_ITEM = 'single isolated object, centered, front view, cute 3D game item icon, plain pure white background, no text, no character';
+const ART_BG = 'wide background illustration only, no characters, no text, soft dreamy colors, 3D animated movie style';
 const ART = {
-  'kid-boy1': 'a cheerful Korean boy, age 9, short neat black hair, big smile, navy school blazer with red tie, upper body bust, front view',
-  'kid-boy2': 'a playful Korean boy, age 9, messy spiky brown hair, cheeky grin, yellow hoodie, upper body bust, front view',
-  'kid-boy3': 'a calm Korean boy, age 9, round glasses, bowl cut black hair, gentle smile, blue sweater, upper body bust, front view',
-  'kid-boy4': 'a sporty Korean boy, age 10, short buzz cut, wide grin, red sports jersey, upper body bust, front view',
-  'kid-girl1': 'a cheerful Korean girl, age 9, black hair in two pigtails with pink ribbons, big smile, navy school blazer with red ribbon, upper body bust, front view',
-  'kid-girl2': 'a bright Korean girl, age 9, long straight brown hair with bangs, sparkly eyes, lavender cardigan, upper body bust, front view',
-  'kid-girl3': 'a funny Korean girl, age 9, high bun hairstyle, winking, mint green hoodie, upper body bust, front view',
-  'kid-girl4': 'a sweet Korean girl, age 8, short bob haircut with a yellow hairpin, happy smile, white sailor collar dress, upper body bust, front view',
-  'kid-dino': 'a happy Korean kid wearing a green dinosaur costume hood with soft spikes, laughing, upper body bust, front view',
-  'kid-shark': 'a happy Korean kid wearing a blue shark costume hood, big grin, upper body bust, front view',
-  'kid-pirate': 'a happy Korean kid dressed as a little pirate with a tricorn hat and striped shirt, upper body bust, front view',
-  'kid-astro': 'a happy Korean kid in a white astronaut suit holding the helmet, upper body bust, front view',
-  'hat-crown': 'a single shiny golden king crown with colorful gems, isolated object, front view',
-  'hat-whale': 'a single cute blue whale plush hat, isolated object, front view',
-  'hat-cat': 'a single cat ears headband, blue, isolated object, front view',
-  'hat-poop': 'a single funny brown swirl poop shaped hat with cute smiling face, isolated object, front view',
-  'glasses-star': 'a single pair of pink star shaped party sunglasses, isolated object, front view',
-  'glasses-groucho': 'a single pair of funny disguise glasses with big nose and bushy mustache, isolated object, front view',
-  'bg-sea': 'underwater coral reef scene with bubbles and light rays, background only, no characters',
-  'bg-space': 'cute outer space scene with planets and stars, background only, no characters',
-  'bg-candy': 'pastel candy land scene with clouds and lollipops, background only, no characters',
+  // 기본 캐릭터 (교복) — 얼굴·머리 고르기
+  'kid-b1': ['a cheerful Korean boy age 9 with short fluffy dark brown hair and a big happy smile', ART_KID],
+  'kid-b2': ['a smart Korean boy age 9 with neat side-parted black hair, round thin glasses and a gentle smile', ART_KID],
+  'kid-b3': ['a playful Korean boy age 9 with messy spiky brown hair and a cheeky grin showing teeth', ART_KID],
+  'kid-b4': ['a cute Korean boy age 8 with curly fluffy dark hair and a sweet shy smile', ART_KID],
+  'kid-b5': ['a sporty Korean boy age 10 with a short buzz cut, a band-aid on his cheek and a confident wide grin', ART_KID],
+  'kid-b6': ['a funny Korean boy age 8 with a round bowl cut black hair, winking and smiling', ART_KID],
+  'kid-g1': ['a cheerful Korean girl age 9 with a high top bun hairstyle tied with a yellow scrunchie and a big smile', ART_KID],
+  'kid-g2': ['a sweet Korean girl age 9 with two low pigtails tied with pink ribbons, straight bangs and a happy smile', ART_KID],
+  'kid-g3': ['a bright Korean girl age 9 with a side ponytail, straight bangs and sparkling eyes, smiling', ART_KID],
+  'kid-g4': ['a lovely Korean girl age 10 with long straight black hair, bangs and a gentle smile', ART_KID],
+  'kid-g5': ['a cute Korean girl age 8 with a short bob haircut, a small blue whale hair clip and a surprised happy face', ART_KID],
+  'kid-g6': ['a happy Korean girl age 9 with two space buns hairstyle and a wide laughing smile', ART_KID],
+  'kid-g7': ['a cute Korean girl age 9 with wavy shoulder length brown hair, round glasses and a big smile', ART_KID],
+  'kid-g8': ['a cheerful Korean girl age 8 with a short pixie haircut, freckles and a toothy grin', ART_KID],
+  // 특별 의상 캐릭터 (진주로 사기)
+  'kid-whale': ['a happy Korean kid age 8 wearing a cute navy blue whale hood with a little whale tail on top, winking', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-dino': ['a happy Korean kid age 8 wearing a fluffy green dinosaur costume hood with soft orange spikes, laughing', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-shark': ['a happy Korean kid age 8 wearing a blue shark costume hood with white teeth around the face, big grin', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-astro': ['a happy Korean kid age 9 in a white astronaut space suit with a mission patch, excited smile', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-pirate': ['a happy Korean kid age 9 dressed as a little pirate captain with a black tricorn hat with skull and a striped shirt, grinning', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-hero': ['a happy Korean kid age 9 dressed as a superhero with a red cape, a blue suit with a yellow star, and a small eye mask', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-princess': ['a happy Korean girl age 8 dressed as a princess with a pink sparkly dress and a small golden tiara', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-bunny': ['a happy Korean kid age 8 wearing a fluffy white bunny costume hood with long ears, giggling', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-chef': ['a happy Korean kid age 9 dressed as a little chef with a tall white chef hat and white chef jacket, proud smile', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  'kid-police': ['a happy Korean kid age 9 dressed as a little police officer with a navy cap and badge, saluting smile', 'head and shoulders portrait, centered, facing the camera, plain pure white background, no text'],
+  // 머리에 쓰는 소품
+  'hat-crown': ['a shiny golden king crown with colorful round gems', ART_ITEM],
+  'hat-whale': ['a cute blue whale plush hat with a little tail', ART_ITEM],
+  'hat-cat': ['a headband with fluffy cat ears, pastel blue', ART_ITEM],
+  'hat-bunny': ['a headband with long white fluffy bunny ears with pink inside', ART_ITEM],
+  'hat-party': ['a striped colorful party cone hat with a pom pom', ART_ITEM],
+  'hat-flower': ['a flower crown made of pink and yellow flowers and green leaves', ART_ITEM],
+  'hat-poop': ['a funny brown swirl poop shaped hat with a cute smiling face', ART_ITEM],
+  'hat-sprout': ['a tiny green sprout with two leaves on a hair clip', ART_ITEM],
+  'hat-headphone': ['a pair of cute pastel pink headphones with cat ears', ART_ITEM],
+  'hat-ribbon': ['a big glossy red ribbon bow hair accessory', ART_ITEM],
+  'hat-beret': ['a red artist beret hat', ART_ITEM],
+  'hat-cap': ['a blue baseball cap with a small white whale logo', ART_ITEM],
+  // 안경
+  'glasses-round': ['a pair of round thin gold glasses', ART_ITEM],
+  'glasses-heart': ['a pair of pink heart shaped sunglasses', ART_ITEM],
+  'glasses-star': ['a pair of yellow star shaped party sunglasses', ART_ITEM],
+  'glasses-groucho': ['a pair of funny disguise glasses with a big pink nose and bushy black mustache', ART_ITEM],
+  'glasses-cool': ['a pair of black cool sunglasses with a shine', ART_ITEM],
+  'glasses-goggle': ['a pair of orange swimming goggles', ART_ITEM],
+  // 배경
+  'bg-sea': ['a bright underwater coral reef with bubbles and light rays from above', ART_BG],
+  'bg-space': ['a cute outer space scene with colorful planets, stars and a crescent moon', ART_BG],
+  'bg-candy': ['a pastel candy land with cotton candy clouds and giant lollipops', ART_BG],
+  'bg-sky': ['a sunny blue sky with fluffy white clouds and a soft rainbow', ART_BG],
+  'bg-class': ['a cozy bright elementary school classroom with a green chalkboard and windows', ART_BG],
+  'bg-beach': ['a sunny tropical beach with turquoise sea, palm trees and sand', ART_BG],
+  'bg-forest': ['a magical green forest with glowing fireflies and mushrooms', ART_BG],
+  'bg-castle': ['a sparkling underwater castle made of shells and pearls', ART_BG],
 };
 async function aiImageBytes(out) {
   if (!out) return null;
@@ -3231,7 +3269,7 @@ async function aiImageBytes(out) {
 async function speakArt(env, request) {
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' } });
   const u = new URL(request.url);
-  const id = u.searchParams.get('id') || '', v = Math.max(0, Math.min(3, Number(u.searchParams.get('v')) || 0)), m = u.searchParams.get('m') === 'flux' ? 'flux' : 'lucid';
+  const id = u.searchParams.get('id') || '', v = Math.max(0, Math.min(7, Number(u.searchParams.get('v')) || 0)), m = u.searchParams.get('m') === 'lucid' ? 'lucid' : 'flux';
   if (u.searchParams.get('list') !== null) return json({ success: true, ids: Object.keys(ART) });
   if (!ART[id]) return json({ success: false, error: '없는 그림이에요' }, 404);
   const c = speakCloud(env);
@@ -3242,7 +3280,7 @@ async function speakArt(env, request) {
     if (got.ok) return new Response(got.body, { headers: Object.assign({ 'Content-Type': got.headers.get('content-type') || 'image/png' }, head) });
   }
   if (!(env.AI && env.AI.run)) return json({ success: false, error: 'Workers AI 가 연결되지 않았어요' }, 503);
-  const prompt = ART[id] + ', ' + ART_STYLE;
+  const prompt = ART[id][0] + ', ' + ART[id][1] + ', ' + ART_STYLE;
   let bytes = null, type = 'image/png';
   try {
     if (m === 'lucid') bytes = await aiImageBytes(await env.AI.run('@cf/leonardo/lucid-origin', { prompt, width: 1024, height: 1024, seed: 1000 + v, steps: 30, guidance: 4.5 }));

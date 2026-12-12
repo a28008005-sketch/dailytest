@@ -368,9 +368,9 @@ assert.equal(records.get(r.id).dialogAudio, 80);
 {
   let aiN = 0;
   const envA = { ...env, AI: { run: async (model) => { aiN++; assert.equal(model, '@cf/leonardo/lucid-origin'); return { image: btoa('\x89PNG' + 'x'.repeat(3000)) }; } } };
-  const a1 = await call('/api/speak/art?id=kid-boy1', {}, envA);
+  const a1 = await call('/api/speak/art?id=kid-b1&m=lucid', {}, envA);
   assert.equal(a1.status, 200); assert.equal(a1.headers.get('content-type'), 'image/png');
-  const a2 = await call('/api/speak/art?id=kid-boy1', {}, envA);
+  const a2 = await call('/api/speak/art?id=kid-b1&m=lucid', {}, envA);
   assert.equal(a2.status, 200); assert.equal(aiN, 1); // 두 번째는 저장해 둔 그림
   assert.equal((await call('/api/speak/art?id=anything-else', {}, envA)).success, false);
 }
