@@ -954,11 +954,11 @@ function phoneNote() {
     : '⚡ 휴대폰 채점기 준비 중 ' + Math.round(PS.p * 100) + '% (처음 한 번 약 120MB, 와이파이 권장)';
 }
 // 휴대폰 채점기는 메모리를 700MB 가까이 써서, 보통 휴대폰에서는 앱 전체가 버벅인다.
-// → 메모리 8GB 이상 안드로이드에서만, 숙제를 시작할 때 켜고 홈으로 오면 끈다. 나머지는 학원 서버로 채점.
+// → 앱을 열 때는 켜지 않고, 숙제를 시작할 때 켜고 홈으로 오면 끈다 (홈·학생증 화면은 가볍게)
 function phoneScorerOk() {
-  var ua = navigator.userAgent || '';
-  if (/iPhone|iPad|Macintosh/i.test(ua) && 'ontouchend' in document) return false;
-  return (navigator.deviceMemory || 0) >= 8 && LS.get('phoneScorer', true) !== false;
+  // 메모리가 아주 적은 휴대폰(2GB 이하)만 빼고 모두 휴대폰에서 바로 채점한다 (무료·빠름)
+  var dm = navigator.deviceMemory;
+  return !(dm && dm < 4) && LS.get('phoneScorer', true) !== false;
 }
 function phoneScorerStop() {
   if (!PS.w || Object.keys(PS.cb).length) return;
