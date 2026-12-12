@@ -45,16 +45,6 @@
     var h = ''; for (var i = 1; i <= 4; i++) h += '<i class="' + (i <= L[1] ? 'on' : '') + '"></i>';
     return '<span class="ms-dots">' + h + '</span><span class="ms-lvn">' + L[2] + '</span>';
   }
-  function crest() {
-    return '<svg class="ms-crest" viewBox="0 0 64 74" aria-hidden="true">' +
-      '<path d="M32 2 L60 10 V36 C60 54 47 66 32 72 C17 66 4 54 4 36 V10 Z" fill="#14284b" stroke="#b8943f" stroke-width="3"/>' +
-      '<path d="M32 9 L53 15 V36 C53 50 44 59 32 64 C20 59 11 50 11 36 V15 Z" fill="none" stroke="#b8943f" stroke-width="1"/>' +
-      '<path d="M18 38 C18 29 25 24 33 24 C42 24 47 30 47 37 C47 43 42 47 35 47 L27 47 C24 47 22 49 21 52 C20 47 18 44 18 38 Z" fill="#f4efe2"/>' +
-      '<path d="M47 33 C50 29 53 28 56 29 C54 31 53 33 51 35 Z" fill="#f4efe2"/>' +
-      '<circle cx="27" cy="34" r="1.8" fill="#14284b"/>' +
-      '<path d="M30 21 C29 17 27 15 25 14 M30 21 C31 17 33 15 35 15" stroke="#f4efe2" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
-      '<text x="32" y="60" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="7" font-weight="700" fill="#b8943f" letter-spacing="1">EST.</text></svg>';
-  }
   function trend(s) {
     var pts = (s.dates || []).filter(function (d) { return num(d.total); });
     if (pts.length < 2) return '<div class="ms-empty">점수 기록이 2번 이상 쌓이면 그래프가 나와요</div>';
@@ -126,8 +116,9 @@
       : (s.memo ? '<div class="ms-memo-tx">' + esc(s.memo).replace(/\n/g, '<br>') + '</div>' : '<div class="ms-memo-tx ms-muted">선생님 코멘트가 곧 추가될 예정이에요.</div>');
     var talkN = s.talk ? s.talk.answered || 0 : 0;
     return '<article class="ms-sheet">' +
-      '<header class="ms-head">' + crest() +
-        '<div class="ms-school"><div class="ms-sname">GORAE ENGLISH ACADEMY</div><div class="ms-sub">Chojeon Campus · Jinju, Korea</div></div>' +
+      '<img class="ms-wm" src="img/whale-english-mark.png" alt="">' +
+      '<header class="ms-head">' +
+        '<div class="ms-school"><img class="ms-logo" src="img/whale-english-logo.png" alt="고래영어 WHALE ENGLISH"><div class="ms-sub">Chojeon Campus · Jinju, Korea</div></div>' +
         '<div class="ms-doc"><div class="ms-dt">Monthly Speaking <br>Progress Report</div><div class="ms-dk">월간 말하기 성취 보고서</div></div>' +
       '</header>' +
       '<table class="ms-info"><tr><th>Student</th><td><b class="ms-name">' + esc(s.name) + '</b></td><th>Program</th><td>Whaley Speaking' + (s.level ? ' · Level ' + esc(s.level) : '') + '</td></tr>' +
@@ -161,32 +152,34 @@
       '<section class="ms-memo"><h2><span>VIII</span>Teacher’s Comments <small>선생님 한마디</small></h2>' + memo + '</section>' +
 
       '<footer class="ms-foot"><div class="ms-sign"><span>Homeroom Teacher</span></div><div class="ms-sign"><span>Director</span></div>' +
-        '<div class="ms-seal">GORAE<br>ENGLISH<br><small>' + yy + '</small></div></footer>' +
-      '<div class="ms-addr">Gorae English Academy · 1639-2 Chojeon-dong, Jinju · 010-3803-8335 · Scores are based on AI pronunciation analysis and reviewed by the teacher.</div>' +
+        '<div class="ms-seal"><img src="img/whale-english-mark.png" alt=""><small>' + yy + '</small></div></footer>' +
+      '<div class="ms-addr">Whale English 고래영어 초전캠퍼스 · 경남 진주시 초전동 1639-2 · 010-3803-8335 · AI pronunciation analysis, reviewed by the teacher</div>' +
     '</article>';
   }
 
   var CSS = [
-    '.ms-sheet{--nv:#14284b;--gd:#b8943f;--bd:#8c1d2c;--ink:#1f2430;--mut:#7a7466;--ln:#ddd5c4;--pp:#fffdf8;',
+    '.ms-sheet{--nv:#003c70;--gd:#b8943f;--bd:#8c1d2c;--ink:#1f2430;--mut:#7a7466;--ln:#ddd5c4;--pp:#fffdf8;',
     'background:var(--pp);color:var(--ink);width:210mm;min-height:297mm;margin:0 auto 20px;padding:10mm 12mm 8mm;position:relative;',
     'font-family:"Noto Serif KR","Noto Sans KR",serif;font-size:11px;line-height:1.45;font-variant-numeric:lining-nums;word-break:keep-all;box-shadow:0 10px 30px rgba(20,40,75,.14);',
     'border:1px solid #e9e1cf;outline:2px solid var(--nv);outline-offset:-6mm}',
     '.ms-sheet *{box-sizing:border-box}',
     '.ms-sheet b{font-weight:700}',
     '.ms-head{display:flex;align-items:center;gap:12px;padding:1.5mm 2mm 2mm;border-bottom:2.5px double var(--nv)}',
-    '.ms-crest{width:40px;height:47px;flex:none}',
+    '.ms-logo{display:block;height:15mm;width:auto}',
+    '.ms-wm{position:absolute;left:50%;top:50%;width:120mm;transform:translate(-50%,-42%);opacity:.035;pointer-events:none;z-index:0}',
+    '.ms-sheet>*:not(.ms-wm){position:relative;z-index:1}',
     '.ms-school{flex:1}',
     '.ms-sname{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:21px;letter-spacing:2.5px;color:var(--nv);line-height:1.1}',
-    '.ms-sub{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:13px;color:var(--mut)}',
+    '.ms-sub{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:12px;color:var(--mut);margin:1px 0 0 2px;letter-spacing:.3px}',
     '.ms-doc{text-align:right}',
-    '.ms-dt{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:19px;line-height:1.05;color:var(--bd)}',
-    '.ms-dk{font-size:10.5px;color:var(--mut);letter-spacing:1px;margin-top:2px}',
+    '.ms-dt{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:20px;line-height:1.05;color:var(--nv)}',
+    '.ms-dk{font-size:10.5px;color:var(--gd);letter-spacing:2px;margin-top:3px;font-weight:600}',
     '.ms-info{width:100%;border-collapse:collapse;margin:2mm 0 0;font-size:11px}',
     '.ms-info th{font-family:"Cormorant Garamond",Georgia,serif;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);text-align:left;font-weight:700;padding:2px 6px;width:16%;border-bottom:1px solid var(--ln)}',
     '.ms-info td{padding:2px 6px;border-bottom:1px solid var(--ln)}',
     '.ms-name{font-size:15px;color:var(--nv)}',
     '.ms-ov{font-family:"Cormorant Garamond",Georgia,serif;font-size:18px;color:var(--nv)}',
-    '.ms-ovl{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-style:italic;color:var(--bd);font-size:13px}',
+    '.ms-ovl{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-style:italic;color:var(--gd);font-size:13.5px}',
     '.ms-sheet section{margin-top:2.2mm}',
     '.ms-sheet h2{display:flex;align-items:baseline;gap:7px;margin:0 0 1.5mm;font-family:"Cormorant Garamond",Georgia,serif;font-size:14.5px;font-weight:700;color:var(--nv);border-bottom:1px solid var(--gd);padding-bottom:1px}',
     '.ms-sheet h2 span{font-size:12px;color:var(--gd);min-width:16px}',
@@ -225,7 +218,7 @@
     '.ms-calkey span{width:10px;height:8px;display:inline-block}',
     '.ms-calkey .l1{background:#e8edf5}.ms-calkey .l2{background:#c6d2e5}.ms-calkey .l3{background:#6f88b0}.ms-calkey .l4{background:var(--nv);margin-right:4px}',
     '.ms-snd td{font-size:10.3px}',
-    '.ms-ipa{font-family:"Noto Sans","Doulos SIL",sans-serif;font-size:14px;font-weight:700;color:var(--bd);text-align:center;white-space:nowrap}',
+    '.ms-ipa{font-family:"Noto Sans","Doulos SIL",sans-serif;font-size:14px;font-weight:700;color:var(--nv);text-align:center;white-space:nowrap}',
     '.ms-eg{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:13px}',
     '.ms-tags{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:10.5px}',
     '.ms-tags em{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;color:#2d6a2f;margin-right:2px}',
@@ -237,15 +230,17 @@
     '.ms-read b{color:var(--ink)}',
     '.ms-sum p{margin:0;font-size:11px;line-height:1.7;text-align:justify}',
     '.ms-sum b{color:var(--nv)}',
-    '.ms-memo-in,.ms-memo-tx{width:100%;min-height:15mm;border:1px solid var(--ln);background:#fff;padding:6px 9px;font:inherit;font-size:11.5px;line-height:1.75;color:var(--ink);',
+    '.ms-memo-in,.ms-memo-tx{width:100%;min-height:12mm;border:1px solid var(--ln);background:#fff;padding:6px 9px;font:inherit;font-size:11.5px;line-height:1.75;color:var(--ink);',
     'background-image:repeating-linear-gradient(transparent 0 19px,#efe8d8 19px 20px);background-position:0 5px}',
     '.ms-memo-in{resize:vertical;outline:0}',
     '.ms-memo-in:focus{border-color:var(--gd)}',
-    '.ms-foot{display:flex;align-items:flex-end;gap:10mm;margin-top:3mm}',
+    '.ms-foot{display:flex;align-items:flex-end;gap:10mm;margin-top:1mm}',
     '.ms-sign{flex:1;border-top:1px solid var(--ink);padding-top:2px;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:12px;color:var(--mut)}',
-    '.ms-seal{width:16mm;height:16mm;border-radius:50%;border:2px solid var(--bd);color:var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;',
-    'font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:9px;line-height:1.05;text-align:center;transform:rotate(-12deg);opacity:.85;box-shadow:inset 0 0 0 2px var(--pp),inset 0 0 0 3px var(--bd)}',
-    '.ms-addr{margin-top:2mm;text-align:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:10px;color:var(--mut);font-style:italic}',
+    '.ms-seal{width:15mm;height:15mm;border-radius:50%;border:1.6px solid var(--nv);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;',
+    'transform:rotate(-8deg);opacity:.9;box-shadow:inset 0 0 0 2px var(--pp),inset 0 0 0 2.8px var(--gd);flex:none}',
+    '.ms-seal img{width:8.5mm;height:auto}',
+    '.ms-seal small{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:6.5px;letter-spacing:.8px;color:var(--nv)}',
+    '.ms-addr{margin-top:1.5mm;text-align:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:10px;color:var(--mut);font-style:italic}',
     '.ms-empty{color:var(--mut);font-size:10.5px;padding:8px 0;text-align:center}',
     '.ms-empty.good{color:#2d6a2f}',
     '.ms-muted{color:var(--mut)}',
@@ -253,6 +248,8 @@
     '@media screen and (max-width:820px){',
     ' .ms-sheet{width:auto;min-height:0;margin:0 0 16px;padding:18px 16px 16px;outline-offset:-7px;font-size:13px;box-shadow:0 6px 20px rgba(20,40,75,.12)}',
     ' .ms-head{flex-wrap:wrap;padding:4px 4px 10px;gap:10px}',
+    ' .ms-logo{height:50px}',
+    ' .ms-wm{width:80%}',
     ' .ms-doc{text-align:left;width:100%}',
     ' .ms-dt br{display:none}',
     ' .ms-sname{font-size:18px;letter-spacing:1.5px}',
