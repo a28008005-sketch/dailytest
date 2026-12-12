@@ -37,6 +37,35 @@
     return { html: esc(pre) + out + esc(post), multi: true };
   }
 
+  function norm(s) { return String(s).trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' '); }
+  // 낱말마다 강세 코드: 교재 문장이면 미리 계산한 원어민식 강세, 아니면 규칙으로 어림
+  function patternOf(text, toks, keys) {
+    var P = root.STRESS_PAT && root.STRESS_PAT[norm(text)];
+    if (P && P.length === toks.length) return P.split('');
+    var n = toks.length, C = root.STRESS_COMP || { L: [], R: [] };
+    if (!C.l) { C.l = {}; C.r = {}; C.n = {}; C.rm = {}; C.L.forEach(function (x) { C.l[x] = 1; }); C.R.forEach(function (x) { C.r[x] = 1; }); (C.N || []).forEach(function (x) { C.n[x] = 1; }); (C.RM || []).forEach(function (x) { C.rm[x] = 1; }); }
+    var out = keys.map(function (k, i) {
+      var last = i === n - 1 || /[?.!,;:]$/.test(toks[i]);
+      if (/^(this|that|these|those)$/.test(k)) return '1';
+      if (/^(have|has|had)$/.test(k)) return i === 0 || /^(been|got|gone|done|seen|had)$|ed$|en$/.test(keys[i + 1] || '') ? '0' : '1';
+      if (/^(do|does|did)$/.test(k)) return (i === 0 || /^(you|i|he|she|it|we|they|not)$/.test(keys[i + 1] || '')) && !last ? '0' : '1';
+      if (/^(is|am|are|was|were|can|could|will|would|should)$/.test(k) && last) return '1'; // Yes, it is.
+      if (/^(from|to|for|with|at|in|on|about|of)$/.test(k) && last) return '1'; // Where are you from?
+      if (/^(up|down|on|off|out|away|back)$/.test(k) && i > 0 && !FN[keys[i - 1]] && !(C.n && C.n[keys[i - 1]]) && (last || FN[keys[i + 1]])) return '1'; // get up, put on (명사 뒤 on Sunday 는 아님)
+      return FN[k] && !WH[k] ? '0' : '1';
+    });
+    for (var i = 0; i < n - 1; i++) { // 합성어
+      if (/[,.!?;:]$/.test(toks[i])) continue;
+      var pair = keys[i] + ' ' + keys[i + 1];
+      if (C.l[pair]) out[i + 1] = 'n'; else if (C.r[pair]) out[i] = 'n';
+      else if (C.n[keys[i]] && C.n[keys[i + 1]] && !/'s$|s'$/.test(keys[i]) && out[i] === '1' && out[i + 1] === '1') { if (C.rm[keys[i]]) out[i] = 'n'; else out[i + 1] = 'n'; }
+    }
+    var seg = [];
+    function close() { for (var j = seg.length - 1; j >= 0; j--) if (out[seg[j]] === '1') { out[seg[j]] = '2'; break; } seg = []; }
+    for (i = 0; i < n; i++) { seg.push(i); if (/[,.!?;:]$/.test(toks[i])) close(); }
+    close();
+    return out;
+  }
   function intonation(text) {
     var t = text.trim(), ws = t.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean);
     if (!/\?\s*$/.test(t)) return 'down';
@@ -51,23 +80,18 @@
     opt = opt || {};
     var lv = ({ phonics: 0, lv240: 1, lv520: 2, lv860: 3, lv1240: 4, lv1680: 5 })[opt.level] || 1;
     var toks = String(text).trim().split(/\s+/), n = toks.length, word = opt.kind === 'word' || n === 1;
-    var keys = toks.map(key), isFn = keys.map(function (k, i) {
-      if (/^(this|that|these|those)$/.test(k)) return i < n - 1 && !/[?.!,]$/.test(toks[i]) ? 1 : 0;
-      // have/do 는 '가지다·하다'(본동사)면 힘주어, 질문 맨 앞이나 다른 동사를 돕는 자리면 약하게
-      if (/^(have|has|had)$/.test(k)) return i === 0 || /^(been|got|gone|done|seen|had|to)$|ed$|en$/.test(keys[i + 1] || '') && keys[i + 1] !== 'to' ? 1 : 0;
-      if (/^(do|does|did)$/.test(k)) return i === 0 || /^(you|i|he|she|it|we|they|not|n't)$/.test(keys[i + 1] || '') ? 1 : 0;
-      return FN[k] && !(i === 0 && WH[k]) ? 1 : 0;
-    });
-    var nuc = -1; for (var i = n - 1; i >= 0; i--) if (!isFn[i]) { nuc = i; break; }
+    var keys = toks.map(key), codes = patternOf(text, toks, keys);
     var sentStress = !word && lv >= 2, chunks = !word && lv >= 2 && n >= 7, link = !word && lv >= 3;
     var used = { st: false, fn: false, ck: false, lk: false };
     var html = toks.map(function (raw, i) {
-      var w = wordHtml(raw, { dots: word });
-      if (!w.multi && sentStress && !isFn[i] && /[A-Za-z]/.test(raw)) { var pre = raw.match(/^[^A-Za-z']*/)[0], post = raw.match(/[^A-Za-z']*$/)[0]; w = { html: esc(pre) + '<span class="sy st">' + esc(raw.slice(pre.length, raw.length - post.length)) + '</span>' + esc(post), multi: true }; }
+      var c = word ? '1' : codes[i], strong = c === '1' || c === '2';
+      // 낮은 레벨은 여러 음절 낱말의 강세만, 520부터는 문장 강세(한 음절 낱말도 점)
+      var w = strong ? wordHtml(raw, { dots: word }) : { html: esc(raw), multi: false };
+      if (!w.multi && sentStress && strong && /[A-Za-z]/.test(raw)) { var pre = raw.match(/^[^A-Za-z']*/)[0], post = raw.match(/[^A-Za-z']*$/)[0]; w = { html: esc(pre) + '<span class="sy st">' + esc(raw.slice(pre.length, raw.length - post.length)) + '</span>' + esc(post), multi: true }; }
       if (w.multi) used.st = true;
       var cls = 'w' + (opt.grades && opt.grades[i] ? ' ' + opt.grades[i] : '');
-      if (sentStress && isFn[i]) { cls += ' fn'; used.fn = true; }
-      if (sentStress && i === nuc) cls += ' nuc';
+      if (sentStress && c === '0') { cls += ' fn'; used.fn = true; }
+      if (sentStress && c === '2') cls += ' nuc';
       var s = '<span class="' + cls + '" data-k="' + i + '">' + w.html + '</span>';
       if (i < n - 1) {
         var a = keys[i], b = keys[i + 1], gap = ' ';
