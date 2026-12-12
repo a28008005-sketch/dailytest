@@ -3192,7 +3192,16 @@ const ART_STYLE = '3D animated movie character style like Pixar and Disney, ador
 const ART_KID = 'head and shoulders portrait, centered, facing the camera, whole head fully visible with space above the hair, wearing a navy school blazer, white shirt collar and a golden yellow tie with a tiny gold whale pin, plain pure white background, no text';
 const ART_ITEM = 'single isolated object only, centered, front view, cute glossy 3D game item icon render, soft studio lighting, plain pure white background, no face, no eyes, no head, no person, no character, no text';
 const ART_BG = 'empty scenery background only, nobody in the scene, no characters, no people, no animals, no faces, no text, soft dreamy colors, 3D animated movie style render';
+const ART_MOUTH = 'extreme close-up macro photograph of only the mouth area of a young adult woman, front view, centered, showing the tip of the nose, both lips and the chin, natural healthy skin, natural pink lips, clean white teeth, soft even studio lighting, sharp focus, educational English pronunciation guide photo, plain light beige background, no text, no makeup, no lipstick';
 const ART = {
+  // 발음 입 모양 사진 (PhonoGym 소리 레시피)
+  'mouth-r': ['lips slightly pushed forward and rounded into a small relaxed circle, mouth slightly open, teeth barely visible, the tongue is hidden inside the mouth', ART_MOUTH],
+  'mouth-l': ['mouth open about one finger wide, the tip of the tongue clearly visible pressed up against the gum just behind the upper front teeth, lips relaxed', ART_MOUTH],
+  'mouth-f': ['the upper front teeth gently resting on the lower lip, lower lip tucked slightly under the upper teeth, upper lip lifted a little, mouth otherwise closed', ART_MOUTH],
+  'mouth-th': ['the flat tip of the tongue sticking out slightly between the upper and lower front teeth, teeth lightly touching the tongue, lips relaxed and parted', ART_MOUTH],
+  'mouth-z': ['lips spread in a slight smile, upper and lower front teeth almost touching with a tiny gap, tongue hidden behind the teeth', ART_MOUTH],
+  'mouth-ae': ['jaw dropped wide open, lips stretched to the sides, mouth wide open showing the upper teeth and the tongue lying flat and low', ART_MOUTH],
+  'mouth-i': ['mouth relaxed and slightly open, lips neutral, a small gap between the teeth, tongue resting low behind the lower teeth', ART_MOUTH],
   // 기본 캐릭터 (교복) — 얼굴·머리 고르기
   'kid-b1': ['a cheerful Korean boy age 9 with short fluffy dark brown hair and a big happy smile', ART_KID],
   'kid-b2': ['a smart Korean boy age 9 with neat side-parted black hair, round thin glasses and a gentle smile', ART_KID],

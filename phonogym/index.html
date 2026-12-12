@@ -144,6 +144,9 @@ h2{font-family:var(--en);font-size:22px;margin:0;letter-spacing:-.03em;font-weig
 .side{background:#fff8f1;border:1px solid var(--line);border-radius:22px;margin-top:14px;position:relative;padding-top:26px}
 .side svg{display:block;width:100%;height:auto}
 .side .replay{position:absolute;right:10px;top:8px;padding:6px 10px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-size:12px;font-weight:800;z-index:1}
+.photo{margin:12px 0 0;border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.photo figcaption{padding:10px 14px;font-size:13px;font-weight:700}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:0 14px 12px;font-size:12px;font-weight:700;color:#4a463f}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
@@ -312,6 +315,7 @@ h2{font-family:var(--en);font-size:22px;margin:0;letter-spacing:-.03em;font-weig
     <div><h2 class="en" id="rName">The curly R</h2><div class="muted" style="font-size:14px;margin-top:4px" id="rKo"></div></div>
   </div>
   <div class="side"><span class="lbl">SIDE VIEW · 입 옆모습</span><button class="replay" id="rReplay">▶ 움직임 다시 보기</button><div id="rSide"></div><div class="legend"><span><i style="background:#ef6b7f"></i>입술</span><span><i style="background:#fff;border:1.5px solid #3b2b2b"></i>이</span><span><i style="background:#ffd23f"></i>볼록이(잇몸)</span><span><i style="background:#ff8fa3"></i>혀</span><span><i style="background:#ffd7de;border:1.5px solid #3b2b2b"></i>입천장</span></div></div>
+  <figure class="photo" id="rPhoto" hidden><img id="rPhotoImg" alt="입 모양 사진"><figcaption>📷 앞에서 본 진짜 입 모양 · 거울을 보고 똑같이!</figcaption></figure>
   <div class="recipe" id="rIng"></div>
   <div class="feel" id="rFeel"></div>
   <div class="trap" id="rTrap"></div>
@@ -770,6 +774,9 @@ function renderRecipe() {
   $('#rIpa').innerHTML = s.ipa + '<small>/' + s.k + '/</small>';
   $('#rName').textContent = s.name; $('#rKo').textContent = s.ko;
   animSide(s.side);
+  var ph = { 'ɹ': 'r', l: 'l', f: 'f', v: 'f', 'θ': 'th', z: 'z', 'æ': 'ae', 'ɪ': 'i' }[s.ipa], im = $('#rPhotoImg');
+  $('#rPhoto').hidden = true; im.onload = function () { $('#rPhoto').hidden = false; }; im.onerror = function () { $('#rPhoto').hidden = true; };
+  im.src = 'img/mouth-' + ph + '.jpg';
   $('#rIng').innerHTML = s.ing.map(function (g) {
     var cls = g[1] === 'Voice' ? (/ON/.test(g[2]) ? ' on' : ' off') : '';
     return '<div class="ing' + cls + '"><span class="e">' + g[0] + '</span><div><b>' + g[1] + '</b><span>' + g[2] + '</span></div></div>';
