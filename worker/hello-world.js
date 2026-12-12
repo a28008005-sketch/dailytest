@@ -3447,8 +3447,73 @@ function speakMonthStats(rows, start) {
     strongSounds: soundList.slice().sort((a, b) => b.avg - a.avg).slice(0, 4),
     weakWords: rank(words, 1).filter(x => x.avg < 75).sort((a, b) => a.avg - b.avg).slice(0, 10),
     talk: { answered: talkN, avgScore: starN ? Math.round(starSum / starN) : null },
+    level: (cur.find(r => r.level) || {}).level || '',
     recent: cur.slice(0, 12).map(r => ({ id: r.id, date: r.date, label: (r.level ? r.level + ' ' : '') + (r.dayLabel || ''), total: r.summary ? r.summary.total : null, kind: r.kind || 'homework' })),
   };
+}
+
+// 부모님께 보내는 월간 분석지 주소의 열쇠: 학생·달마다 다르고, 학원 비밀 열쇠 없이는 만들 수 없다
+async function monthToken(env, key, month) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('mreport:' + (env.SUPABASE_SERVICE_KEY || env.DASHBOARD_PASSWORD || 'whale')),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(String(key) + '|' + month)));
+  return [...sig.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const MONTH_TOKEN = /^[0-9a-f]{24}$/;
+
+async function speakMonthGroups(env, month) {
+  const c = speakCloud(env);
+  if (!c) throw new Error('학원 클라우드 열쇠(SUPABASE_SERVICE_KEY)가 없습니다');
+  const r = monthRange(month);
+  const res = await fetch(c.base + '/rest/v1/records?kind=eq.speaking&deleted=eq.false&data->>date=gte.' + r.prev +
+    '&data->>date=lt.' + r.next + '&select=data&order=data->>startedAt.desc&limit=5000', { headers: c.headers });
+  if (!res.ok) throw new Error('학원 클라우드 응답 ' + res.status);
+  const rows = (await res.json()).map(x => x.data).filter(d => d && (d.status === 'done' || d.status === 'stopped'));
+  const by = new Map();
+  for (const d of rows) {
+    const k = d.code || d.name;
+    if (!by.has(k)) by.set(k, { key: k, name: d.name, rows: [] });
+    by.get(k).rows.push(d);
+  }
+  return { r, groups: [...by.values()] };
+}
+
+async function monthMemos(env, month) {
+  try {
+    const list = await cloudGet(env, 'kind=eq.speak-memo&deleted=eq.false&data->>month=eq.' + encodeURIComponent(month) + '&select=id,data&limit=2000');
+    const out = {};
+    for (const m of list) if (m.token) out[m.token] = String(m.memo || '');
+    return out;
+  } catch (e) { return {}; }
+}
+
+// 부모님용 월간 분석지 (카톡 링크). 주소의 열쇠가 맞는 학생 한 명만 돌려준다
+async function speakMonthReport(env, month, token) {
+  try {
+    if (!/^\d{4}-\d{2}$/.test(String(month || '')) || !MONTH_TOKEN.test(String(token || ''))) return { success: false, error: '주소가 올바르지 않습니다' };
+    const { r, groups } = await speakMonthGroups(env, month);
+    for (const g of groups) {
+      if (await monthToken(env, g.key, r.month) !== token) continue;
+      const stats = speakMonthStats(g.rows, r.start);
+      if (!stats.sessions) break;
+      const memos = await monthMemos(env, r.month);
+      return { success: true, month: r.month, student: Object.assign({ name: g.name, memo: memos[token] || '' }, stats, { recent: undefined }) };
+    }
+    return { success: false, error: '분석지를 찾을 수 없습니다' };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+async function speakMonthMemo(env, p) {
+  try {
+    const month = String(p.month || ''), token = String(p.token || '');
+    if (!/^\d{4}-\d{2}$/.test(month) || !MONTH_TOKEN.test(token)) return { success: false, error: '잘못된 요청' };
+    await cloudPut(env, 'speak-memo', 'memo-' + month + '-' + token, { month, token, memo: String(p.memo || '').slice(0, 1500), at: new Date().toISOString() });
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 }
 
 async function speakMonthly(env, month) {
@@ -3456,21 +3521,19 @@ async function speakMonthly(env, month) {
     const c = speakCloud(env);
     if (!c) return { success: false, error: '학원 클라우드 열쇠(SUPABASE_SERVICE_KEY)가 없습니다' };
     const r = monthRange(month);
-    const res = await fetch(c.base + '/rest/v1/records?kind=eq.speaking&deleted=eq.false&data->>date=gte.' + r.prev +
-      '&data->>date=lt.' + r.next + '&select=data&order=data->>startedAt.desc&limit=5000', { headers: c.headers });
-    if (!res.ok) throw new Error('학원 클라우드 응답 ' + res.status);
-    const rows = (await res.json()).map(x => x.data).filter(d => d && (d.status === 'done' || d.status === 'stopped'));
-    const by = new Map();
-    for (const d of rows) {
-      const k = d.code || d.name;
-      if (!by.has(k)) by.set(k, { name: d.name, rows: [] });
-      by.get(k).rows.push(d);
+    { // 학생마다 부모님 링크 열쇠와 선생님 한마디를 함께 보낸다
+      const { groups } = await speakMonthGroups(env, r.month);
+      const memos = await monthMemos(env, r.month);
+      const students = [];
+      for (const g of groups) {
+        const st = speakMonthStats(g.rows, r.start);
+        if (!st.sessions) continue;
+        const token = await monthToken(env, g.key, r.month);
+        students.push(Object.assign({ name: g.name, token, memo: memos[token] || '' }, st));
+      }
+      students.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+      return { success: true, month: r.month, students };
     }
-    const students = [...by.values()]
-      .map(s => Object.assign({ name: s.name }, speakMonthStats(s.rows, r.start)))
-      .filter(s => s.sessions > 0)
-      .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
-    return { success: true, month: r.month, students };
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -3550,6 +3613,7 @@ async function handleRequest(request, env, ctx) {
     if (path === '/api/speak/talk' && request.method === 'POST') return json(await speakTalk(env, await request.json().catch(() => ({}))));
     if (path === '/api/speak/finish' && request.method === 'POST') return json(await speakFinish(env, await request.json().catch(() => ({}))));
     if (path === '/api/speak/history' && request.method === 'POST') return json(await speakHistory(env, await request.json().catch(() => ({}))));
+    if (path === '/api/speak/month-report') { const q = new URL(request.url).searchParams; return json(await speakMonthReport(env, q.get('m'), q.get('t'))); }
     if (path === '/api/speak/report') return json(await speakReport(env, new URL(request.url).searchParams.get('id')));
     if (path === '/api/speak/clip' && (request.method === 'PUT' || request.method === 'POST')) return json(await speakClipPut(env, request));
     if (path === '/api/speak/clip') return speakClipGet(env, request);
@@ -3627,6 +3691,10 @@ async function handleRequest(request, env, ctx) {
 
     if (path === '/api/voca/progress') return json(await getVocaProgress(env));
     if (path === '/api/speak/list') return json(await speakList(env));
+    if (path === '/api/speak/monthly/memo' && request.method === 'POST') {
+      if (!env.DASHBOARD_PASSWORD) return json({ success: false, error: '비밀번호(DASHBOARD_PASSWORD)가 등록되지 않아 저장할 수 없습니다' }, 403);
+      return json(await speakMonthMemo(env, await request.json().catch(() => ({}))));
+    }
     if (path === '/api/speak/monthly') return json(await speakMonthly(env, new URL(request.url).searchParams.get('month')));
     if (path === '/api/voca/codes' && request.method === 'POST') return json(await issueCodes(env));
     if (path === '/api/students') return json(await getStudents(env));

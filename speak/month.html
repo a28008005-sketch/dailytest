@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<title>월간 말하기 성취 보고서 · 고래영어</title>
+<meta property="og:title" content="월간 말하기 성취 보고서 · 고래영어 초전캠퍼스">
+<meta property="og:description" content="한 달 동안의 발음·유창성 변화와 선생님 코멘트를 확인하세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+:root{--nv:#14284b;--gd:#b8943f;--mut:#7a7466}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#efeadf;color:#1f2430;font-family:"Noto Serif KR","Noto Sans KR",serif;word-break:keep-all;-webkit-text-size-adjust:100%}
+.top{max-width:210mm;margin:0 auto;padding:16px 16px 10px;display:flex;align-items:center;gap:10px}
+.top b{font-size:15px;color:var(--nv);flex:1}
+.btn{border:1.5px solid var(--nv);background:var(--nv);color:#fff;border-radius:999px;padding:9px 15px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.btn.w{background:#fff;color:var(--nv)}
+.wrap{max-width:calc(210mm + 32px);margin:0 auto;padding:0 16px 30px}
+.msg{text-align:center;padding:80px 20px;color:var(--mut);font-weight:600;line-height:1.8}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--nv);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;z-index:9}
+@media print{@page{size:A4;margin:0}body{background:#fff}.top{display:none}.wrap{padding:0;max-width:none}}
+</style>
+</head>
+<body>
+<div class="top"><b>고래영어 · 월간 말하기 성취 보고서</b><button class="btn w" type="button" id="bShare" hidden>보내기</button><button class="btn" type="button" id="bPrint" hidden>PDF 저장</button></div>
+<div class="wrap" id="out"><div class="msg">보고서를 불러오는 중이에요…</div></div>
+<script src="monthly-sheet.js"></script>
+<script>
+'use strict';
+var API = 'https://hello-world.a28008005.workers.dev';
+var q = new URLSearchParams(location.search), M = q.get('m') || '', T = q.get('t') || '';
+var out = document.getElementById('out');
+function fail(t) { out.innerHTML = '<div class="msg">' + t + '<br>고래영어 초전캠퍼스 · 010-3803-8335</div>'; }
+MonthlySheet.install();
+if (!/^\d{4}-\d{2}$/.test(M) || !/^[0-9a-f]{24}$/.test(T)) fail('주소가 올바르지 않아요.');
+else fetch(API + '/api/speak/month-report?m=' + M + '&t=' + T)
+  .then(function (r) { return r.json(); })
+  .then(function (j) {
+    if (!j.success) return fail('보고서를 찾을 수 없어요.');
+    out.innerHTML = MonthlySheet.render(j.student, j.month, {});
+    document.title = j.student.name + ' · ' + (+j.month.slice(5, 7)) + '월 말하기 성취 보고서';
+    document.getElementById('bPrint').hidden = false;
+    document.getElementById('bShare').hidden = !navigator.share;
+  })
+  .catch(function () { fail('인터넷 연결을 확인한 뒤 다시 열어 주세요.'); });
+document.getElementById('bPrint').onclick = function () { window.print(); };
+document.getElementById('bShare').onclick = function () { navigator.share({ title: document.title, url: location.href }).catch(function () {}); };
+</script>
+</body>
+</html>
