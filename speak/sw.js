@@ -6,7 +6,7 @@
  * - 그림·아이콘·글꼴은 보관본을 먼저 쓴다.
  * - 학원 서버(로그인·채점·녹음 전송)는 절대 보관하지 않는다.
  */
-var VERSION = 'speak-2026-12-13e';
+var VERSION = 'speak-2026-12-13f';
 var SHELL = [
   './', './index.html', './report.html', './install.html', './manifest.webmanifest',
   './audio-map.js', './free-sets.js', './avatar.js', './stress-pat.js', './prosody.js', './whale-scorer.js', './scorer-worker.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
@@ -18,6 +18,9 @@ var SHELL = [
   '../arcade/img/seal_happy.webp', '../arcade/img/clown_happy.webp'
 ];
 var STATIC_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
+// 바뀌지 않는 큰 파일(채점기 엔진·글꼴·카드 사진)은 앱이 바뀌어도 지우지 않는 보관함에 둔다.
+// (예전에는 앱을 고칠 때마다 지워져서, 밖에서 LTE로 채점기 엔진 10MB 남짓을 다시 받느라 느렸다)
+var KEEP = 'whale-static-v1';
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(VERSION).then(function (cache) {
@@ -32,15 +35,21 @@ self.addEventListener('activate', function (event) {
 });
 
 function networkFirst(req) {
-  return fetch(req).then(function (res) {
+  // 새 파일을 먼저 받되, 밖에서 신호가 약해 3.5초 넘게 걸리면 보관본을 바로 보여 준다 (새 파일은 받는 대로 저장)
+  var net = fetch(req).then(function (res) {
     if (res && res.ok) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
     return res;
-  }).catch(function () { return caches.match(req, { ignoreSearch: true }); });
+  });
+  var cached = function () { return caches.match(req, { ignoreSearch: true }); };
+  var slow = new Promise(function (ok) { setTimeout(ok, 3500); }).then(cached);
+  return Promise.race([net.catch(function () { return null; }), slow]).then(function (r) {
+    return r || net.catch(cached).then(function (x) { return x || cached(); });
+  });
 }
-function cacheFirst(req) {
+function cacheFirst(req, store) {
   return caches.match(req).then(function (hit) {
     return hit || fetch(req).then(function (res) {
-      if (res && (res.ok || res.type === 'opaque')) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
+      if (res && (res.ok || res.type === 'opaque')) { var copy = res.clone(); caches.open(store || VERSION).then(function (c) { c.put(req, copy); }); }
       return res;
     });
   });
@@ -51,9 +60,12 @@ self.addEventListener('fetch', function (event) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.hostname.indexOf('workers.dev') >= 0) return;               // 학원 서버는 늘 실제로
-  if (STATIC_HOSTS.indexOf(url.hostname) >= 0) { event.respondWith(cacheFirst(req)); return; }
+  if (STATIC_HOSTS.indexOf(url.hostname) >= 0) { event.respondWith(cacheFirst(req, KEEP)); return; }
   if (url.origin !== location.origin) return;
   if (req.mode === 'navigate' || /\.html$|\/$/.test(url.pathname) || /\.webmanifest$/.test(url.pathname)) { event.respondWith(networkFirst(req)); return; }
+  if (/\/cards\/img\//.test(url.pathname)) { event.respondWith(cacheFirst(req, KEEP)); return; }
+  // 채점기 파일은 앱 버전과 함께 미리 받아 두었으니 보관본을 바로 쓴다 (밖에서 기다리지 않게)
+  if (/\/speak\/(model\/[^/]+\.json|whale-scorer\.js|scorer-worker\.js)$/.test(url.pathname)) { event.respondWith(cacheFirst(req)); return; }
   if (/\.(js|json)$/.test(url.pathname)) { event.respondWith(networkFirst(req)); return; }
   if (/\.(png|jpg|webp|svg|woff2?|mp3)$/.test(url.pathname)) { event.respondWith(cacheFirst(req)); return; }
 });
