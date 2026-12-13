@@ -2825,12 +2825,16 @@ const DIALOG_SYSTEM = [
   '8. "picture": ONE simple English noun (or two-word noun like "pencil case") for the main object of that turn, chosen from the words in that turn, so the app can show a picture. Use "" for greetings, feelings or anything without a clear object.',
   '9. q_ko and a_ko: natural Korean meaning. title_ko: one short Korean line describing the scene.',
   '10. No personal information (real names, address, phone, school name).',
+  '11. "card": when PICTURE CARDS are given, use them! A card is a real photo from the child\'s textbook. Set "card" to the card number (e.g. "014") when that turn talks about the photo, and make the q and a fit exactly what is in the photo (use the card\'s sentence pattern; small natural changes are fine, e.g. "What do you see?" -> "I see a puppy. It\'s so cute!"). Use DIFFERENT cards in different turns. Most turns should use a card; a greeting-only turn or a personal follow-up question may use "". Never invent a card number. Without PICTURE CARDS, always use "".',
   '',
   'EXAMPLE (mode "ask", 2 turns, lesson: "What do you have? / I have a pencil. / eraser, ruler"):',
-  '{"title_ko":"웨일리의 필통 구경하기","turns":[{"q_en":"Hi, Whaley! What do you have in your pencil case?","q_ko":"안녕, 웨일리! 필통에 뭐가 있어?","a_en":"Hi! I have a pencil and a blue eraser.","a_ko":"안녕! 연필이랑 파란 지우개가 있어.","picture":"pencil case"},{"q_en":"Cool! Do you have a ruler, too?","q_ko":"멋지다! 자도 있어?","a_en":"No, I don\'t. I need a ruler! See you tomorrow!","a_ko":"아니, 없어. 자가 필요해! 내일 봐!","picture":"ruler"}]}',
+  '{"title_ko":"웨일리의 필통 구경하기","turns":[{"q_en":"Hi, Whaley! What do you have in your pencil case?","q_ko":"안녕, 웨일리! 필통에 뭐가 있어?","a_en":"Hi! I have a pencil and a blue eraser.","a_ko":"안녕! 연필이랑 파란 지우개가 있어.","picture":"pencil case","card":""},{"q_en":"Cool! Do you have a ruler, too?","q_ko":"멋지다! 자도 있어?","a_en":"No, I don\'t. I need a ruler! See you tomorrow!","a_ko":"아니, 없어. 자가 필요해! 내일 봐!","picture":"ruler","card":""}]}',
   '',
   'EXAMPLE (mode "answer", 3 turns, lesson: "What do you like? / I like apples. / banana, milk"):',
-  '{"title_ko":"웨일리와 좋아하는 간식 이야기","turns":[{"q_en":"Hi! How are you today?","q_ko":"안녕! 오늘 기분 어때?","a_en":"Hi, Whaley! I\'m great, thank you.","a_ko":"안녕, 웨일리! 아주 좋아, 고마워.","picture":""},{"q_en":"What snack do you like?","q_ko":"어떤 간식을 좋아해?","a_en":"I like apples and bananas.","a_ko":"나는 사과랑 바나나를 좋아해.","picture":"apple"},{"q_en":"Yummy! Do you like milk, too?","q_ko":"맛있겠다! 우유도 좋아해?","a_en":"Yes, I do! Bye, Whaley!","a_ko":"응, 좋아해! 안녕, 웨일리!","picture":"milk"}]}',
+  '{"title_ko":"웨일리와 좋아하는 간식 이야기","turns":[{"q_en":"Hi! How are you today?","q_ko":"안녕! 오늘 기분 어때?","a_en":"Hi, Whaley! I\'m great, thank you.","a_ko":"안녕, 웨일리! 아주 좋아, 고마워.","picture":"","card":""},{"q_en":"What snack do you like?","q_ko":"어떤 간식을 좋아해?","a_en":"I like apples and bananas.","a_ko":"나는 사과랑 바나나를 좋아해.","picture":"apple","card":""},{"q_en":"Yummy! Do you like milk, too?","q_ko":"맛있겠다! 우유도 좋아해?","a_en":"Yes, I do! Bye, Whaley!","a_ko":"응, 좋아해! 안녕, 웨일리!","picture":"milk","card":""}]}',
+  '',
+  'EXAMPLE WITH PICTURE CARDS (mode "answer", 2 turns, cards: 002 "What do you see?" -> "I see a puppy." / 003 "What do you see?" -> "I see an ant."):',
+  '{"title_ko":"웨일리와 사진 보며 이야기하기","turns":[{"q_en":"Hi! Look at this picture. What do you see?","q_ko":"안녕! 이 사진 봐. 뭐가 보여?","a_en":"Hi, Whaley! I see a puppy.","a_ko":"안녕, 웨일리! 강아지가 보여.","picture":"puppy","card":"002"},{"q_en":"So cute! What do you see here?","q_ko":"귀엽다! 여기는 뭐가 보여?","a_en":"I see an ant. Bye, Whaley!","a_ko":"개미가 보여. 안녕, 웨일리!","picture":"ant","card":"003"}]}',
 ].join('\n');
 const DIALOG_SCHEMA = {
   type: 'object',
@@ -2841,9 +2845,9 @@ const DIALOG_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          q_en: { type: 'string' }, q_ko: { type: 'string' }, a_en: { type: 'string' }, a_ko: { type: 'string' }, picture: { type: 'string' },
+          q_en: { type: 'string' }, q_ko: { type: 'string' }, a_en: { type: 'string' }, a_ko: { type: 'string' }, picture: { type: 'string' }, card: { type: 'string' },
         },
-        required: ['q_en', 'q_ko', 'a_en', 'a_ko', 'picture'],
+        required: ['q_en', 'q_ko', 'a_en', 'a_ko', 'picture', 'card'],
         additionalProperties: false,
       },
     },
@@ -2858,6 +2862,7 @@ function turnsToLines(turns, mode) {
   turns.forEach(t => {
     const pic = clip(t.picture || '', 30).toLowerCase().replace(/[^a-z ]/g, '').trim();
     const q = { en: t.q_en, ko: t.q_ko || '', pic }, a = { en: t.a_en, ko: t.a_ko || '' };
+    if (t.card) q.card = a.card = t.card;
     if (mode === 'answer') lines.push(Object.assign({ who: 'whaley' }, q), Object.assign({ who: 'kid', to: 'whaley' }, a));
     else lines.push(Object.assign({ who: 'kid', to: 'whaley' }, q), Object.assign({ who: 'whaley' }, a));
   });
@@ -2866,10 +2871,12 @@ function turnsToLines(turns, mode) {
 const wordCount = s => String(s || '').split(/\s+/).filter(w => /[a-z]/i.test(w)).length;
 const normQ = s => String(s || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
 // AI 대화 검사: 개수·물음표·길이·반복 — 어긋나면 버리고 다시 만든다
-function cleanDialog(out, turnsN, mode, level) {
+function cleanDialog(out, turnsN, mode, level, cards) {
+  const nos = new Set((cards || []).map(c => c.no));
   const ok = t => t && /[a-z]/i.test(t) && !/[가-힣]/.test(t);
   const raw = (out && Array.isArray(out.turns) ? out.turns : []).map(t => ({
     q_en: clip(t.q_en, 200).trim(), q_ko: clip(t.q_ko, 200), a_en: clip(t.a_en, 200).trim(), a_ko: clip(t.a_ko, 200), picture: clip(t.picture, 30),
+    card: nos.has(String(t.card || '').trim()) ? String(t.card).trim() : '',
   }));
   if (raw.length < turnsN) return null;
   const turns = raw.slice(0, turnsN), [, maxW] = kidWords(level), seen = new Set();
@@ -2879,6 +2886,11 @@ function cleanDialog(out, turnsN, mode, level) {
     const kid = mode === 'answer' ? t.a_en : t.q_en;
     if (wordCount(kid) > maxW + 3) return null;
     const k = normQ(t.q_en); if (seen.has(k)) return null; seen.add(k);
+  }
+  // 카드가 있으면 사진을 꼭 쓰고(2턴이면 1장, 그 이상은 절반 이상), 같은 사진은 한 번만
+  if (nos.size) {
+    const used = turns.map(t => t.card).filter(Boolean);
+    if (used.length < Math.min(nos.size, Math.max(1, Math.ceil(turnsN / 2))) || new Set(used).size !== used.length) return null;
   }
   return { title: clip(out.title_ko, 60) || '웨일리와 영어 대화', lines: turnsToLines(turns, mode) };
 }
@@ -2892,10 +2904,18 @@ const DAILY = [
   { q: 'What do you like to do after school?', qk: '학교 끝나고 뭐 하는 걸 좋아해?', a: 'I like to play soccer with my friends.', ak: '친구들이랑 축구하는 걸 좋아해.', pic: 'soccer' },
   { q: 'Do you like animals?', qk: '동물 좋아해?', a: 'Yes, I do. I like dogs.', ak: '응, 좋아해. 강아지를 좋아해.', pic: 'dog' },
 ];
-function textbookDialog(items, turnsN, mode) {
+function textbookDialog(items, turnsN, mode, cards) {
   const sents = items.filter(x => x && x.en && x.kind !== 'word');
   const qa = [], seen = new Set();
-  for (let i = 0; i + 1 < sents.length; i++) {
+  // 센텐스뱅크 카드: 사진 한 장 = 묻고-답하기 한 짝 (대답이 같은 카드는 건너뛴다)
+  const seenA = new Set();
+  for (const c of cards || []) {
+    if (!c.q || !c.a || seenA.has(normQ(c.a))) continue;
+    seenA.add(normQ(c.a));
+    qa.push({ q: c.q, qk: '', a: c.a, ak: c.ko || '', pic: '', card: c.no });
+  }
+  if (qa.length) seen.add('__cards__');
+  for (let i = 0; !seen.has('__cards__') && i + 1 < sents.length; i++) {
     if (/\?$/.test(sents[i].en) && !/\?$/.test(sents[i + 1].en) && !seen.has(normQ(sents[i].en))) {
       seen.add(normQ(sents[i].en));
       qa.push({ q: sents[i].en, qk: sents[i].ko || '', a: sents[i + 1].en, ak: sents[i + 1].ko || '', pic: '' }); i++;
@@ -2905,10 +2925,13 @@ function textbookDialog(items, turnsN, mode) {
   if (turnsN >= 3 || !qa.length) pick.push(DAILY[0]); // 인사 대화
   for (const x of qa) if (pick.length < turnsN) pick.push(x);
   for (const x of DAILY.slice(1)) if (pick.length < turnsN) pick.push(x);
-  const turns = pick.slice(0, turnsN).map(x => ({ q_en: x.q, q_ko: x.qk, a_en: x.a, a_ko: x.ak, picture: x.pic }));
+  const turns = pick.slice(0, turnsN).map(x => ({ q_en: x.q, q_ko: x.qk, a_en: x.a, a_ko: x.ak, picture: x.pic, card: x.card || '' }));
+  // 같은 질문이 이어지면 "이건?" 으로 자연스럽게
+  turns.forEach((t, i) => { if (i && normQ(t.q_en) === normQ(turns[i - 1].q_en.replace(/^(Wow|Cool|Oh, I see)[.!]?\s*/, ''))) { t.q_en = 'And this one? ' + t.q_en; t.q_ko = t.q_ko ? '이건? ' + t.q_ko : '이건?'; } });
   const first = turns[0], last = turns[turns.length - 1];
   first.q_en = (mode === 'answer' ? 'Hi! ' : 'Hi, Whaley! ') + first.q_en; first.q_ko = '안녕' + (mode === 'answer' ? '! ' : ', 웨일리! ') + first.q_ko;
   turns.slice(1).forEach((t, i) => { t.q_en = ['Wow! ', 'Cool! ', 'Oh, I see. '][i % 3] + t.q_en; });
+  if (first.card && /\?$/.test(first.q_en)) { first.q_en = first.q_en.replace(/^(Hi, Whaley! |Hi! )/, '$1Look at this picture. '); first.q_ko = first.q_ko.replace(/^(안녕, 웨일리! |안녕! )/, '$1이 사진 봐. '); }
   last.a_en = last.a_en.replace(/[.!]?\s*$/, '.') + (mode === 'answer' ? ' Bye, Whaley!' : ' See you tomorrow!');
   last.a_ko = last.a_ko + (mode === 'answer' ? ' 안녕, 웨일리!' : ' 내일 봐!');
   return { title: '오늘 배운 표현으로 웨일리와 이야기하기', lines: turnsToLines(turns, mode) };
@@ -2917,7 +2940,7 @@ function textbookDialog(items, turnsN, mode) {
 async function llamaJson(env, system, user, temperature) {
   const res = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
     messages: [
-      { role: 'system', content: system + '\n\nOutput ONE JSON object only, no other text. Shape: {"title_ko":"...","turns":[{"q_en":"...","q_ko":"...","a_en":"...","a_ko":"...","picture":"..."}]}' },
+      { role: 'system', content: system + '\n\nOutput ONE JSON object only, no other text. Shape: {"title_ko":"...","turns":[{"q_en":"...","q_ko":"...","a_en":"...","a_ko":"...","picture":"...","card":"..."}]}' },
       { role: 'user', content: user },
     ],
     max_tokens: 1800,
@@ -2937,27 +2960,32 @@ async function speakDialog(env, payload) {
     .map(x => (typeof x === 'string' ? { en: clip(x, 160), kind: 'sent' } : { en: clip(x.en, 160), ko: clip(x.ko, 160), kind: x.kind === 'word' ? 'word' : 'sent' }))
     .filter(x => x.en);
   const dayId = clip(payload.dayId, 40);
+  // 센텐스뱅크 카드 (240 이상): { no, q, a, ko } — q 는 영어 질문, a 는 영어 대답(없을 수 있음)
+  const cards = levelKey(level) === 'phonics' ? [] : (Array.isArray(payload.cards) ? payload.cards : []).slice(0, 14).map(c => ({
+    no: String(c && c.no || '').trim(), q: clip(c && c.q, 160).trim(), a: clip(c && c.a, 160).trim(), ko: clip(c && c.ko, 160),
+  })).filter(c => /^\d{3,4}$/.test(c.no) && c.q && /\?\s*$/.test(c.q) && !/[가-힣]/.test(c.q + c.a));
   const mode = payload.dialogMode === 'ask' || payload.dialogMode === 'answer' ? payload.dialogMode : dialogMode(dayId, seoulToday());
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://dialog.cache/v5/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + mode + '/' + turnsN);
+  const key = new Request('https://dialog.cache/v6/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + mode + '/' + turnsN + '/' + cards.map(c => c.no).join('.'));
   if (cache && dayId) {
     const hit = await cache.match(key);
     if (hit) return Object.assign(await hit.json(), { cached: true });
   }
   const [minW, maxW] = kidWords(level);
   const user = 'MODE: "' + mode + '"\nTURNS: ' + turnsN + '\nLEVEL: ' + level + '\nKID_WORDS: ' + minW + '-' + maxW + ' words per kid line\n' +
-    'TODAY\'S LESSON (words and sentences):\n- ' + items.map(x => x.en + (x.ko ? ' (' + x.ko + ')' : '')).join('\n- ');
+    'TODAY\'S LESSON (words and sentences):\n- ' + items.map(x => x.en + (x.ko ? ' (' + x.ko + ')' : '')).join('\n- ') +
+    (cards.length ? '\nPICTURE CARDS (textbook photos; card number: question -> answer shown in the photo):\n- ' + cards.map(c => c.no + ': ' + c.q + (c.a ? ' -> ' + c.a : '') + (c.ko ? ' (' + c.ko + ')' : '')).join('\n- ') : '');
   let dlg = null, engine = 'textbook';
   try {
-    if (env.ANTHROPIC_API_KEY) { dlg = cleanDialog(await claudeJson(env, DIALOG_SYSTEM, user, DIALOG_SCHEMA, 4000), turnsN, mode, level); if (dlg) engine = 'claude'; }
+    if (env.ANTHROPIC_API_KEY) { dlg = cleanDialog(await claudeJson(env, DIALOG_SYSTEM, user, DIALOG_SCHEMA, 4000), turnsN, mode, level, cards); if (dlg) engine = 'claude'; }
   } catch (e) { dlg = null; }
   if (!dlg && env.AI && env.AI.run) {
     for (const temp of [0.6, 0.4]) { // 규칙에 어긋나면 한 번 더
-      try { dlg = cleanDialog(await llamaJson(env, DIALOG_SYSTEM, user, temp), turnsN, mode, level); } catch (e) { dlg = null; }
+      try { dlg = cleanDialog(await llamaJson(env, DIALOG_SYSTEM, user, temp), turnsN, mode, level, cards); } catch (e) { dlg = null; }
       if (dlg) { engine = 'cloudflare'; break; }
     }
   }
-  if (!dlg) { dlg = textbookDialog(items, turnsN, mode); engine = 'textbook'; }
+  if (!dlg) { dlg = textbookDialog(items, turnsN, mode, cards); engine = 'textbook'; }
   const out = { success: dlg.lines.length >= 2, title: dlg.title, lines: dlg.lines, cast, mode, order: mode === 'answer' ? 'whaley' : 'kid', engine, count: n };
   if (out.success && cache && dayId && engine !== 'textbook') {
     try { await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' } })); } catch (e) { /* 다음에 다시 */ }
@@ -3097,6 +3125,7 @@ async function speakFinish(env, payload) {
       who: SEA_CAST[t.who] ? t.who : undefined,
       order: t.order === 'kid' ? 'kid' : t.order === 'whaley' ? 'whaley' : undefined,
       scene: clip(t.scene, 30).replace(/[^a-z ]/gi, '').trim() || undefined,
+      card: /^\d{3,4}$/.test(String(t.card || '')) ? String(t.card) : undefined,
       ai: clip(t.ai || t.q, 200),
       aiKo: clip(t.aiKo, 200),
       kid: clip(t.kid, 200),

@@ -321,6 +321,21 @@ assert.equal(r.engine, 'textbook'); assert.deepEqual(r.lines.map(l => l.en), ['H
 r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '520', dialogMode: 'answer', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
 assert.deepEqual(r.lines.map(l => l.who), ['whaley', 'kid', 'whaley', 'kid', 'whaley', 'kid']);
 assert.equal(r.lines[0].en, 'Hi! How are you today?'); assert.ok(r.lines[5].en.endsWith('Bye, Whaley!'));
+// 센텐스뱅크 카드(240 이상): 사진 번호가 그 차례에 붙고, 없는 번호·사진 안 쓴 대화는 다시 만든다
+const cardsIn = [{ no: '002', q: 'What is it?', a: "It's a pen.", ko: '그것은 펜이야.' }, { no: '003', q: 'What is it?', a: "It's an eraser.", ko: '지우개야.' },
+  { no: '001', q: '그것은 무엇이니?', a: 'What is it?' }, { no: 'x9', q: 'Hi?', a: 'Hi.' }];
+const CARD_OK = '{"title_ko":"사진 보며","turns":[{"q_en":"Hi! Look at this. What is it?","q_ko":"","a_en":"Hi, Whaley! It\'s a pen.","a_ko":"","picture":"pen","card":"002"},{"q_en":"Nice! What is this one?","q_ko":"","a_en":"It\'s an eraser. Bye, Whaley!","a_ko":"","picture":"eraser","card":"003"}]}';
+const CARD_NONE = '{"title_ko":"x","turns":[{"q_en":"Hi! How are you?","q_ko":"","a_en":"I am fine.","a_ko":"","picture":"","card":"777"},{"q_en":"Do you like pens?","q_ko":"","a_en":"Yes, I do. Bye!","a_ko":"","picture":"pen","card":""}]}';
+llamaOut = [CARD_NONE, CARD_OK];
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dayId: 'lv240-V1U1D3', items: dayItems, cards: cardsIn }, envD);
+assert.equal(r.engine, 'cloudflare'); assert.deepEqual(r.lines.map(l => l.card), ['002', '002', '003', '003']);
+// AI 가 없으면 카드 짝으로: 인사 + "이 사진 봐" → 카드 대답, 같은 질문은 "And this one?"
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dialogMode: 'answer', items: dayItems, cards: cardsIn }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
+assert.deepEqual(r.lines.map(l => l.en), ['Hi! Look at this picture. What is it?', "It's a pen.", 'Wow! And this one? What is it?', "It's an eraser. Bye, Whaley!"]);
+assert.deepEqual(r.lines.map(l => l.card), ['002', '002', '003', '003']);
+// 파닉스는 카드를 쓰지 않는다
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: 'phonics', dialogMode: 'ask', items: dayItems, cards: cardsIn }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
+assert.ok(r.lines.every(l => !l.card));
 // 어느 레벨이든 대화 상대는 웨일리
 assert.deepEqual((await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '1680', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null })).cast, ['whaley']);
 // 원생이 아니면 안 됨

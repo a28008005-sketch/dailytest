@@ -333,6 +333,12 @@ details.pick summary::-webkit-details-marker{display:none}
 .scene{position:relative;z-index:1;margin:0 auto;width:min(270px,64%);aspect-ratio:1.35;background:#fff;border-radius:22px;box-shadow:0 8px 0 rgba(30,90,150,.12),0 14px 30px rgba(30,90,150,.18);display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;font-size:clamp(44px,13vw,64px);line-height:1;padding:10px;border:4px solid #ffd23f}
 .scene span{display:inline-block;animation:pop .55s both;filter:drop-shadow(0 6px 6px rgba(0,0,0,.18))}
 .scene .ic svg{width:1.15em;height:1.15em;display:block}.scene .tinted img{width:1.15em;height:1.15em;display:block}.scene .tinted{animation:pop .5s both}
+.scene.cardshot{width:min(340px,88%);aspect-ratio:792/385;padding:0;overflow:hidden;border-width:5px;background:#fff;border-radius:20px}
+.scene .cardpic{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;animation:pop .5s both}
+.scene .cbadge{position:absolute;left:8px;bottom:8px;font:700 11px/1 var(--f,sans-serif);color:#fff;background:rgba(20,60,110,.78);padding:5px 8px;border-radius:999px;animation:none;filter:none;letter-spacing:.02em}
+.dl .cthumb{display:block;width:150px;max-width:100%;aspect-ratio:792/385;border-radius:10px;overflow:hidden;margin:2px 0 6px;border:2px solid #ffd23f}
+.dl.k .cthumb{margin-left:auto}
+.dl .cthumb img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
 .scene span:nth-child(2){animation-delay:.1s}.scene span:nth-child(3){animation-delay:.2s}.scene span:nth-child(4){animation-delay:.3s}
 .friend{position:absolute;right:8px;bottom:6px;z-index:2;text-align:center;width:112px}
 .friend img{width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(0,40,90,.25));animation:bob 2.4s ease-in-out infinite}
@@ -454,6 +460,7 @@ details.pick summary::-webkit-details-marker{display:none}
   #dlPlay .col-a{position:sticky;top:96px}
   .stage3{min-height:420px;padding:24px 20px 20px}
   .scene{width:min(400px,82%)}
+  .scene.cardshot{width:min(560px,94%)}
   .friend img{width:150px;height:150px}
   .turn .say-en{font-size:38px}
   #vCard .cols{grid-template-columns:.9fr 1.1fr}
@@ -1331,10 +1338,46 @@ async function startSession(freeSet) {
     talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true, sample: SAMPLE, free: freeSet || null };
   S = sess;
   if (SAMPLE || freeSet) { openItem(0); return; }
-  sess.dlgP = post('/api/speak/talk', { code: me.code, mode: 'dialog', level: lvName(d.L), dayId: dayId, items: items.map(function (x) { return { en: x.en, ko: x.ko, kind: x.kind }; }) })
+  sess.dlgP = dayCards(d.L, dayId).then(function (cards) {
+    sess.cards = cards;
+    return post('/api/speak/talk', { code: me.code, mode: 'dialog', level: lvName(d.L), dayId: dayId, items: items.map(function (x) { return { en: x.en, ko: x.ko, kind: x.kind }; }),
+      cards: cards.list.map(function (c) { return { no: c.no, q: c.q, a: c.a, ko: c.ko }; }) });
+  })
     .then(function (j) { sess.dlg = j && j.success && (j.order === 'kid' || j.order === 'whaley') && j.lines && j.lines.length >= 2 ? j : localDialog(sess); });
   openItem(0);
 }
+// ── 센텐스뱅크 카드 (240 이상): 오늘 레슨(Vol·Unit·Day)의 카드 사진으로 대화한다 ──
+var cardsLoad = null;
+function loadCardData() {
+  if (window.CARD_DATA) return Promise.resolve(window.CARD_DATA);
+  if (!cardsLoad) cardsLoad = new Promise(function (ok) {
+    var sc = document.createElement('script'); sc.src = '../cards/cards.js';
+    sc.onload = function () { ok(window.CARD_DATA || null); }; sc.onerror = function () { cardsLoad = null; ok(null); };
+    document.head.appendChild(sc);
+  });
+  return cardsLoad;
+}
+function dayCards(L, id) {
+  var none = { lvl: '', list: [] }, m = String(id || '').match(/V(\d+)U(\d+)D(\d+)/), lvl = String(L || '').replace(/^lv/, '');
+  if (!m || !/^\d+$/.test(lvl)) return Promise.resolve(none);
+  return Promise.race([loadCardData(), sleep(5000)]).then(function (D) {
+    var lv = D && (D.levels || []).filter(function (x) { return x.id === lvl; })[0];
+    if (!lv) return none;
+    var V = +m[1], U = +m[2], Dn = +m[3], unit = lv.cards.filter(function (c) { return c.vol === V && c.unit === U; });
+    var today = unit.filter(function (c) { return c.d === Dn; }), before = unit.filter(function (c) { return c.d < Dn; }).reverse();
+    var list = [], seenA = {};
+    // 카드 한 장 → 영어 질문(q)·대답(a). 한국어 질문 카드는 영어 질문만 있다
+    today.concat(before).forEach(function (c) {
+      var q = c.qLang === 'en' ? c.q : c.a, a = c.qLang === 'en' ? c.a : '';
+      if (!/\?\s*$/.test(q || '') || list.length >= 12) return;
+      var k = (a || q).toLowerCase(); if (seenA[k]) return; seenA[k] = 1;
+      list.push({ no: c.no, q: q, a: a, ko: c.qLang === 'en' ? c.ko : '' });
+    });
+    if (list.filter(function (c) { return c.a; }).length < 2) list = unit.filter(function (c) { return c.qLang === 'en'; }).slice(0, 12).map(function (c) { return { no: c.no, q: c.q, a: c.a, ko: c.ko }; });
+    return { lvl: lvl, list: list };
+  }).catch(function () { return none; });
+}
+function cardImg(no) { return S && S.cards && S.cards.lvl && no ? '../cards/img/' + S.cards.lvl + '/' + no + '.webp' : ''; }
 // 바다 친구들 (워커 SEA_CAST 와 같은 id) · voice = 목소리 빠르기·높낮이
 var SEA_CAST = {
   whaley: { name: 'Whaley', ko: '웨일리', img: 'whale', voice: 1 },
@@ -1413,6 +1456,9 @@ function sceneObjs(P) {
 }
 // reveal: 대답을 들은 뒤라 대답 속 색으로 칠한다 (질문에 색이 있으면 처음부터)
 function renderScene(P, reveal) {
+  var src = cardImg(P.card), sc = $('#dlScene');
+  sc.classList.toggle('cardshot', !!src);
+  if (src) { sc.hidden = false; sc.innerHTML = '<img class="cardpic" src="' + src + '" alt=""><span class="cbadge">Sentence Bank ' + esc(P.card) + '</span>'; return; }
   var col = colorIn(P.q.en) || (reveal ? colorIn(P.a.en) : null), objs = sceneObjs(P);
   $('#dlScene').hidden = !objs.length;
   $('#dlScene').innerHTML = objs.map(function (e) {
@@ -1434,7 +1480,11 @@ var DAILY = [['How are you today?', '오늘 기분 어때?', "I'm great, thank y
 function localDialog(sess) {
   var s2 = sess.items.filter(function (x) { return x.kind === 'sent'; }), n = dialogLines() / 2, qa = [], seen = {}, i;
   var m = String(dayId || '').match(/(\d+)(?!.*\d)/), ans = (m ? +m[1] : new Date().getDate()) % 2 === 1;
-  for (i = 0; i + 1 < s2.length; i++) {
+  // 센텐스뱅크 카드가 있으면 사진 한 장 = 묻고-답하기 한 짝
+  ((sess.cards && sess.cards.list) || []).forEach(function (c) {
+    var k = (c.a || '').toLowerCase(); if (!c.a || seen[k]) return; seen[k] = 1; qa.push([c.q, '', c.a, c.ko || '', c.no]);
+  });
+  for (i = 0; !qa.length && i + 1 < s2.length; i++) {
     var key = s2[i].en.toLowerCase().replace(/[^a-z ]/g, '');
     if (/\?$/.test(s2[i].en) && !/\?$/.test(s2[i + 1].en) && !seen[key]) { seen[key] = 1; qa.push([s2[i].en, s2[i].ko || '', s2[i + 1].en, s2[i + 1].ko || '']); i++; }
   }
@@ -1444,11 +1494,14 @@ function localDialog(sess) {
   DAILY.slice(1).forEach(function (x) { if (pick.length < n) pick.push(x.slice()); });
   pick = pick.slice(0, n);
   pick[0][0] = (ans ? 'Hi! ' : 'Hi, Whaley! ') + pick[0][0]; pick[0][1] = (ans ? '안녕! ' : '안녕, 웨일리! ') + pick[0][1];
+  for (i = pick.length - 1; i >= 1; i--) if (pick[i][0].toLowerCase() === pick[i - 1][0].replace(/^Hi(, Whaley)?! /, '').toLowerCase()) { pick[i][0] = 'And this one? ' + pick[i][0]; pick[i][1] = pick[i][1] ? '이건? ' + pick[i][1] : '이건?'; }
   for (i = 1; i < pick.length; i++) pick[i][0] = ['Wow! ', 'Cool! ', 'Oh, I see. '][(i - 1) % 3] + pick[i][0];
+  if (pick[0][4]) { pick[0][0] = pick[0][0].replace(/^(Hi, Whaley! |Hi! )/, '$1Look at this picture. '); pick[0][1] = pick[0][1].replace(/^(안녕, 웨일리! |안녕! )/, '$1이 사진 봐. '); }
   var last = pick[pick.length - 1]; last[2] = last[2].replace(/[.!]?\s*$/, '.') + (ans ? ' Bye, Whaley!' : ' See you tomorrow!'); last[3] += ans ? ' 안녕, 웨일리!' : ' 내일 봐!';
   var lines = [];
   pick.forEach(function (x) {
     var q = { en: x[0], ko: x[1], pic: '' }, a = { en: x[2], ko: x[3] };
+    if (x[4]) q.card = a.card = x[4];
     if (ans) lines.push(Object.assign({ who: 'whaley' }, q), Object.assign({ who: 'kid', to: 'whaley' }, a));
     else lines.push(Object.assign({ who: 'kid', to: 'whaley' }, q), Object.assign({ who: 'whaley' }, a));
   });
@@ -1760,15 +1813,16 @@ function pairs() {
   var L = (S.dlg && S.dlg.lines) || [], ans = answerDay(), out = [];
   for (var i = 0; i + 1 < L.length; i += 2) {
     var q = L[i], a = L[i + 1], kid = ans ? a : q, ai = ans ? q : a;
-    out.push({ q: q, a: a, kid: kid, ai: ai, ask: !ans, who: ai.who === 'kid' ? 'whaley' : ai.who, pic: q.pic || '', scene: q.pic || '' });
+    out.push({ q: q, a: a, kid: kid, ai: ai, ask: !ans, who: ai.who === 'kid' ? 'whaley' : ai.who, pic: q.pic || '', scene: q.pic || '', card: q.card || '' });
   }
   return out;
 }
 function myFace(size) { return window.WhaleAvatar ? WhaleAvatar.svg(AV && AV.look, { size: size || 38 }) : '🙂'; }
 function lineHtml(l, k, extra) {
-  var kid = l.who === 'kid', c = kid ? null : cm(l.who);
+  var kid = l.who === 'kid', c = kid ? null : cm(l.who), th = k % 2 === 0 && l.card && cardImg(l.card);
   return '<div class="dl ' + (kid ? 'k' : 'w') + (extra || '') + '" data-k="' + k + '"><div class="av">' + (kid ? myFace() : '<img src="../arcade/img/' + c.img + '_happy.webp" alt="">') + '</div>' +
     '<div class="bb">' + (kid ? (l.to ? '<span class="nm" style="color:#b01361;text-align:right">→ ' + esc(cm(l.to).name) + '에게</span>' : '') : '<span class="nm">' + esc(c.name) + '</span>') +
+    (th ? '<span class="cthumb"><img src="' + th + '" alt="" loading="lazy"></span>' : '') +
     '<b>' + esc(l.en) + '<button class="pl" type="button" data-say="' + k + '" aria-label="듣기">🔊</button></b><small>' + esc(l.ko || '') + '</small></div></div>';
 }
 function sayLine(l) { return speak(l.en, l.who === 'kid' ? {} : { voice: cm(l.who).voice }); }
@@ -1818,7 +1872,7 @@ async function playTurn() {
   $('#dlAfter').hidden = true; $('#dlFBub').hidden = true;
   setWhale('#talkW', 'happy');
   setFriend(P.who, 'swim'); $('.friend').classList.remove('talk');
-  var t = S.talk[k] || (S.talk[k] = { kid: P.kid.en, kidKo: P.kid.ko, ai: P.ai.en, aiKo: P.ai.ko, who: P.who, scene: P.pic, ask: P.ask, tries: 0, clip: S.items.length + k, best: null });
+  var t = S.talk[k] || (S.talk[k] = { kid: P.kid.en, kidKo: P.kid.ko, ai: P.ai.en, aiKo: P.ai.ko, who: P.who, scene: P.pic, card: P.card || undefined, ask: P.ask, tries: 0, clip: S.items.length + k, best: null });
   $('#dlTurnLab').innerHTML = P.ask ? '🎤 <b style="color:#b01361">' + esc(cm(P.who).name) + '</b>에게 물어봐요! (' + (k + 1) + '/' + n + ')'
     : '🎤 <b style="color:#b01361">' + esc(cm(P.who).name) + '</b>에게 대답해요! (' + (k + 1) + '/' + n + ')';
   kidLine(P.kid.en); $('#dlKidKo').textContent = P.kid.ko || '';
@@ -2070,7 +2124,7 @@ async function finishSession(status) {
   });
   var talk = s.talk.filter(function (t) { return t && t.tries; }).map(function (t) {
     var b = t.best || {};
-    return { order: t.ask === false ? 'whaley' : 'kid', who: t.who, scene: t.scene, ai: t.ai, aiKo: t.aiKo, kid: t.kid, kidKo: t.kidKo, tries: t.tries, clip: t.clip, scores: b.noScore ? {} : (b.scores || {}),
+    return { order: t.ask === false ? 'whaley' : 'kid', who: t.who, scene: t.scene, card: t.card, ai: t.ai, aiKo: t.aiKo, kid: t.kid, kidKo: t.kidKo, tries: t.tries, clip: t.clip, scores: b.noScore ? {} : (b.scores || {}),
       words: (b.words || []).filter(function (w) { return w.err !== 'Insertion'; }).map(function (w) { return { w: w.w, acc: w.acc, err: w.err, ph: (w.ph || []).map(function (p) { return [p.p, typeof p.acc === 'number' ? Math.round(p.acc) : null]; }) }; }) };
   });
   var dlgTitle = s.dlg ? s.dlg.title : '';
