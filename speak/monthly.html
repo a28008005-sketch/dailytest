@@ -162,6 +162,12 @@ $('#bAll').onclick = function () {
   $('#sheets').innerHTML = DATA.students.map(sheet).join(''); bindMemo();
   setTimeout(function () { window.print(); if (CUR != null) select(CUR); }, 400);
 };
+// 원생관리(staff.whalejinju.kr) 안에 넣어 쓸 때: 원생관리 화면이 비밀번호를 건네주면 다시 묻지 않는다
+window.addEventListener('message', function (e) {
+  if (!/^https:\/\/staff\.whalejinju\.kr$|^http:\/\/localhost(:\d+)?$/.test(e.origin) || !e.data || e.data.type !== 'whale-pw' || !e.data.pw) return;
+  if (e.data.pw === pw() && $('#pwBox').hidden) return;
+  setPw(String(e.data.pw)); $('#pwBox').hidden = true; $('#app').hidden = false; load();
+});
 if (pw()) { $('#app').hidden = false; load(); } else askPw();
 </script>
 </body>
