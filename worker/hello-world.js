@@ -3157,9 +3157,10 @@ async function pointRowDelete(env, id) {
 const AVATAR_PRICES = {
   'char:whale': 100, 'char:bunny': 90, 'char:chef': 80, 'char:police': 80, 'char:pirate': 100, 'char:dino': 120, 'char:shark': 120, 'char:hero': 120, 'char:princess': 120, 'char:astro': 150,
   'hat:ribbon': 20, 'hat:party': 30, 'hat:cat': 40, 'hat:flower': 50, 'hat:poop': 60, 'hat:crown': 100, 'hat:whale': 120,
-  'glasses:cool': 30, 'glasses:heart': 40, 'glasses:star': 40, 'glasses:goggle': 40,
+  'hat:sprout': 20, 'hat:beret': 50, 'hat:cap': 60, 'hat:bunny': 70,
+  'glasses:cool': 30, 'glasses:heart': 40, 'glasses:star': 40, 'glasses:goggle': 40, 'glasses:round': 30, 'glasses:groucho': 60,
   'pet:crab': 70, 'pet:octo': 90, 'pet:turtle': 90, 'pet:seal': 110, 'pet:whale': 150,
-  'bg:sea': 30, 'bg:candy': 40, 'bg:castle': 60,
+  'bg:sea': 30, 'bg:candy': 40, 'bg:beach': 40, 'bg:forest': 40, 'bg:space': 50, 'bg:castle': 60,
 };
 const AVATAR_PARTS = ['char', 'hat', 'glasses', 'pet', 'bg']; // 3D 캐릭터 그림 + 모자·안경·어깨 친구·배경
 function cleanLook(look) {

@@ -20,11 +20,12 @@
       ['whale', '고래 후드', 100], ['bunny', '토끼 옷', 90], ['chef', '꼬마 셰프', 80], ['police', '꼬마 경찰', 80], ['pirate', '해적 선장', 100], ['dino', '공룡 옷', 120], ['shark', '상어 옷', 120], ['hero', '슈퍼히어로', 120], ['princess', '공주님', 120], ['astro', '우주인', 150]] },
     // 모자: [id, 이름, 가격, [너비(눈 간격 배수), 기준('top'=머리 꼭대기 / 'eye'=눈), 아래끝 위치(눈 간격 배수), 옆으로, 기울기]]
     hat: { ko: '모자', items: [['none', '없음', 0], ['ribbon', '빨간 리본', 20, [1.35, 'top', 0.95, 0.95, 18]], ['party', '고깔모자', 30, [1.25, 'top', 0.45, 0.25, 12]], ['cat', '고양이 귀', 40, [2.9, 'top', 0.75, 0, 0]],
-      ['flower', '꽃 왕관', 50, [2.7, 'top', 0.85, 0, 0]], ['poop', '똥 모자', 60, [1.9, 'top', 0.7, 0, 0]], ['crown', '왕관', 100, [2.1, 'top', 0.6, 0, 0]], ['whale', '고래 모자', 120, [2.6, 'top', 0.75, 0, 0]]] },
-    glasses: { ko: '안경', items: [['none', '없음', 0], ['cool', '멋쟁이 선글라스', 30, [2.25, 0]], ['heart', '하트 선글라스', 40, [2.35, 0.02]], ['star', '별 안경', 40, [2.6, 0.02]], ['goggle', '물안경', 40, [2.45, 0]]] },
+      ['flower', '꽃 왕관', 50, [2.7, 'top', 0.85, 0, 0]], ['poop', '똥 모자', 60, [1.9, 'top', 0.7, 0, 0]], ['crown', '왕관', 100, [2.1, 'top', 0.6, 0, 0]], ['whale', '고래 모자', 120, [2.6, 'top', 0.75, 0, 0]],
+      ['sprout', '새싹 핀', 20, [0.95, 'top', 0.3, 0.15, 0]], ['beret', '빨간 베레모', 50, [2.55, 'top', 1.05, 0.12, -10]], ['cap', '고래 야구모자', 60, [2.6, 'top', 1.6, 0, 0]], ['bunny', '토끼 귀 머리띠', 70, [2.4, 'top', 0.7, 0, 0]]] },
+    glasses: { ko: '안경', items: [['none', '없음', 0], ['cool', '멋쟁이 선글라스', 30, [2.25, 0]], ['heart', '하트 선글라스', 40, [2.35, 0.02]], ['star', '별 안경', 40, [2.6, 0.02]], ['goggle', '물안경', 40, [2.45, 0]], ['round', '동그란 금테 안경', 30, [2.3, 0]], ['groucho', '코주부 안경', 60, [2.35, 0.02, 0.717, 0.275]]] },
     pet: { ko: '어깨 친구', items: [['none', '없음', 0], ['crab', '꽃게', 70], ['octo', '문어', 90], ['turtle', '거북이', 90], ['seal', '물범', 110], ['whale', '미니 웨일리', 150]] },
     bg: { ko: '배경', items: [['sky', '하늘', 0, ['#bfe6ff', '#6fb8f2']], ['mint', '민트', 0, ['#d3f5e8', '#7fd6b4']], ['peach', '복숭아', 0, ['#ffe3d6', '#ffaa8f']], ['lemon', '레몬', 0, ['#fff6c9', '#ffd35c']], ['lavender', '라벤더', 0, ['#ece3ff', '#b59cf0']], ['navy', '남색', 0, ['#5d76b8', '#2d4378']],
-      ['cloud', '구름 하늘', 0, 'img'], ['class', '우리 교실', 0, 'img'], ['sea', '바닷속', 30, 'img'], ['candy', '사탕나라', 40, 'img'], ['castle', '바닷속 성', 60, 'img']] },
+      ['cloud', '구름 하늘', 0, 'img'], ['class', '우리 교실', 0, 'img'], ['sea', '바닷속', 30, 'img'], ['candy', '사탕나라', 40, 'img'], ['beach', '여름 해변', 40, 'img'], ['forest', '요정 숲', 40, 'img'], ['space', '반짝 우주', 50, 'img'], ['castle', '바닷속 성', 60, 'img']] },
   };
   var ORDER = ['char', 'hat', 'glasses', 'pet', 'bg'];
   var DEFAULT = { char: 'b1', hat: 'none', glasses: 'none', pet: 'none', bg: 'sky' };
@@ -63,8 +64,9 @@
     var out = defs + bgFill + '<circle cx="100" cy="104" r="91" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>';
     out += '<image href="' + CH + 'kid-' + look.char + '.webp" x="' + KX + '" y="' + KY + '" width="' + KS + '" height="' + KS + '" clip-path="url(#k' + u + ')"/>';
     if (look.glasses !== 'none' && !NO_GLASSES[look.char]) {
-      var gi = item('glasses', look.glasses)[3], gw = gi[0] * g;
-      out += '<image href="' + CH + 'glasses-' + look.glasses + '.webp" x="' + (ex - gw / 2).toFixed(1) + '" y="' + (ey - gw * 0.27 + gi[1] * g).toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + (gw * 0.54).toFixed(1) + '" preserveAspectRatio="xMidYMid meet"/>';
+      var gi = item('glasses', look.glasses)[3], gw = gi[0] * g, gh = gw * (gi[2] || 0.54);
+      // [너비, 아래로, 높이 비율, 눈 높이(그림 위에서부터 비율)] — 코주부처럼 아래로 긴 안경은 눈 줄을 따로 맞춘다
+      out += '<image href="' + CH + 'glasses-' + look.glasses + '.webp" x="' + (ex - gw / 2).toFixed(1) + '" y="' + (ey - gh * (gi[3] || 0.5) + gi[1] * g).toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + gh.toFixed(1) + '" preserveAspectRatio="xMidYMid meet"/>';
     }
     if (look.hat !== 'none' && !NO_HAT[look.char]) {
       var hi = item('hat', look.hat)[3], hw = hi[0] * g, hh = hw, cx = ex + hi[3] * g;
@@ -82,7 +84,7 @@
   function preload() {
     if (typeof Image === 'undefined') return;
     Object.keys(ANCHOR).forEach(function (k) { new Image().src = CH + 'kid-' + k + '.webp'; });
-    PARTS.hat.items.concat(PARTS.glasses.items).forEach(function (x) { if (x[0] !== 'none') new Image().src = CH + (x[3].length === 2 ? 'glasses-' : 'hat-') + x[0] + '.webp'; });
+    PARTS.hat.items.concat(PARTS.glasses.items).forEach(function (x) { if (x[0] !== 'none') new Image().src = CH + (typeof x[3][1] === 'number' ? 'glasses-' : 'hat-') + x[0] + '.webp'; });
   }
   function random(owned) {
     owned = owned || []; var o = {};
