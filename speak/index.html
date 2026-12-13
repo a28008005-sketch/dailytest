@@ -635,7 +635,7 @@ details.pick summary::-webkit-details-marker{display:none}
           <button class="b3 soft" type="button" id="dlPlayAll">▶ 대화 듣기</button>
           <button class="b3 green" type="button" id="dlGo" disabled>🎤 대화 시작!</button>
         </div>
-        <p class="note">🎤 분홍 칸은 내가 친구에게 묻는 말이에요. 크게, 자신 있게 물어봐요!<br>내 질문과 친구 대답은 한 편의 대화 음성으로 부모님께 보내져요 🎧</p>
+        <p class="note" id="dlNote">🎤 분홍 칸은 내가 친구에게 묻는 말이에요. 크게, 자신 있게 물어봐요!<br>내 질문과 친구 대답은 한 편의 대화 음성으로 부모님께 보내져요 🎧</p>
       </section>
     </section>
     <!-- 2) 대화하기 -->
@@ -925,7 +925,7 @@ function chooseDay() {
 }
 function pickDay(id) { dayId = id; LS.set('pick', { id: id, date: todayStr() }); renderMission(); renderPick(); }
 function lvName(L) { var l = DB.levels[L]; return l ? l.short : L; }
-// AI 대화 줄 수: 파닉스 2 · 240 4 · 520 6 · 860 8 · 1240 10 · 1680 12 (웨일리·아이 번갈아, 아이 차례는 그 절반)
+// AI 대화: 아이 문장 수 파닉스 1 · 240 2 · 520 3 · 860 4 · 1240 5 · 1680 6 (줄 수는 그 두 배: 묻고-답하기)
 var DIALOG_LINES = { phonics: 2, lv240: 4, lv520: 6, lv860: 8, lv1240: 10, lv1680: 12 };
 function dialogLines() { return DIALOG_LINES[day().L] || 4; }
 function talkCount() { if (SAMPLE || (S && S.free)) return 0; return dialogLines() / 2; }
@@ -1282,9 +1282,9 @@ function deadMic(take) {
 }
 function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
   return new Promise(function (resolve) {
-    var heard = false, quietSince = 0, stopped = false, t0 = Date.now(), bars = [];
+    var heard = false, quietSince = 0, stopped = false, t0 = Date.now(), bars = [], quietMs = maxSec <= 6 ? 700 : 850;
     eq.innerHTML = ''; for (var b = 0; b < 13; b++) { var i = document.createElement('i'); eq.appendChild(i); bars.push(i); }
-    eq.hidden = false; btn.disabled = false; btn.classList.add('on'); lab.textContent = '듣고 있어요… 다 읽으면 잠깐 멈춰요';
+    eq.hidden = false; btn.disabled = false; btn.classList.add('on'); lab.textContent = '듣고 있어요… 다 말하면 멈춰요';
     if (whale) setWhale(whale, 'listen');
     if (Rec.ctx && Rec.ctx.state !== 'running') { try { Rec.ctx.resume(); } catch (e) {} }
     Rec.start(); sfx('tap');
@@ -1296,7 +1296,7 @@ function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
       bars.forEach(function (bar, k) { var v = hist[(k + hist.length) % hist.length] || 0; bar.style.height = Math.max(6, Math.min(34, 6 + v * 260 * (0.6 + 0.4 * Math.sin(k + now / 90)))) + 'px'; });
       if (lv > thr) { heard = true; quietSince = 0; } else if (heard && !quietSince) quietSince = now;
       if (!heard && now - t0 < 600) Rec.noise = Rec.noise * 0.8 + lv * 0.2;
-      if ((heard && quietSince && now - quietSince > 1400) || now - t0 > maxSec * 1000 || (!heard && now - t0 > 7000)) end();
+      if ((heard && quietSince && now - quietSince > quietMs) || now - t0 > maxSec * 1000 || (!heard && now - t0 > 7000)) end();
     }, 70);
     function end() {
       if (stopped) return; stopped = true; clearInterval(tick); btn.onclick = null;
@@ -1332,7 +1332,7 @@ async function startSession(freeSet) {
   S = sess;
   if (SAMPLE || freeSet) { openItem(0); return; }
   sess.dlgP = post('/api/speak/talk', { code: me.code, mode: 'dialog', level: lvName(d.L), dayId: dayId, items: items.map(function (x) { return { en: x.en, ko: x.ko, kind: x.kind }; }) })
-    .then(function (j) { sess.dlg = j && j.success && j.order === 'kid' && j.lines && j.lines.length >= 2 ? j : localDialog(sess); });
+    .then(function (j) { sess.dlg = j && j.success && (j.order === 'kid' || j.order === 'whaley') && j.lines && j.lines.length >= 2 ? j : localDialog(sess); });
   openItem(0);
 }
 // 바다 친구들 (워커 SEA_CAST 와 같은 id) · voice = 목소리 빠르기·높낮이
@@ -1363,7 +1363,7 @@ function praise(kind) {
 }
 function cm(id) { return SEA_CAST[id] || SEA_CAST.whaley; }
 // 질문 그림: AI가 고른 이모지가 없으면 문장 속 단어로 고른다
-var EMO = { bag: '🎒', pencil: '✏️', pen: '🖊️', book: '📘', eraser: '#eraser', ruler: '📏', desk: '🪑', chair: '🪑', cap: '🧢', hat: '👒', shirt: '👕', skirt: '#skirt', sweater: '#sweater', hoodie: '#sweater', case: '#pcase', socks: '🧦', sock: '🧦', shorts: '🩳', scarf: '🧣', gloves: '🧤', mittens: '🧤', boots: '👢', sneakers: '👟', ribbon: '🎀', umbrella: '☂️', crayon: '🖍️', crayons: '🖍️', notebook: '📓', dress: '👗', pants: '👖', socks: '🧦', shoes: '👟', jacket: '🧥', glasses: '👓', apple: '🍎', banana: '🍌', grape: '🍇', grapes: '🍇', milk: '🥛', juice: '🧃', water: '💧', pizza: '🍕', bread: '🍞', cake: '🍰', egg: '🥚', rice: '🍚', candy: '🍬', cookie: '🍪', ice: '🍦', hungry: '😋', eat: '🍽️', lunch: '🍱', breakfast: '🥞', dinner: '🍲', cat: '🐱', dog: '🐶', fish: '🐟', bird: '🐦', rabbit: '🐰', lion: '🦁', tiger: '🐯', monkey: '🐵', bear: '🐻', duck: '🦆', pig: '🐷', cow: '🐮', horse: '🐴', elephant: '🐘', frog: '🐸', sun: '☀️', sunny: '☀️', rain: '🌧️', rainy: '🌧️', snow: '❄️', snowy: '❄️', cloudy: '☁️', windy: '🌬️', hot: '🥵', cold: '🥶', weather: '🌤️', ball: '⚽', soccer: '⚽', baseball: '⚾', basketball: '🏀', swim: '🏊', swimming: '🏊', run: '🏃', dance: '💃', sing: '🎤', piano: '🎹', guitar: '🎸', draw: '🖍️', play: '🎮', game: '🎮', read: '📖', bike: '🚲', car: '🚗', bus: '🚌', train: '🚆', school: '🏫', home: '🏠', house: '🏠', park: '🌳', zoo: '🦒', beach: '🏖️', sea: '🌊', happy: '😄', sad: '😢', angry: '😠', tired: '😴', sleepy: '😴', sick: '🤒', fine: '😊', time: '⏰', clock: '⏰', birthday: '🎂', old: '🎂', family: '👨‍👩‍👧', mom: '👩', dad: '👨', sister: '👧', brother: '👦', friend: '🧑‍🤝‍🧑', teacher: '🧑‍🏫', toy: '🧸', robot: '🤖', doll: '🪆', flower: '🌸', tree: '🌳', star: '⭐', moon: '🌙', monday: '📅', sunday: '📅', today: '📅', name: '📛', where: '🗺️', big: '🐘', small: '🐭', tall: '🦒', short: '🐭' };
+var EMO = { bag: '🎒', pencil: '✏️', pen: '🖊️', book: '📘', eraser: '#eraser', ruler: '📏', desk: '🪑', chair: '🪑', cap: '🧢', hat: '👒', shirt: '👕', skirt: '#skirt', sweater: '#sweater', hoodie: '#sweater', case: '#pcase', socks: '🧦', sock: '🧦', shorts: '🩳', scarf: '🧣', gloves: '🧤', mittens: '🧤', boots: '👢', sneakers: '👟', ribbon: '🎀', umbrella: '☂️', crayon: '🖍️', crayons: '🖍️', notebook: '📓', dress: '👗', pants: '👖', socks: '🧦', shoes: '👟', jacket: '🧥', glasses: '👓', apple: '🍎', banana: '🍌', grape: '🍇', grapes: '🍇', milk: '🥛', juice: '🧃', water: '💧', pizza: '🍕', bread: '🍞', cake: '🍰', egg: '🥚', rice: '🍚', candy: '🍬', cookie: '🍪', hungry: '😋', lunch: '🍱', breakfast: '🥞', dinner: '🍲', cat: '🐱', dog: '🐶', fish: '🐟', bird: '🐦', rabbit: '🐰', lion: '🦁', tiger: '🐯', monkey: '🐵', bear: '🐻', duck: '🦆', pig: '🐷', cow: '🐮', horse: '🐴', elephant: '🐘', frog: '🐸', sun: '☀️', sunny: '☀️', rain: '🌧️', rainy: '🌧️', snow: '❄️', snowy: '❄️', cloudy: '☁️', windy: '🌬️', weather: '🌤️', ball: '⚽', soccer: '⚽', baseball: '⚾', basketball: '🏀', swim: '🏊', swimming: '🏊', dance: '💃', sing: '🎤', piano: '🎹', guitar: '🎸', draw: '🖍️', game: '🎮', read: '📖', bike: '🚲', car: '🚗', bus: '🚌', train: '🚆', school: '🏫', home: '🏠', house: '🏠', park: '🌳', zoo: '🦒', beach: '🏖️', sea: '🌊', happy: '😄', sad: '😢', angry: '😠', tired: '😴', sleepy: '😴', sick: '🤒', fine: '😊', clock: '⏰', birthday: '🎂', family: '👨‍👩‍👧', mom: '👩', dad: '👨', sister: '👧', brother: '👦', friend: '🧑‍🤝‍🧑', teacher: '🧑‍🏫', toy: '🧸', robot: '🤖', doll: '🪆', flower: '🌸', tree: '🌳', star: '⭐', moon: '🌙', snack: '🍪', sandwich: '🥪', soup: '🍲', chicken: '🍗', noodles: '🍜', ramen: '🍜', strawberry: '🍓', orange: '🍊', carrot: '🥕', scissors: '✂️', glue: '🧴', marker: '🖍️', markers: '🖍️', computer: '💻', phone: '📱', bed: '🛏️', room: '🛏️', bear: '🧸', teddy: '🧸', kite: '🪁', puzzle: '🧩', camera: '📷', present: '🎁', gift: '🎁', homework: '📝', library: '📚', classroom: '🏫', soccer: '⚽', hamster: '🐹', turtle: '🐢', whale: '🐳', shark: '🦈', octopus: '🐙', crab: '🦀' };
 // ── 대화 그림: 물건만 보여 주고, 색깔은 대답에 나온 색으로 앱이 직접 칠한다 ──
 var COLORS = { red: '#e53935', orange: '#fb8c00', yellow: '#fdd835', green: '#43a047', blue: '#1e88e5', sky: '#4fc3f7', navy: '#283593', purple: '#8e24aa', violet: '#8e24aa', pink: '#f06292', brown: '#8d6e63', black: '#37373d', white: '#fafafa', gray: '#9e9e9e', grey: '#9e9e9e', gold: '#d4af37', silver: '#b8bec6', beige: '#d7c4a3', mint: '#7fd8be' };
 var COLOR_EMOJI = /[🎨🔴🟠🟡🟢🔵🟣🟤⚫⚪🟥🟧🟨🟩🟦🟪🟫⬛⬜❤🧡💛💚💙💜🤎🖤🤍🩷🩵🩶🌈]/u;
@@ -1397,24 +1397,24 @@ function tintEmoji(e, col) { // 이모지를 캔버스에 그려 밝기는 살�
     x.putImageData(d, 0, 0); return (tintCache[k] = c.toDataURL());
   } catch (err) { return null; }
 }
-// 그림에 쓸 물건 목록: 질문·대답 속 낱말 → 사전 그림, 없으면 AI가 고른 이모지(색 이모지는 빼고)
+// 그림에 쓸 물건 목록: AI가 고른 그 차례의 물건(pic) → 없으면 질문·대답 속 물건 낱말. 물건이 없으면(인사·기분) 그림을 띄우지 않는다
+function emoOf(w) { w = String(w || '').toLowerCase().replace(/'s$/, ''); return EMO[w] || EMO[w.replace(/(es|s)$/, '')] || EMO[w.replace(/s$/, '')] || null; }
 function sceneObjs(P) {
-  var out = [], seen = {};
-  String(P.kid.en + ' ' + P.ai.en).toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).forEach(function (w) {
-    w = w.replace(/'s$/, ''); var e = EMO[w] || EMO[w.replace(/e?s$/, '')];
-    if (w === 'case' && !/pencil case/i.test(P.kid.en + ' ' + P.ai.en)) e = null;
-    if (e && !seen[e] && out.length < 3) { seen[e] = 1; out.push(e); }
+  var out = [], seen = {}, txt = (P.q.en + ' ' + P.a.en).toLowerCase();
+  function add(e) { if (e && !seen[e] && out.length < 3) { seen[e] = 1; out.push(e); } }
+  var pic = String(P.pic || '').toLowerCase().trim();
+  if (pic) add(/pencil case/.test(pic) ? '#pcase' : emoOf(pic) || emoOf(pic.split(' ').pop()));
+  txt.replace(/[^a-z' ]/g, ' ').split(/\s+/).forEach(function (w) {
+    if (w === 'case' && !/pencil case/.test(txt)) return;
+    add(emoOf(w));
   });
   if (out.indexOf('#pcase') >= 0) out = out.filter(function (e) { return e !== '✏️'; });
-  // AI가 고른 장면 이모지가 있으면 그걸 먼저 쓴다 (대화가 자연스러워지면 big·look 같은 낱말이 엉뚱한 그림을 부르기 쉬움)
-  // 이모지가 없는 물건(치마·필통 등 직접 그린 그림 #...)만 사전에서 함께 쓴다
-  var ai = splitEmoji(P.scene || '').filter(function (e) { return !COLOR_EMOJI.test(e); }).slice(0, 3);
-  if (ai.length) out = out.filter(function (e) { return e[0] === '#'; }).concat(ai).slice(0, 3);
-  return out.length ? out : ['💬'];
+  return out;
 }
 // reveal: 대답을 들은 뒤라 대답 속 색으로 칠한다 (질문에 색이 있으면 처음부터)
 function renderScene(P, reveal) {
-  var col = colorIn(P.kid.en) || (reveal ? colorIn(P.ai.en) : null), objs = sceneObjs(P);
+  var col = colorIn(P.q.en) || (reveal ? colorIn(P.a.en) : null), objs = sceneObjs(P);
+  $('#dlScene').hidden = !objs.length;
   $('#dlScene').innerHTML = objs.map(function (e) {
     if (e[0] === '#') { var id = e.slice(1); return '<span class="ic' + (col ? ' tinted' : '') + '" style="--c:' + (col || ICON_BASE[id]) + '">' + ICON[id] + '</span>'; }
     var url = col && /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(e) ? tintEmoji(e, col) : null;
@@ -1427,20 +1427,32 @@ function sceneFor(t) {
   return out.length ? out.join('') : '💬🐳';
 }
 function splitEmoji(s) { try { return Array.from(new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(s)).map(function (x) { return x.segment; }).filter(function (x) { return x.trim(); }); } catch (e) { return Array.from(s).filter(function (x) { return x.trim() && x !== '️' && x !== '‍'; }); } }
-function localDialog(sess) { // 서버가 안 될 때: 오늘 배운 묻고-답하기 짝으로, 아이가 묻고 친구가 대답
-  var s2 = sess.items.filter(function (x) { return x.kind === 'sent'; }), n = dialogLines(), cast = castOf(), turns = [], used = {}, i;
-  for (i = 0; i + 1 < s2.length && turns.length < n / 2; i++) {
-    if (/\?$/.test(s2[i].en) && !/\?$/.test(s2[i + 1].en)) { turns.push([s2[i], s2[i + 1]]); used[i] = used[i + 1] = 1; i++; }
+// 서버가 안 될 때: 인사 → 오늘 배운 묻고-답하기 → 기본 일상 대화 → 끝인사 (워커 textbookDialog 와 같은 규칙)
+var DAILY = [['How are you today?', '오늘 기분 어때?', "I'm great, thank you!", '아주 좋아, 고마워!'], ['What is your favorite color?', '제일 좋아하는 색이 뭐야?', 'My favorite color is blue.', '제일 좋아하는 색은 파란색이야.'],
+  ['What did you eat for lunch?', '점심에 뭐 먹었어?', 'I ate rice and soup.', '밥이랑 국 먹었어.'], ['How is the weather today?', '오늘 날씨 어때?', "It's sunny and warm.", '맑고 따뜻해.'],
+  ['What do you like to do after school?', '학교 끝나고 뭐 하는 걸 좋아해?', 'I like to play soccer with my friends.', '친구들이랑 축구하는 걸 좋아해.'], ['Do you like animals?', '동물 좋아해?', 'Yes, I do. I like dogs.', '응, 좋아해. 강아지를 좋아해.']];
+function localDialog(sess) {
+  var s2 = sess.items.filter(function (x) { return x.kind === 'sent'; }), n = dialogLines() / 2, qa = [], seen = {}, i;
+  var m = String(dayId || '').match(/(\d+)(?!.*\d)/), ans = (m ? +m[1] : new Date().getDate()) % 2 === 1;
+  for (i = 0; i + 1 < s2.length; i++) {
+    var key = s2[i].en.toLowerCase().replace(/[^a-z ]/g, '');
+    if (/\?$/.test(s2[i].en) && !/\?$/.test(s2[i + 1].en) && !seen[key]) { seen[key] = 1; qa.push([s2[i].en, s2[i].ko || '', s2[i + 1].en, s2[i + 1].ko || '']); i++; }
   }
-  for (i = 0; i + 1 < s2.length && turns.length < n / 2; i += 2) if (!used[i] && !used[i + 1]) turns.push([s2[i], s2[i + 1]]);
-  if (!turns.length) turns = [[{ en: 'How are you today?', ko: '오늘 기분 어때?' }, { en: 'I am happy!', ko: '나는 행복해!' }]];
-  var lines = [], seen = {}, RE = ['Wow! ', 'Cool! ', 'Oh! ', 'Really? '];
-  turns.forEach(function (t, k) {
-    var to = cast[k % cast.length], q = t[0].en.trim(), key = q.toLowerCase().replace(/[^a-z ]/g, '');
-    var en = k === 0 ? 'Hi, Whaley! ' + q : seen[key] ? RE[k % 4] + 'And this one? ' + q : RE[(k - 1) % 4] + q; seen[key] = 1;
-    lines.push({ who: 'kid', to: to, en: en, ko: t[0].ko, scene: '' }, { who: to, en: t[1].en, ko: t[1].ko });
+  var pick = [];
+  if (n >= 3 || !qa.length) pick.push(DAILY[0].slice());
+  qa.forEach(function (x) { if (pick.length < n) pick.push(x.slice()); });
+  DAILY.slice(1).forEach(function (x) { if (pick.length < n) pick.push(x.slice()); });
+  pick = pick.slice(0, n);
+  pick[0][0] = (ans ? 'Hi! ' : 'Hi, Whaley! ') + pick[0][0]; pick[0][1] = (ans ? '안녕! ' : '안녕, 웨일리! ') + pick[0][1];
+  for (i = 1; i < pick.length; i++) pick[i][0] = ['Wow! ', 'Cool! ', 'Oh, I see. '][(i - 1) % 3] + pick[i][0];
+  var last = pick[pick.length - 1]; last[2] = last[2].replace(/[.!]?\s*$/, '.') + (ans ? ' Bye, Whaley!' : ' See you tomorrow!'); last[3] += ans ? ' 안녕, 웨일리!' : ' 내일 봐!';
+  var lines = [];
+  pick.forEach(function (x) {
+    var q = { en: x[0], ko: x[1], pic: '' }, a = { en: x[2], ko: x[3] };
+    if (ans) lines.push(Object.assign({ who: 'whaley' }, q), Object.assign({ who: 'kid', to: 'whaley' }, a));
+    else lines.push(Object.assign({ who: 'kid', to: 'whaley' }, q), Object.assign({ who: 'whaley' }, a));
   });
-  return { title: '오늘 배운 문장으로 웨일리와 대화하기', lines: lines.slice(0, n), cast: cast, order: 'kid', engine: 'textbook' };
+  return { title: '오늘 배운 표현으로 웨일리와 이야기하기', lines: lines, cast: ['whaley'], order: ans ? 'whaley' : 'kid', engine: 'textbook' };
 }
 
 /* ═══ 읽기 화면 ═══ */
@@ -1742,7 +1754,16 @@ function queueClip(sess, n, blob) {
 }
 
 /* ═══ AI 영어 대화: ① 질문 배우기 → ② 내가 바다 친구에게 묻고, 친구가 대답 (내 질문만 녹음·채점) ═══ */
-function pairs() { var L = (S.dlg && S.dlg.lines) || [], out = []; for (var i = 0; i + 1 < L.length; i += 2) out.push({ kid: L[i], ai: L[i + 1], who: L[i + 1].who, scene: L[i].scene || sceneFor(L[i].en + ' ' + L[i + 1].en) }); return out; }
+// 묻는 날(order kid): 아이 질문 → 웨일리 대답 / 대답하는 날(order whaley): 웨일리 질문 → 아이 대답
+function answerDay() { return !!(S && S.dlg && S.dlg.order === 'whaley'); }
+function pairs() {
+  var L = (S.dlg && S.dlg.lines) || [], ans = answerDay(), out = [];
+  for (var i = 0; i + 1 < L.length; i += 2) {
+    var q = L[i], a = L[i + 1], kid = ans ? a : q, ai = ans ? q : a;
+    out.push({ q: q, a: a, kid: kid, ai: ai, ask: !ans, who: ai.who === 'kid' ? 'whaley' : ai.who, pic: q.pic || '', scene: q.pic || '' });
+  }
+  return out;
+}
 function myFace(size) { return window.WhaleAvatar ? WhaleAvatar.svg(AV && AV.look, { size: size || 38 }) : '🙂'; }
 function lineHtml(l, k, extra) {
   var kid = l.who === 'kid', c = kid ? null : cm(l.who);
@@ -1768,9 +1789,14 @@ async function startTalk() {
   $('#dlScript').innerHTML = L.map(function (l, k) { return lineHtml(l, k); }).join('');
   $$('#dlScript [data-say]').forEach(function (b) { b.onclick = function () { sayLine(L[+b.dataset.say]); }; });
   setWhale('#talkW', 'happy');
-  $('#dlSay').innerHTML = '오늘은 <b style="color:#b01361">내가 질문하는 날!</b><br>분홍 칸처럼 웨일리에게 물어보면,<br>웨일리가 대답해 줄 거야 🐳<br><small style="color:var(--ink2)">크게 잘 물어보면 바다 친구들이 응원하러 와요!</small>';
+  var ansDay = sess.dlg.order === 'whaley';
+  $('#dlSay').innerHTML = ansDay
+    ? '오늘은 <b style="color:#b01361">내가 대답하는 날!</b><br>웨일리가 물어보면,<br>분홍 칸처럼 대답해 줘 🐳<br><small style="color:var(--ink2)">크게 잘 대답하면 바다 친구들이 응원하러 와요!</small>'
+    : '오늘은 <b style="color:#b01361">내가 질문하는 날!</b><br>분홍 칸처럼 웨일리에게 물어보면,<br>웨일리가 대답해 줄 거야 🐳<br><small style="color:var(--ink2)">크게 잘 물어보면 바다 친구들이 응원하러 와요!</small>';
+  $('#dlNote').innerHTML = ansDay ? '🎤 분홍 칸은 내가 웨일리 질문에 대답하는 말이에요. 크게, 자신 있게 대답해요!<br>웨일리 질문과 내 대답은 한 편의 대화 음성으로 부모님께 보내져요 🎧'
+    : '🎤 분홍 칸은 내가 웨일리에게 묻는 말이에요. 크게, 자신 있게 물어봐요!<br>내 질문과 웨일리 대답은 한 편의 대화 음성으로 부모님께 보내져요 🎧';
   $('#dlGo').disabled = false;
-  speak('Hi! Ask me questions!');
+  speak(ansDay ? "Hi! Let's talk!" : 'Hi! Ask me questions!');
 }
 $('#dlPlayAll').onclick = async function () {
   var b = $('#dlPlayAll'); if (b.dataset.on) { delete b.dataset.on; stopAudio(); b.textContent = '▶ 대화 듣기'; return; }
@@ -1786,60 +1812,78 @@ $('#dlGo').onclick = function () { stopAudio(); S.tIdx = 0; $('#dlLearn').hidden
 
 function setFriend(id, mood) { var c = cm(id); $('#dlFImg').src = '../arcade/img/' + c.img + '_' + (mood || 'happy') + '.webp'; $('#dlFName').textContent = c.name; }
 async function playTurn() {
-  var k = S.tIdx, P = pairs()[k];
-  $('#tCnt').textContent = '질문 ' + (k + 1) + '/' + pairs().length;
-  $('#tProg').style.width = Math.max(4, (doneCount() + k) / (S.items.length + pairs().length) * 100) + '%';
+  var k = S.tIdx, P = pairs()[k], sess = S, n = pairs().length;
+  $('#tCnt').textContent = (P.ask ? '질문 ' : '대답 ') + (k + 1) + '/' + n;
+  $('#tProg').style.width = Math.max(4, (doneCount() + k) / (S.items.length + n) * 100) + '%';
   $('#dlAfter').hidden = true; $('#dlFBub').hidden = true;
   setWhale('#talkW', 'happy');
-  renderScene(P, false);
   setFriend(P.who, 'swim'); $('.friend').classList.remove('talk');
-  var t = S.talk[k] || (S.talk[k] = { kid: P.kid.en, kidKo: P.kid.ko, ai: P.ai.en, aiKo: P.ai.ko, who: P.who, scene: P.scene, tries: 0, clip: S.items.length + k, best: null });
-  $('#dlTurn').hidden = false;
-  $('#dlTurnLab').innerHTML = '🎤 <b style="color:#b01361">' + esc(cm(P.who).name) + '</b>에게 물어봐요! (' + (k + 1) + '/' + pairs().length + ')';
+  var t = S.talk[k] || (S.talk[k] = { kid: P.kid.en, kidKo: P.kid.ko, ai: P.ai.en, aiKo: P.ai.ko, who: P.who, scene: P.pic, ask: P.ask, tries: 0, clip: S.items.length + k, best: null });
+  $('#dlTurnLab').innerHTML = P.ask ? '🎤 <b style="color:#b01361">' + esc(cm(P.who).name) + '</b>에게 물어봐요! (' + (k + 1) + '/' + n + ')'
+    : '🎤 <b style="color:#b01361">' + esc(cm(P.who).name) + '</b>에게 대답해요! (' + (k + 1) + '/' + n + ')';
   kidLine(P.kid.en); $('#dlKidKo').textContent = P.kid.ko || '';
-  tIdle();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (P.ask) { renderScene(P, false); $('#dlTurn').hidden = false; tIdle(); return; }
+  // 대답하는 날: 웨일리가 먼저 묻는다 → 아이가 대답
+  $('#dlTurn').hidden = true; renderScene(P, false);
+  await whaleSays(P, k);
+  if (S !== sess || S.tIdx !== k) return;
+  $('#dlTurn').hidden = false; tIdle();
+}
+// 웨일리 말풍선 + 목소리
+async function whaleSays(P, k) {
+  var sess = S;
+  setFriend(P.who, 'happy'); $('.friend').classList.add('talk');
+  $('#dlFEn').textContent = P.ai.en; $('#dlFKo').textContent = P.ai.ko || ''; $('#dlFBub').hidden = false;
+  await sleep(200); await sayLine(P.ai);
+  if (S !== sess) return;
+  $('.friend').classList.remove('talk');
 }
 function tIdle() {
-  var b = $('#tMic');
+  var b = $('#tMic'), ask = pairs()[S.tIdx].ask;
   b.closest('.mic').hidden = false; b.className = 'micbtn'; b.disabled = false; b.onclick = talkTake;
-  $('#tLab').textContent = '눌러서 크게 물어보기!';
+  $('#tLab').textContent = ask ? '눌러서 크게 물어보기!' : '눌러서 크게 대답하기!';
 }
 $('#dlHear').onclick = function () { speak(pairs()[S.tIdx].kid.en); };
 $('#dlHearSlow').onclick = function () { speak(pairs()[S.tIdx].kid.en, { slow: true }); };
-var CHEER = ['👍 자신감 최고!', '🌟 멋지게 물어봤어요!', '😎 진짜 영어 대화 같아요!', '🎉 목소리 좋아요!', '💪 아주 당당해요!'];
+var CHEER = ['👍 자신감 최고!', '🌟 멋지게 말했어요!', '😎 진짜 영어 대화 같아요!', '🎉 목소리 좋아요!', '💪 아주 당당해요!'];
 async function talkTake() {
   try { await Rec.ready(); } catch (e) { $('#tLab').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
-  stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic');
+  stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic'), P = pairs()[k];
   var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 12);
   if (S !== sess || S.tIdx !== k) return;
   var dm2 = deadMic(take);
-  if (dm2 || !take.wav) { tIdle(); $('#tLab').textContent = dm2 || '목소리가 안 들렸어요. 조금 더 크게 물어봐요!'; return; }
+  if (dm2 || !take.wav) { tIdle(); $('#tLab').textContent = dm2 || (P.ask ? '목소리가 안 들렸어요. 조금 더 크게 물어봐요!' : '목소리가 안 들렸어요. 조금 더 크게 대답해요!'); return; }
   t.tries++; t.best = { clip: take.clip, wav: take.wav }; t.sent = false; // 마지막에 한 녹음을 쓴다
-  b.disabled = true; $('#tLab').textContent = CHEER[(k + t.tries) % CHEER.length]; sfx('good'); setWhale('#talkW', 'cheer'); praise('ask');
-  await sleep(900); if (S !== sess || S.tIdx !== k) return;
-  friendAnswers(k);
+  b.disabled = true; $('#tLab').textContent = CHEER[(k + t.tries) % CHEER.length]; sfx('good'); setWhale('#talkW', 'cheer'); praise(P.ask ? 'ask' : 'good');
+  await sleep(450); if (S !== sess || S.tIdx !== k) return;
+  turnDone(k);
 }
-// 내 질문을 했으니 → 친구가 대답한다
-async function friendAnswers(k) {
-  var sess = S, t = S.talk[k], P = pairs()[k];
+// 내 차례를 마쳤으니 → (묻는 날) 웨일리가 대답 / (대답하는 날) 다음 질문으로
+async function turnDone(k) {
+  var sess = S, t = S.talk[k], P = pairs()[k], n = pairs().length;
   if (t.best && !t.sent) { t.sent = true; queueClip(S, t.clip, t.best.clip); }
   $('#dlTurn').hidden = true;
   $('#dlChat').querySelectorAll('[data-turn="' + k + '"]').forEach(function (el) { el.remove(); });
-  $('#dlChat').insertAdjacentHTML('afterbegin', '<div data-turn="' + k + '">' + kidLineHtml(k) + '</div>');
-  setFriend(P.who, 'happy'); $('.friend').classList.add('talk');
-  renderScene(P, true); // 대답 속 색으로 칠하기
-  $('#dlFEn').textContent = P.ai.en; $('#dlFKo').textContent = P.ai.ko || ''; $('#dlFBub').hidden = false;
-  await sleep(250); await sayLine(P.ai);
-  if (S !== sess || S.tIdx !== k) return;
-  $('.friend').classList.remove('talk');
+  $('#dlChat').insertAdjacentHTML('afterbegin', '<div data-turn="' + k + '"></div>');
   var box = $('#dlChat [data-turn="' + k + '"]');
-  box.insertAdjacentHTML('afterbegin', lineHtml(P.ai, 'a' + k));
+  if (P.ask) {
+    box.insertAdjacentHTML('afterbegin', kidLineHtml(k));
+    renderScene(P, true); // 대답 속 색으로 칠하기
+    await whaleSays(P, k);
+    if (S !== sess || S.tIdx !== k) return;
+    box.insertAdjacentHTML('afterbegin', lineHtml(P.ai, 'a' + k));
+  } else {
+    box.insertAdjacentHTML('afterbegin', lineHtml(P.ai, 'a' + k));
+    box.insertAdjacentHTML('afterbegin', kidLineHtml(k));
+    renderScene(P, true);
+  }
   var ab = box.querySelector('[data-say]'); if (ab) ab.onclick = function () { sayLine(P.ai); };
   $('#dlAfter').hidden = false;
-  $('#dlNextQ').textContent = k < pairs().length - 1 ? '다음 질문 → ' + cm(pairs()[k + 1].who).name : '🎁 대화 끝! 마치기';
-  $('#dlNextQ').onclick = function () { $('#dlAfter').hidden = true; stopAudio(); if (k < pairs().length - 1) { S.tIdx++; playTurn(); } else finishSession('done'); };
-  $('#dlRedo').onclick = function () { $('#dlAfter').hidden = true; stopAudio(); $('#dlFBub').hidden = true; setFriend(P.who, 'swim'); $('#dlTurn').hidden = false; tIdle(); };
+  $('#dlRedo').textContent = P.ask ? '↺ 다시 물어보기' : '↺ 다시 대답하기';
+  $('#dlNextQ').textContent = k < n - 1 ? (pairs()[k + 1].ask ? '다음 질문 →' : '다음 대화 →') : '🎁 대화 끝! 마치기';
+  $('#dlNextQ').onclick = function () { $('#dlAfter').hidden = true; stopAudio(); if (k < n - 1) { S.tIdx++; playTurn(); } else finishSession('done'); };
+  $('#dlRedo').onclick = function () { $('#dlAfter').hidden = true; stopAudio(); if (P.ask) { $('#dlFBub').hidden = true; setFriend(P.who, 'swim'); } $('#dlTurn').hidden = false; tIdle(); };
 }
 function kidLineHtml(k) {
   var t = S.talk[k];
@@ -1858,10 +1902,11 @@ async function buildMix(sess) {
     var P = (sess.dlg && sess.dlg.lines) || [];
     for (var k = 0; k + 1 < P.length; k += 2) {
       var t = sess.talk[k / 2]; if (!t || !t.best || !t.best.wav) continue;
-      var kid = await decodeTo(dec, t.best.wav), fr = null, who = P[k + 1].who;
-      try { fr = await decodeTo(dec, await friendAudio(P[k + 1].en)); } catch (e) { fr = null; }
-      parts.push({ buf: kid, rate: 1, gap: 0.45 });
-      if (fr) parts.push({ buf: fr, rate: cm(who).voice || 1, gap: 0.8 });
+      var ans = sess.dlg.order === 'whaley', aiL = ans ? P[k] : P[k + 1], who = aiL.who === 'kid' ? 'whaley' : aiL.who;
+      var kid = await decodeTo(dec, t.best.wav), fr = null;
+      try { fr = await decodeTo(dec, await friendAudio(aiL.en)); } catch (e) { fr = null; }
+      if (ans) { if (fr) parts.push({ buf: fr, rate: cm(who).voice || 1, gap: 0.45 }); parts.push({ buf: kid, rate: 1, gap: 0.8 }); }
+      else { parts.push({ buf: kid, rate: 1, gap: 0.45 }); if (fr) parts.push({ buf: fr, rate: cm(who).voice || 1, gap: 0.8 }); }
     }
     try { dec.close(); } catch (e) {}
     if (!parts.length) return null;
@@ -2025,7 +2070,7 @@ async function finishSession(status) {
   });
   var talk = s.talk.filter(function (t) { return t && t.tries; }).map(function (t) {
     var b = t.best || {};
-    return { order: 'kid', who: t.who, scene: t.scene, ai: t.ai, aiKo: t.aiKo, kid: t.kid, kidKo: t.kidKo, tries: t.tries, clip: t.clip, scores: b.noScore ? {} : (b.scores || {}),
+    return { order: t.ask === false ? 'whaley' : 'kid', who: t.who, scene: t.scene, ai: t.ai, aiKo: t.aiKo, kid: t.kid, kidKo: t.kidKo, tries: t.tries, clip: t.clip, scores: b.noScore ? {} : (b.scores || {}),
       words: (b.words || []).filter(function (w) { return w.err !== 'Insertion'; }).map(function (w) { return { w: w.w, acc: w.acc, err: w.err, ph: (w.ph || []).map(function (p) { return [p.p, typeof p.acc === 'number' ? Math.round(p.acc) : null]; }) }; }) };
   });
   var dlgTitle = s.dlg ? s.dlg.title : '';

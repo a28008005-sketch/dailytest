@@ -287,28 +287,40 @@ assert.ok(page2.includes('월간 분석지 뽑기'));
 // 18) AI 영어 대화문: 레벨별 줄 수, Cloudflare AI(Llama) 각색, 교재 대체, 무료 음성
 const dayItems = [{ en: 'What is it?', ko: '그것은 무엇이니?' }, { en: "It's a pen.", ko: '그것은 펜이야.' }, { en: 'What is it?', ko: '' }, { en: "It's a ruler.", ko: '자야.' }, { en: 'pen', kind: 'word' }];
 const llamaCalls = [];
+let llamaOut = [];
+const GOOD = '{"title_ko":"필통 구경","turns":[{"q_en":"Hi, Whaley! What is in your pencil case?","q_ko":"안녕, 웨일리! 필통에 뭐 있어?","a_en":"Hi! I have a pen.","a_ko":"안녕! 펜이 있어.","picture":"Pencil Case!"},{"q_en":"Cool! Do you have a ruler?","q_ko":"멋지다! 자도 있어?","a_en":"Yes, I do. See you tomorrow!","a_ko":"응, 있어. 내일 봐!","picture":"ruler"},{"q_en":"Extra?","q_ko":"","a_en":"Extra","a_ko":"","picture":""}]}';
+const BAD = '{"title_ko":"x","turns":[{"q_en":"What is it?","q_ko":"","a_en":"It is a pen?","a_ko":"","picture":""},{"q_en":"What is it?","q_ko":"","a_en":"It is a pen.","a_ko":"","picture":""}]}';
 const envD = { ...env, ANTHROPIC_API_KEY: '', AI: { run: async (model, input) => {
   llamaCalls.push(model);
-  if (model.includes('llama')) return { response: 'Sure! {"title_ko":"문구점에서","turns":[{"to":"whaley","kid_en":"What is it?","kid_ko":"그게 뭐야?","ans_en":"It is a pen.","ans_ko":"펜이야.","scene":"🖊️ pen"},{"to":"shark","kid_en":"Is it a ruler?","kid_ko":"자니?","ans_en":"Yes, it is a ruler.","ans_ko":"응, 자야.","scene":"📏"},{"to":"tako","kid_en":"Extra?","kid_ko":"","ans_en":"Extra","ans_ko":"","scene":""}]}' };
+  if (model.includes('llama')) return { response: 'Sure! ' + (llamaOut.shift() || GOOD) };
   if (model.includes('melotts')) return { audio: btoa('x'.repeat(800)) };
   throw new Error('no');
 } } };
-r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dayId: 'lv240-V1U1D1', items: dayItems }, envD);
-assert.equal(r.success, true); assert.equal(r.engine, 'cloudflare'); assert.equal(r.count, 4);
+// 묻는 날 (레슨 번호 짝수): 아이가 묻고 웨일리가 대답 — 240은 아이 2문장
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dayId: 'lv240-V1U1D2', items: dayItems }, envD);
+assert.equal(r.success, true); assert.equal(r.engine, 'cloudflare'); assert.equal(r.count, 4); assert.equal(r.mode, 'ask');
 assert.equal(r.lines.length, 4); assert.equal(r.order, 'kid'); assert.deepEqual(r.cast, ['whaley']);
-// 아이가 먼저 묻고 웨일리가 대답 · 없는 친구(shark)는 웨일리로 바꾼다 · 그림은 이모지만
 assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'whaley']);
-assert.equal(r.lines[0].to, 'whaley'); assert.equal(r.lines[0].scene, '🖊️'); assert.equal(r.lines[3].en, 'Yes, it is a ruler.');
-assert.equal(r.title, '문구점에서');
-// 레벨별 줄 수
+assert.equal(r.lines[0].to, 'whaley'); assert.equal(r.lines[0].pic, 'pencil case'); assert.equal(r.lines[3].en, 'Yes, I do. See you tomorrow!');
+assert.equal(r.title, '필통 구경');
+// 대답하는 날 (홀수): 웨일리가 묻고 아이가 대답 · 규칙에 어긋난 첫 답(같은 질문·물음표 대답)은 버리고 다시 만든다
+llamaOut = [BAD];
+const callsBefore = llamaCalls.length;
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dayId: 'lv240-V1U1D1', items: dayItems }, envD);
+assert.equal(r.mode, 'answer'); assert.equal(r.order, 'whaley'); assert.equal(r.engine, 'cloudflare');
+assert.equal(llamaCalls.length - callsBefore, 2);
+assert.deepEqual(r.lines.map(l => l.who), ['whaley', 'kid', 'whaley', 'kid']);
+// 레벨별 줄 수: 아이 문장 파닉스 1 · 520 3 · 860 4 · 1240 5 · 1680 6
 for (const [lv, n] of [['phonics', 2], ['520', 6], ['860', 8], ['1240', 10], ['1680', 12]]) {
   const rr = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: lv, items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
-  assert.equal(rr.count, n);
+  assert.equal(rr.count, n); assert.equal(rr.lines.length, n);
 }
-// AI 가 없으면 교재의 묻고-답하기 짝으로
-r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
-assert.equal(r.engine, 'textbook'); assert.deepEqual(r.lines.map(l => l.en), ['Hi, Whaley! What is it?', "It's a pen.", 'Cool! And this one? What is it?', "It's a ruler. Thank you for asking!"]);
-assert.deepEqual(r.lines.map(l => l.who), ['kid', 'whaley', 'kid', 'whaley']);
+// AI 가 없으면: 인사 → 교재 묻고-답하기 → 끝인사
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '240', dialogMode: 'ask', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
+assert.equal(r.engine, 'textbook'); assert.deepEqual(r.lines.map(l => l.en), ['Hi, Whaley! What is it?', "It's a pen.", 'Wow! What is your favorite color?', 'My favorite color is blue. See you tomorrow!']);
+r = await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '520', dialogMode: 'answer', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null });
+assert.deepEqual(r.lines.map(l => l.who), ['whaley', 'kid', 'whaley', 'kid', 'whaley', 'kid']);
+assert.equal(r.lines[0].en, 'Hi! How are you today?'); assert.ok(r.lines[5].en.endsWith('Bye, Whaley!'));
 // 어느 레벨이든 대화 상대는 웨일리
 assert.deepEqual((await postJson('/api/speak/talk', { code: 'GR2831', mode: 'dialog', level: '1680', items: dayItems }, { ...env, ANTHROPIC_API_KEY: '', AI: null })).cast, ['whaley']);
 // 원생이 아니면 안 됨
@@ -376,7 +388,7 @@ r = await postJson('/api/speak/finish', { id: id5, code: 'GR2831', avatar: { cha
   talk: [{ order: 'kid', who: 'tako', scene: '🎒 bag', kid: 'What is it?', ai: 'It is a pen!', tries: 1, clip: 1, scores: { pron: 80 } }, { order: 'kid', who: 'nobody', kid: 'Hi', ai: 'Hello', tries: 1 }] });
 assert.equal(r.pearls, 10 + 2 * 2 + 1);
 assert.deepEqual(records.get(id5).avatar, { char: 'g2', hat: 'cat' });
-assert.equal(records.get(id5).talk[0].who, 'tako'); assert.equal(records.get(id5).talk[0].scene, '🎒'); assert.equal(records.get(id5).talk[1].who, undefined);
+assert.equal(records.get(id5).talk[0].who, 'tako'); assert.equal(records.get(id5).talk[0].scene, 'bag'); assert.equal(records.get(id5).talk[1].who, undefined);
 
 // 20) 대화 음성(80번) 표시
 r = await postJson('/api/speak/start', { code: 'GR2831', dayId: 'lv240-V1U1D1' });

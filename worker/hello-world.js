@@ -2780,11 +2780,23 @@ const TALK_F_SCHEMA = {
   additionalProperties: false,
 };
 
-// 대화문 줄 수: 파닉스 2 · 240 4 · 520 6 · 860 8 · 1240 10 · 1680 12 (아이가 묻고 → 웨일리가 대답, 아이 먼저)
-const DIALOG_LINES = { phonics: 2, '파닉스': 2, Phonics: 2, '240': 4, '520': 6, '860': 8, '1240': 10, '1680': 12 };
-function dialogLines(level) { return DIALOG_LINES[String(level || '').replace(/^lv/, '')] || 4; }
+// AI 대화: 레벨별 아이 문장 수 — 파닉스 1 · 240 2 · 520 3 · 860 4 · 1240 5 · 1680 6
+// 날마다 번갈아: 'ask' = 아이가 묻고 웨일리가 대답 / 'answer' = 웨일리가 묻고 아이가 대답
+const DIALOG_TURNS = { phonics: 1, '파닉스': 1, Phonics: 1, '240': 2, '520': 3, '860': 4, '1240': 5, '1680': 6 };
+function levelKey(level) { const k = String(level || '').replace(/^lv/, ''); return /파닉스|phonics/i.test(k) ? 'phonics' : k; }
+function dialogTurns(level) { return DIALOG_TURNS[levelKey(level)] || 2; }
+function dialogLines(level) { return dialogTurns(level) * 2; }
+// 아이 문장 길이(단어 수) — 레벨에 맞게
+const KID_WORDS = { phonics: [2, 6], '240': [3, 8], '520': [4, 10], '860': [5, 12], '1240': [6, 14], '1680': [7, 16] };
+function kidWords(level) { return KID_WORDS[levelKey(level)] || [3, 9]; }
+// 묻는 날 / 대답하는 날 — 레슨 번호(없으면 날짜)로 번갈아
+function dialogMode(dayId, date) {
+  const m = String(dayId || '').match(/(\d+)(?!.*\d)/);
+  const n = m ? Number(m[1]) : Number(String(date || '').replace(/\D/g, '').slice(-2)) || 0;
+  return n % 2 ? 'answer' : 'ask';
+}
 
-// 대화에 나오는 바다 친구들 — 레벨이 올라갈수록 새 친구가 나온다 (앱 speak/index.html SEA_CAST 와 같은 id)
+// 대화에 나오는 바다 친구들 (앱 speak/index.html SEA_CAST 와 같은 id) — 대화 상대는 웨일리 한 명, 나머지는 앱에서 칭찬할 때 나온다
 const SEA_CAST = {
   whaley: { name: 'Whaley', ko: '웨일리', persona: 'a friendly blue whale teacher who loves singing and the sea' },
   crabby: { name: 'Crabby', ko: '크래비', persona: 'a tiny crab who is always hungry, a bit silly, and walks sideways' },
@@ -2793,32 +2805,32 @@ const SEA_CAST = {
   pobi: { name: 'Pobi', ko: '포비', persona: 'a playful seal who loves balls, sports and clapping' },
   coco: { name: 'Coco', ko: '코코', persona: 'a clownfish who loves jokes and hiding in sea anemones' },
 };
-// 대화 상대는 웨일리 한 명 (바다 친구들은 앱에서 칭찬할 때 나온다)
-const LEVEL_CAST = {
-  phonics: ['whaley'], '240': ['whaley'], '520': ['whaley'], '860': ['whaley'], '1240': ['whaley'], '1680': ['whaley'],
-};
-function levelCast(level) {
-  const k = String(level || '').replace(/^lv/, '');
-  return LEVEL_CAST[k] || LEVEL_CAST[/파닉스|phonics/i.test(k) ? 'phonics' : '240'];
-}
+function levelCast() { return ['whaley']; }
 
 const DIALOG_SYSTEM = [
-  '너는 고래영어학원 영어 대화 작가다. 초등학생이 오늘 배운 표현으로 웨일리(고래 선생님 친구)와 진짜 친구처럼 수다 떠는 짧은 장면을 만든다.',
-  '아이(kid)가 먼저 말하고 웨일리가 대답한다. 이 묻고-답하기를 정해진 횟수만큼 만든다. 아이 줄은 아이가 그대로 따라 읽어 녹음하는 문장이다.',
-  '[가장 중요: 진짜 대화처럼]',
-  '- 교과서 문장을 줄줄이 늘어놓지 말고, 한 장면 안에서 앞 대답을 듣고 그다음 말이 자연스럽게 나오게 한다. 아이의 다음 질문은 반드시 웨일리의 바로 앞 대답에 반응한다(꼬리 질문).',
-  '- 같은 질문을 두 번 쓰지 않는다. 오늘 배운 핵심 질문은 한두 번만 쓰고, 나머지는 Really? / Why? / Where? / Can I see it? / What about you? / Do you like it? 처럼 대화를 이어 가는 짧은 질문을 쓴다.',
-  '- 첫 줄은 인사나 상황을 여는 말로 시작해도 된다(예: "Hi, Whaley! What is that?"). 아이 말 앞에 Wow!, Cool!, Oh!, Really? 같은 짧은 반응을 붙여 생생하게 한다.',
-  '- 웨일리 대답은 친절하고 생기 있게, 오늘 배운 대답 패턴을 쓰고, 끝에 아이가 다음에 물어볼 거리를 살짝 남긴다(예: "It is a map. It shows a secret island!").',
-  '- 마지막 묻고-답하기는 장면을 기분 좋게 마무리한다(예: 고마워, 같이 가자, 멋지다).',
-  '[쉽게]',
-  '- 오늘 배운 단어·문장을 최대한 쓰고, 그 밖의 단어는 아주 쉬운 것만 쓴다.',
-  '- 아이 줄 길이: 파닉스·240은 3~6단어, 520·860은 5~9단어, 1240·1680은 7~12단어. 웨일리 대답은 그보다 조금 길어도 된다(최대 2문장).',
-  '[칸 채우기]',
-  '- to: 항상 whaley.',
-  '- scene: 그 질문이 무엇에 대한 것인지 보여 주는 물건·동물·장소 이모지 1~3개 (예: 양말 → "🧦", 날씨 → "☀️"). 색깔은 앱이 물건에 직접 칠하므로 색을 나타내는 이모지(🎨, 색 동그라미, 색 하트, 무지개)는 절대 넣지 않는다. 글자는 넣지 않는다.',
-  '- kid_ko, ans_ko 에는 자연스러운 한국어 뜻. title_ko 에는 장면 한 줄(예: "바닷가에서 웨일리가 주운 보물 구경하기").',
-  '- 아이 이름이나 개인정보는 넣지 않는다.',
+  'You write a tiny, natural English conversation between a Korean elementary-school child (kid) and Whaley, a friendly whale who is the child\'s friend.',
+  'The child practices TODAY\'S LESSON (words and sentences given by the user) inside a real, everyday chat — like two friends talking, not a textbook drill.',
+  '',
+  'MODE "ask": the KID asks every question and Whaley answers. q = kid line (a question), a = Whaley line (an answer).',
+  'MODE "answer": WHALEY asks every question and the kid answers about their own life. q = Whaley line (a question), a = kid line (an answer).',
+  '',
+  'RULES',
+  '1. Write EXACTLY the number of turns requested. Each turn = one question (q) + one answer (a).',
+  '2. Turn 1 opens with a greeting inside q (e.g. "Hi, Whaley! How are you today?" / "Hi! How are you today?"). The LAST turn\'s a ends with a goodbye (e.g. "...See you tomorrow!" / "...Bye, Whaley!"). If there is only 1 turn, it is a greeting turn that also uses today\'s lesson if possible.',
+  '3. Find the TOPIC of today\'s lesson (e.g. school things, food, weather, family, hobbies). Ask about the child\'s or Whaley\'s REAL life around that topic, not about pictures. Good: "What is in your pencil case?", "What do you need for school?", "Do you have a red pen?". Bad: "What is it?" asked again and again.',
+  '4. Use today\'s sentence patterns and words in the questions and answers, but rephrase naturally. Never just list the lesson sentences one after another.',
+  '5. Each question follows from the previous answer (a follow-up question), so the talk flows. Never repeat a question. Mix in small natural reactions (Wow!, Cool!, Me too!, That\'s nice!, Oh, I see.).',
+  '6. Every q ends with "?". No a ends with "?". Each line is at most 2 short sentences. Use only very easy words besides today\'s words.',
+  '7. Kid lines must be easy for the child to say aloud: KID_WORDS words long (count all words in the kid line).',
+  '8. "picture": ONE simple English noun (or two-word noun like "pencil case") for the main object of that turn, chosen from the words in that turn, so the app can show a picture. Use "" for greetings, feelings or anything without a clear object.',
+  '9. q_ko and a_ko: natural Korean meaning. title_ko: one short Korean line describing the scene.',
+  '10. No personal information (real names, address, phone, school name).',
+  '',
+  'EXAMPLE (mode "ask", 2 turns, lesson: "What do you have? / I have a pencil. / eraser, ruler"):',
+  '{"title_ko":"웨일리의 필통 구경하기","turns":[{"q_en":"Hi, Whaley! What do you have in your pencil case?","q_ko":"안녕, 웨일리! 필통에 뭐가 있어?","a_en":"Hi! I have a pencil and a blue eraser.","a_ko":"안녕! 연필이랑 파란 지우개가 있어.","picture":"pencil case"},{"q_en":"Cool! Do you have a ruler, too?","q_ko":"멋지다! 자도 있어?","a_en":"No, I don\'t. I need a ruler! See you tomorrow!","a_ko":"아니, 없어. 자가 필요해! 내일 봐!","picture":"ruler"}]}',
+  '',
+  'EXAMPLE (mode "answer", 3 turns, lesson: "What do you like? / I like apples. / banana, milk"):',
+  '{"title_ko":"웨일리와 좋아하는 간식 이야기","turns":[{"q_en":"Hi! How are you today?","q_ko":"안녕! 오늘 기분 어때?","a_en":"Hi, Whaley! I\'m great, thank you.","a_ko":"안녕, 웨일리! 아주 좋아, 고마워.","picture":""},{"q_en":"What snack do you like?","q_ko":"어떤 간식을 좋아해?","a_en":"I like apples and bananas.","a_ko":"나는 사과랑 바나나를 좋아해.","picture":"apple"},{"q_en":"Yummy! Do you like milk, too?","q_ko":"맛있겠다! 우유도 좋아해?","a_en":"Yes, I do! Bye, Whaley!","a_ko":"응, 좋아해! 안녕, 웨일리!","picture":"milk"}]}',
 ].join('\n');
 const DIALOG_SCHEMA = {
   type: 'object',
@@ -2829,10 +2841,9 @@ const DIALOG_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          to: { type: 'string' }, kid_en: { type: 'string' }, kid_ko: { type: 'string' },
-          ans_en: { type: 'string' }, ans_ko: { type: 'string' }, scene: { type: 'string' },
+          q_en: { type: 'string' }, q_ko: { type: 'string' }, a_en: { type: 'string' }, a_ko: { type: 'string' }, picture: { type: 'string' },
         },
-        required: ['to', 'kid_en', 'kid_ko', 'ans_en', 'ans_ko', 'scene'],
+        required: ['q_en', 'q_ko', 'a_en', 'a_ko', 'picture'],
         additionalProperties: false,
       },
     },
@@ -2841,68 +2852,76 @@ const DIALOG_SCHEMA = {
   additionalProperties: false,
 };
 
-function sceneEmoji(s) { return String(s || '').replace(/[A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ\s.,:;'"!?()\-_/]+/g, '').slice(0, 16); }
-// 묻고-답하기 짝 → 앱이 쓰는 줄 모양: 아이 줄(to·scene 포함) 다음에 친구 줄
-function turnsToLines(turns, cast) {
+// 묻고-답하기 짝 → 앱이 쓰는 줄 모양 (대화 순서대로). ask: 아이 → 웨일리 / answer: 웨일리 → 아이
+function turnsToLines(turns, mode) {
   const lines = [];
-  turns.forEach((t, i) => {
-    const to = cast.includes(t.to) ? t.to : cast[i % cast.length];
-    lines.push({ who: 'kid', to, en: t.kid_en, ko: t.kid_ko || '', scene: sceneEmoji(t.scene) });
-    lines.push({ who: to, en: t.ans_en, ko: t.ans_ko || '' });
+  turns.forEach(t => {
+    const pic = clip(t.picture || '', 30).toLowerCase().replace(/[^a-z ]/g, '').trim();
+    const q = { en: t.q_en, ko: t.q_ko || '', pic }, a = { en: t.a_en, ko: t.a_ko || '' };
+    if (mode === 'answer') lines.push(Object.assign({ who: 'whaley' }, q), Object.assign({ who: 'kid', to: 'whaley' }, a));
+    else lines.push(Object.assign({ who: 'kid', to: 'whaley' }, q), Object.assign({ who: 'whaley' }, a));
   });
   return lines;
 }
-
-// 교재 문장만으로 만든 대화도 덜 딱딱하게: 첫 질문은 인사로 열고, 같은 질문이 또 나오면 "And this one?" 식으로 바꾼다
-const REACT = ['Wow! ', 'Cool! ', 'Oh! ', 'Really? '];
-function naturalTurns(turns) {
-  const seen = new Set();
-  turns.forEach((t, i) => {
-    const q = t.kid_en.trim(), k = q.toLowerCase().replace(/[^a-z ]/g, '');
-    if (i === 0) t.kid_en = 'Hi, Whaley! ' + q;
-    else if (seen.has(k)) { t.kid_en = REACT[i % REACT.length] + 'And this one? ' + q; }
-    else t.kid_en = REACT[(i - 1) % REACT.length] + q;
-    seen.add(k);
-  });
-  if (turns.length) { const last = turns[turns.length - 1]; if (!/!$/.test(last.ans_en)) last.ans_en = last.ans_en.replace(/[.]?$/, '. Thank you for asking!'); }
+const wordCount = s => String(s || '').split(/\s+/).filter(w => /[a-z]/i.test(w)).length;
+const normQ = s => String(s || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+// AI 대화 검사: 개수·물음표·길이·반복 — 어긋나면 버리고 다시 만든다
+function cleanDialog(out, turnsN, mode, level) {
+  const ok = t => t && /[a-z]/i.test(t) && !/[가-힣]/.test(t);
+  const raw = (out && Array.isArray(out.turns) ? out.turns : []).map(t => ({
+    q_en: clip(t.q_en, 200).trim(), q_ko: clip(t.q_ko, 200), a_en: clip(t.a_en, 200).trim(), a_ko: clip(t.a_ko, 200), picture: clip(t.picture, 30),
+  }));
+  if (raw.length < turnsN) return null;
+  const turns = raw.slice(0, turnsN), [, maxW] = kidWords(level), seen = new Set();
+  for (const t of turns) {
+    if (!ok(t.q_en) || !ok(t.a_en)) return null;
+    if (!/\?\s*$/.test(t.q_en) || /\?\s*$/.test(t.a_en)) return null;
+    const kid = mode === 'answer' ? t.a_en : t.q_en;
+    if (wordCount(kid) > maxW + 3) return null;
+    const k = normQ(t.q_en); if (seen.has(k)) return null; seen.add(k);
+  }
+  return { title: clip(out.title_ko, 60) || '웨일리와 영어 대화', lines: turnsToLines(turns, mode) };
 }
 
-// AI 가 안 될 때: 오늘 배운 문장에서 묻고-답하기 짝을 골라, 아이가 묻고 친구들이 돌아가며 대답한다
-function textbookDialog(items, n, cast) {
+// AI 가 안 될 때: 오늘 배운 묻고-답하기 짝 + 기본 일상 대화로, 인사 → 레슨 → 끝인사
+const DAILY = [
+  { q: 'How are you today?', qk: '오늘 기분 어때?', a: "I'm great, thank you!", ak: '아주 좋아, 고마워!', pic: '' },
+  { q: 'What is your favorite color?', qk: '제일 좋아하는 색이 뭐야?', a: 'My favorite color is blue.', ak: '제일 좋아하는 색은 파란색이야.', pic: '' },
+  { q: 'What did you eat for lunch?', qk: '점심에 뭐 먹었어?', a: 'I ate rice and soup.', ak: '밥이랑 국 먹었어.', pic: 'rice' },
+  { q: 'How is the weather today?', qk: '오늘 날씨 어때?', a: "It's sunny and warm.", ak: '맑고 따뜻해.', pic: 'sun' },
+  { q: 'What do you like to do after school?', qk: '학교 끝나고 뭐 하는 걸 좋아해?', a: 'I like to play soccer with my friends.', ak: '친구들이랑 축구하는 걸 좋아해.', pic: 'soccer' },
+  { q: 'Do you like animals?', qk: '동물 좋아해?', a: 'Yes, I do. I like dogs.', ak: '응, 좋아해. 강아지를 좋아해.', pic: 'dog' },
+];
+function textbookDialog(items, turnsN, mode) {
   const sents = items.filter(x => x && x.en && x.kind !== 'word');
-  const turns = [], used = new Set();
-  for (let i = 0; i + 1 < sents.length && turns.length < n / 2; i++) {
-    if (/\?$/.test(sents[i].en) && !/\?$/.test(sents[i + 1].en) && !used.has(i)) {
-      turns.push({ kid_en: sents[i].en, kid_ko: sents[i].ko || '', ans_en: sents[i + 1].en, ans_ko: sents[i + 1].ko || '' });
-      used.add(i); used.add(i + 1); i++;
+  const qa = [], seen = new Set();
+  for (let i = 0; i + 1 < sents.length; i++) {
+    if (/\?$/.test(sents[i].en) && !/\?$/.test(sents[i + 1].en) && !seen.has(normQ(sents[i].en))) {
+      seen.add(normQ(sents[i].en));
+      qa.push({ q: sents[i].en, qk: sents[i].ko || '', a: sents[i + 1].en, ak: sents[i + 1].ko || '', pic: '' }); i++;
     }
   }
-  for (let i = 0; i + 1 < sents.length && turns.length < n / 2; i += 2) {
-    if (used.has(i) || used.has(i + 1)) continue;
-    turns.push({ kid_en: sents[i].en, kid_ko: sents[i].ko || '', ans_en: sents[i + 1].en, ans_ko: sents[i + 1].ko || '' });
-  }
-  naturalTurns(turns);
-  turns.forEach((t, i) => { t.to = cast[i % cast.length]; t.scene = ''; });
-  return { title: '오늘 배운 문장으로 웨일리와 대화하기', lines: turnsToLines(turns, cast).slice(0, n), source: 'textbook' };
+  const pick = [];
+  if (turnsN >= 3 || !qa.length) pick.push(DAILY[0]); // 인사 대화
+  for (const x of qa) if (pick.length < turnsN) pick.push(x);
+  for (const x of DAILY.slice(1)) if (pick.length < turnsN) pick.push(x);
+  const turns = pick.slice(0, turnsN).map(x => ({ q_en: x.q, q_ko: x.qk, a_en: x.a, a_ko: x.ak, picture: x.pic }));
+  const first = turns[0], last = turns[turns.length - 1];
+  first.q_en = (mode === 'answer' ? 'Hi! ' : 'Hi, Whaley! ') + first.q_en; first.q_ko = '안녕' + (mode === 'answer' ? '! ' : ', 웨일리! ') + first.q_ko;
+  turns.slice(1).forEach((t, i) => { t.q_en = ['Wow! ', 'Cool! ', 'Oh, I see. '][i % 3] + t.q_en; });
+  last.a_en = last.a_en.replace(/[.!]?\s*$/, '.') + (mode === 'answer' ? ' Bye, Whaley!' : ' See you tomorrow!');
+  last.a_ko = last.a_ko + (mode === 'answer' ? ' 안녕, 웨일리!' : ' 내일 봐!');
+  return { title: '오늘 배운 표현으로 웨일리와 이야기하기', lines: turnsToLines(turns, mode) };
 }
 
-function cleanDialog(out, n, cast) {
-  const ok = t => t && /[a-z]/i.test(t) && !/[가-힣]/.test(t);
-  const turns = (out && Array.isArray(out.turns) ? out.turns : []).map(t => ({
-    to: clip(t.to, 20).toLowerCase(), kid_en: clip(t.kid_en, 160), kid_ko: clip(t.kid_ko, 160),
-    ans_en: clip(t.ans_en, 160), ans_ko: clip(t.ans_ko, 160), scene: clip(t.scene, 24),
-  })).filter(t => ok(t.kid_en) && ok(t.ans_en)).slice(0, Math.floor(n / 2));
-  return turns.length ? { title: clip(out.title_ko, 60) || '바다 친구들과 영어 대화', lines: turnsToLines(turns, cast) } : null;
-}
-
-async function llamaJson(env, system, user) {
+async function llamaJson(env, system, user, temperature) {
   const res = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
     messages: [
-      { role: 'system', content: system + '\n\n반드시 JSON 하나만 출력한다. 모양: {"title_ko":"...","turns":[{"to":"whaley","kid_en":"...","kid_ko":"...","ans_en":"...","ans_ko":"...","scene":"🎒"}]}' },
+      { role: 'system', content: system + '\n\nOutput ONE JSON object only, no other text. Shape: {"title_ko":"...","turns":[{"q_en":"...","q_ko":"...","a_en":"...","a_ko":"...","picture":"..."}]}' },
       { role: 'user', content: user },
     ],
-    max_tokens: 1600,
-    temperature: 0.7,
+    max_tokens: 1800,
+    temperature: temperature == null ? 0.6 : temperature,
   });
   const r = res && (res.response !== undefined ? res.response : res.result && res.result.response);
   if (r && typeof r === 'object') return r;
@@ -2913,29 +2932,33 @@ async function llamaJson(env, system, user) {
 
 async function speakDialog(env, payload) {
   const level = clip(payload.level, 20);
-  const n = dialogLines(level), cast = levelCast(level);
+  const turnsN = dialogTurns(level), n = turnsN * 2, cast = levelCast(level);
   const items = (Array.isArray(payload.items) ? payload.items : []).slice(0, 40)
     .map(x => (typeof x === 'string' ? { en: clip(x, 160), kind: 'sent' } : { en: clip(x.en, 160), ko: clip(x.ko, 160), kind: x.kind === 'word' ? 'word' : 'sent' }))
     .filter(x => x.en);
   const dayId = clip(payload.dayId, 40);
+  const mode = payload.dialogMode === 'ask' || payload.dialogMode === 'answer' ? payload.dialogMode : dialogMode(dayId, seoulToday());
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://dialog.cache/v4/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + n);
+  const key = new Request('https://dialog.cache/v5/' + encodeURIComponent(dayId || items.map(x => x.en).join('|').slice(0, 200)) + '/' + mode + '/' + turnsN);
   if (cache && dayId) {
     const hit = await cache.match(key);
     if (hit) return Object.assign(await hit.json(), { cached: true });
   }
-  const user = '레벨: ' + level + '\n묻고-답하기 횟수: ' + (n / 2) + '번 (아이 질문 ' + (n / 2) + '줄 + 친구 대답 ' + (n / 2) + '줄)\n' +
-    '나오는 바다 친구(to 에 쓸 id: 이름 — 성격):\n' + cast.map(id => '- ' + id + ': ' + SEA_CAST[id].name + ' — ' + SEA_CAST[id].persona).join('\n') +
-    '\n오늘 배운 단어·문장:\n- ' + items.map(x => x.en + (x.ko ? ' (' + x.ko + ')' : '')).join('\n- ');
+  const [minW, maxW] = kidWords(level);
+  const user = 'MODE: "' + mode + '"\nTURNS: ' + turnsN + '\nLEVEL: ' + level + '\nKID_WORDS: ' + minW + '-' + maxW + ' words per kid line\n' +
+    'TODAY\'S LESSON (words and sentences):\n- ' + items.map(x => x.en + (x.ko ? ' (' + x.ko + ')' : '')).join('\n- ');
   let dlg = null, engine = 'textbook';
   try {
-    if (env.ANTHROPIC_API_KEY) { dlg = cleanDialog(await claudeJson(env, DIALOG_SYSTEM, user, DIALOG_SCHEMA, 4000), n, cast); engine = 'claude'; }
+    if (env.ANTHROPIC_API_KEY) { dlg = cleanDialog(await claudeJson(env, DIALOG_SYSTEM, user, DIALOG_SCHEMA, 4000), turnsN, mode, level); if (dlg) engine = 'claude'; }
   } catch (e) { dlg = null; }
   if (!dlg && env.AI && env.AI.run) {
-    try { dlg = cleanDialog(await llamaJson(env, DIALOG_SYSTEM, user), n, cast); engine = 'cloudflare'; } catch (e) { dlg = null; }
+    for (const temp of [0.6, 0.4]) { // 규칙에 어긋나면 한 번 더
+      try { dlg = cleanDialog(await llamaJson(env, DIALOG_SYSTEM, user, temp), turnsN, mode, level); } catch (e) { dlg = null; }
+      if (dlg) { engine = 'cloudflare'; break; }
+    }
   }
-  if (!dlg) { dlg = textbookDialog(items, n, cast); engine = 'textbook'; }
-  const out = { success: dlg.lines.length >= 2, title: dlg.title, lines: dlg.lines, cast, order: 'kid', engine, count: n };
+  if (!dlg) { dlg = textbookDialog(items, turnsN, mode); engine = 'textbook'; }
+  const out = { success: dlg.lines.length >= 2, title: dlg.title, lines: dlg.lines, cast, mode, order: mode === 'answer' ? 'whaley' : 'kid', engine, count: n };
   if (out.success && cache && dayId && engine !== 'textbook') {
     try { await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' } })); } catch (e) { /* 다음에 다시 */ }
   }
@@ -3072,8 +3095,8 @@ async function speakFinish(env, payload) {
     // AI 영어 대화: 웨일리 대사(ai) → 아이 대사(kid, 녹음·발음 점수)
     const talk = (Array.isArray(payload.talk) ? payload.talk : []).slice(0, 6).map(t => ({
       who: SEA_CAST[t.who] ? t.who : undefined,
-      order: t.order === 'kid' ? 'kid' : undefined,
-      scene: sceneEmoji(t.scene) || undefined,
+      order: t.order === 'kid' ? 'kid' : t.order === 'whaley' ? 'whaley' : undefined,
+      scene: clip(t.scene, 30).replace(/[^a-z ]/gi, '').trim() || undefined,
       ai: clip(t.ai || t.q, 200),
       aiKo: clip(t.aiKo, 200),
       kid: clip(t.kid, 200),

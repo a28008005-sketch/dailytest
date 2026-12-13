@@ -135,7 +135,7 @@ function renderParent(d) {
     if (d.dialogAudio) h += '<button class="allbtn mixbtn" type="button" id="mix" data-n="' + d.dialogAudio + '">💬 웨일리와 나눈 영어 대화 듣기</button>';
     else if (talkClips.length) h += '<button class="allbtn mixbtn" type="button" id="seqT">💬 웨일리와 나눈 영어 대화 듣기</button>';
     if (readClips.length) h += '<button class="allbtn" type="button" id="seqR" style="margin-top:8px">📖 오늘 읽은 단어·문장 전체 듣기</button>';
-    h += '<p class="sub" style="font-size:13px;margin-top:8px">아이가 오늘 배운 표현으로 웨일리에게 ' + talk.length + '번 질문하고 대답을 들었어요.</p>';
+    h += '<p class="sub" style="font-size:13px;margin-top:8px">' + (talk[0].order === 'whaley' ? '아이가 오늘 배운 표현으로 웨일리의 질문에 ' + talk.length + '번 영어로 대답했어요.' : '아이가 오늘 배운 표현으로 웨일리에게 ' + talk.length + '번 질문하고 대답을 들었어요.') + '</p>';
   }
   h += '</div>';
   // 2) 분석
