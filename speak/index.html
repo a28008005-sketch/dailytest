@@ -1984,6 +1984,16 @@ async function friendAudio(text) {
   var url = nativeClip(text) || (API + '/api/speak/tts?t=' + encodeURIComponent(text));
   var r = await fetch(url); if (!r.ok) throw new Error('tts'); return await r.arrayBuffer();
 }
+// 웨일리 목소리: 서버 음성 → 안 되면(무료 AI 사용량이 바닥난 날) 문장마다 교재 원어민 녹음을 이어 붙인다
+async function friendBufs(dec, text) {
+  try { return [await decodeTo(dec, await friendAudio(text))]; } catch (e) {}
+  var out = [], sents = String(text || '').match(/[^.!?]+[.!?]*/g) || [];
+  for (var i = 0; i < sents.length; i++) {
+    var c = nativeClip(sents[i]); if (!c) continue;
+    try { out.push(await decodeTo(dec, await (await fetch(c)).arrayBuffer())); } catch (e) {}
+  }
+  return out;
+}
 async function buildMix(sess) {
   try {
     var parts = [], RATE = 16000, AC = window.AudioContext || window.webkitAudioContext, dec = new AC({ sampleRate: RATE });
@@ -1991,10 +2001,10 @@ async function buildMix(sess) {
     for (var k = 0; k + 1 < P.length; k += 2) {
       var t = sess.talk[k / 2]; if (!t || !t.best || !t.best.wav) continue;
       var ans = sess.dlg.order === 'whaley', aiL = ans ? P[k] : P[k + 1], who = aiL.who === 'kid' ? 'whaley' : aiL.who;
-      var kid = await decodeTo(dec, t.best.wav), fr = null;
-      try { fr = await decodeTo(dec, await friendAudio(aiL.en)); } catch (e) { fr = null; }
-      if (ans) { if (fr) parts.push({ buf: fr, rate: cm(who).voice || 1, gap: 0.45 }); parts.push({ buf: kid, rate: 1, gap: 0.8 }); }
-      else { parts.push({ buf: kid, rate: 1, gap: 0.45 }); if (fr) parts.push({ buf: fr, rate: cm(who).voice || 1, gap: 0.8 }); }
+      var kid = await decodeTo(dec, t.best.wav), frs = await friendBufs(dec, aiL.en), vr = cm(who).voice || 1;
+      var addFr = function (endGap) { frs.forEach(function (b, j) { parts.push({ buf: b, rate: vr, gap: j === frs.length - 1 ? endGap : 0.25 }); }); };
+      if (ans) { addFr(0.45); parts.push({ buf: kid, rate: 1, gap: 0.8 }); }
+      else { parts.push({ buf: kid, rate: 1, gap: 0.45 }); addFr(0.8); }
     }
     try { dec.close(); } catch (e) {}
     if (!parts.length) return null;
