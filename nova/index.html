@@ -233,6 +233,16 @@ a.btn.primary { color: var(--on-accent); }
 .inst > div.hl { outline: 2px solid var(--orange); }
 .inst ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.6; }
 
+/* 리딩 */
+.rdw { max-width: 820px; margin: 0 auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.rdp { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 18px 20px; }
+.rdh { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rdh > div { flex: 1; } .rdh b { display: block; font-size: 17px; } .rdh small { color: var(--muted); font-size: 14px; }
+.rdn { font: 700 30px "Lexend"; color: var(--orange); }
+.rdp p { font-size: 19px; line-height: 2; margin: 0; }
+.sxnote { max-width: 1280px; margin: 10px auto 0; padding: 10px 14px; background: var(--orange-soft); color: var(--ink); border-radius: 12px; font-size: 14px; line-height: 1.7; }
+.sxnote s { color: var(--rust); }
+
 /* 정리 시험 */
 .qz { max-width: 820px; margin: 0 auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
 .qz .head { background: var(--ink); color: var(--paper); border-radius: 14px; padding: 14px 16px; }
@@ -502,7 +512,8 @@ function passageView(b, n, tab) {
   const tabs = [];
   const X = extOf(b.id, n);
   if (X) tabs.push(['lc', '▶ 강의', mmss(X.dur)]);
-  if (p.rn.length) tabs.push(['rn', '리딩 노트', p.rn.length]);
+  if (X && X.rd) tabs.push(['rd', '리딩', '']);
+  else if (p.rn.length) tabs.push(['rn', '리딩 노트', p.rn.length]);
   if (p.ans && p.ans.length) tabs.push(['an', '정답·해설', '']);
   if (p.words.length) tabs.push(['wd', '단어', p.words.length]);
   if (p.sent.length) tabs.push(['st', '해석', p.sent.length]);
@@ -529,13 +540,36 @@ function passageView(b, n, tab) {
   };
   const pane = $('pane');
   if (tab === 'rn') slides(pane, p.rn, `${b.id}:${n}:rn`, '리딩 노트');
-  else if (tab === 'sx') slides(pane, p.sx, `${b.id}:${n}:sx`, '구문 분석');
+  else if (tab === 'sx') { slides(pane, p.sx, `${b.id}:${n}:sx`, '구문 분석');
+    if (X && X.sxn && X.sxn.length) pane.insertAdjacentHTML('afterbegin', `<div class="sxnote"><b>※ 구문 분석 그림은 본사 리뉴얼 전 자료예요.</b> 이 지문에서 지금 교재(리뉴얼판)와 다른 곳: ${X.sxn.map(([o, w]) => `<span><s>${esc(o)}</s> → <b>${esc(w)}</b></span>`).join(' · ')}</div>`); }
   else if (tab === 'st') sentences(pane, p.sent);
   else if (tab === 'an') answers(pane, p.ans, `${b.id}:${n}:an`);
   else if (tab === 'gr') grammar(pane, p.sent, `${b.id}:${n}`);
   else if (tab === 'wd') words(pane, p.words, `${b.id}:${n}`);
+  else if (tab === 'rd') reading(pane, X, n);
   else if (tab === 'lc') lecture(pane, X, b.id, n);
   else if (tab === 'qz') quiz(pane, X, b.id, n);
+}
+
+// ───────── 리딩 (리뉴얼판 교재 본문 + 교재 문제) ─────────
+function reading(pane, X, n) {
+  const R = X.rd, mc = X.q.filter(q => q.t === 'mc');
+  let html = `<div class="rdw"><article class="rdp"><div class="rdh"><span class="rdn">${n}</span><div><b>${esc(R.ko)}</b><small class="en">${esc(R.en)}</small></div><button class="say" id="rdSay" aria-label="읽어 주기">🔊</button></div><p class="en">${esc(R.t)}</p></article>`;
+  mc.forEach((q, i) => {
+    html += `<div class="qi"><div class="qh"><span class="qn">Q${mc.length > 1 ? i + 1 : ''}</span><span class="qt">교재 문제</span></div><div class="qq en">${esc(q.q)}</div><div class="qo">${q.o.map((o, k) => `<button data-k="${k}">${'ⓐⓑⓒⓓⓔ'[k]} ${esc(o)}</button>`).join('')}</div><div class="gfoot"><button class="btn ghost small" data-ans="${i}">정답 보기</button></div><div class="qfb" hidden></div></div>`;
+  });
+  html += `<p class="hint">본문과 문제는 슈퍼노바 1권 리뉴얼판 교재 기준이에요.</p></div>`;
+  pane.innerHTML = html;
+  pane.querySelectorAll('.qi').forEach((box, i) => {
+    const q = mc[i];
+    box.querySelectorAll('.qo button').forEach(bt => bt.onclick = () => { box.querySelectorAll('.qo button').forEach(z => z.classList.remove('on')); bt.classList.add('on'); });
+    box.querySelector('[data-ans]').onclick = () => {
+      box.querySelectorAll('.qo button').forEach(bt => { const k = +bt.dataset.k; bt.classList.toggle('right', k === q.a); bt.classList.toggle('wrong', k !== q.a && bt.classList.contains('on')); });
+      const fb = box.querySelector('.qfb'); fb.hidden = false;
+      fb.innerHTML = `<b>정답 ${'ⓐⓑⓒⓓⓔ'[q.a]}</b>${q.ev && q.ev.length ? q.ev.map(s => `<div class="ev en">${esc(s)}</div>`).join('') : ''}<div style="margin-top:6px">${esc(q.ex)}</div>`;
+    };
+  });
+  const sb = $('rdSay'); if (sb) sb.onclick = () => { try { stopSpeak(); const u = new SpeechSynthesisUtterance(R.t); u.lang = 'en-US'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} };
 }
 
 // ───────── 강의 영상 ─────────
