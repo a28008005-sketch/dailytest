@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#16202B">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>고래 슈퍼노바</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,6 +63,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* 잠금 */
 .lock { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
 .lock .box { width: 100%; max-width: 380px; background: var(--card); border-radius: 24px; padding: 32px 24px; box-shadow: var(--shadow); text-align: center; }
+.hqmark { height: 28px; width: auto; flex: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hqmark { content: url(mark-white.png); } }
+:root[data-theme="dark"] .hqmark { content: url(mark-white.png); }
+.hqlogo { display: block; margin: 0 auto 18px; } .hqlogo img { width: 200px; height: auto; display: block; margin: 0 auto; }
+:root[data-theme="dark"] .hqlogo img { content: url(logo-white.png); }
+:root[data-theme="light"] .hqlogo img { content: url(logo-navy.png); }
 .logo { width: 72px; height: 72px; border-radius: 20px; background: var(--ink); display: grid; place-items: center; margin: 0 auto 14px; }
 .lock h2 { margin: 0 0 4px; font-size: 24px; }
 .lock p { margin: 0 0 20px; color: var(--muted); font-size: 15px; }
@@ -258,9 +264,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <!-- 잠금 화면 -->
 <section id="lock" class="lock" hidden>
   <form class="box" id="lockForm" autocomplete="off">
-    <div class="logo"><svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 38c0-12 11-20 24-20s24 8 24 18c0 8-6 13-14 13H22C14 49 8 45 8 38z" fill="#F07B0F"/><circle cx="22" cy="34" r="3" fill="#16202B"/><path d="M50 22c3-6 8-7 10-6-2 2-3 5-3 8" fill="none" stroke="#F07B0F" stroke-width="4" stroke-linecap="round"/><path d="M30 12l2-6 2 6 6 2-6 2-2 6-2-6-6-2z" fill="#FFD27A"/></svg></div>
+    <picture class="hqlogo"><source srcset="logo-white.png" media="(prefers-color-scheme: dark)"><img src="logo-navy.png" alt="고래영어 Whale English" width="200" height="66"></picture>
     <h2 class="en">Supernova</h2>
-    <p>고래영어 초전캠퍼스 학습방</p>
+    <p>고래영어 슈퍼노바 학습방</p>
     <input id="pw" type="password" inputmode="text" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password">
     <button class="big" id="enter" type="submit">들어가기</button>
     <div class="err" id="err" role="alert"></div>
@@ -271,7 +277,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <section id="app" hidden>
   <header class="top">
     <button class="back" id="back" aria-label="뒤로" hidden>←</button>
-    <h1 id="title">고래 슈퍼노바</h1>
+    <img class="hqmark" src="mark-navy.png" alt="" width="30" height="28"><h1 id="title">고래 슈퍼노바</h1>
     <span class="who" id="who"></span>
   </header>
   <div id="view"></div>
@@ -322,6 +328,11 @@ async function tryUnlock(pw) {
   try {
     const ex = await (await fetch('ext.json', { cache: 'no-cache' })).json();
     EXT = JSON.parse(dec.decode(await fetchBox(ex.sn, KEY)));
+    // 교재와 다른 문장·틀린 정답을 바로잡은 문장 목록으로 바꿔 끼운다
+    for (const [bid, ps] of Object.entries(EXT.patch || {})) {
+      const bk = CAT.books.find(x => x.id === bid); if (!bk) continue;
+      for (const p of bk.passages) if (ps[String(p.n)]) p.sent = ps[String(p.n)];
+    }
   } catch (e) { EXT = {}; }
   return true;
 }
@@ -724,7 +735,7 @@ function answers(pane, pages, memo) {
 }
 
 // ───────── 문법 연습 (Supernova Grammar 책 구성: 어법선택 · 빈칸 · 문장배열) ─────────
-const nrm = t => String(t).toLowerCase().replace(/[^a-z0-9']+/g, ' ').trim();
+const nrm = t => String(t).toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9']+/g, ' ').trim();
 function grammar(pane, list, memo) {
   const modes = [
     ['ch', '어법 선택', list.filter(s => s[3] && (s[3].ch || s[3].cq))],
