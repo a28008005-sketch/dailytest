@@ -394,6 +394,9 @@ lock = {
 }
 json.dump(lock, open(f'{OUT}/lock.json', 'w'))
 # 이번 빌드에 쓰이지 않는 옛 파일은 지운다
+# 강의·정리 시험 파일(ext.json 이 가리키는 것)은 이 프로그램이 만들지 않으므로 지우지 않는다
+try: written.add(json.load(open(f'{OUT}/ext.json'))['sn'])
+except Exception: pass
 for f in os.listdir(f'{OUT}/c'):
     if f not in written: os.remove(f'{OUT}/c/{f}')
 print('files', len(written))

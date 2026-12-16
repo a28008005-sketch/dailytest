@@ -199,6 +199,38 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .flash b { font: 700 clamp(28px, 7vw, 46px) "Lexend"; }
 .flash span { font-size: 20px; color: var(--muted); min-height: 30px; }
 
+/* 강의 */
+.lec { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+.lec .vid { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; overflow: hidden; }
+.lec .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.chaps { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 8px; display: flex; flex-direction: column; gap: 2px; max-height: 70vh; overflow-y: auto; }
+.chaps h4 { margin: 6px 8px 6px; font-size: 14px; color: var(--muted); }
+.chap { border: 0; background: transparent; text-align: left; border-radius: 10px; padding: 9px 10px; font-size: 15px; display: flex; gap: 10px; align-items: baseline; }
+.chap:hover, .chap.on { background: var(--orange-soft); }
+.chap time { font: 600 13px "Lexend"; color: var(--rust); min-width: 40px; }
+.chap.exam b { color: #C2410C; }
+.lec .note { grid-column: 1 / -1; color: var(--muted); font-size: 13px; text-align: center; }
+@media (max-width: 820px) { .lec { grid-template-columns: 1fr; } .chaps { max-height: none; } }
+
+/* 정리 시험 */
+.qz { max-width: 820px; margin: 0 auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.qz .head { background: var(--ink); color: var(--paper); border-radius: 14px; padding: 14px 16px; }
+.qz .head b { font-size: 18px; } .qz .head p { margin: 4px 0 0; opacity: .8; font-size: 14px; }
+.qi { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); }
+.qi .qh { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+.qi .qn { font: 700 13px "Lexend"; color: var(--orange); }
+.qi .qt { font-size: 13px; color: var(--muted); font-weight: 700; }
+.qi .qq { font-size: 17px; line-height: 1.6; margin-bottom: 8px; }
+.qi .qq.en { font-family: "Lexend", sans-serif; }
+.qo { display: flex; flex-direction: column; gap: 6px; }
+.qo button { border: 2px solid var(--line); background: var(--paper); border-radius: 10px; padding: 10px 12px; text-align: left; font-size: 16px; }
+.qo button.on { border-color: var(--ink); background: var(--card); font-weight: 700; }
+.qo button.right { border-color: var(--done); background: var(--done-soft); }
+.qo button.wrong { border-color: #C2410C; background: #FDE2D3; }
+.qfb { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--paper); font-size: 15px; line-height: 1.6; }
+.qfb .ev { border-left: 4px solid var(--orange); padding: 4px 10px; margin: 6px 0; background: var(--card); border-radius: 0 8px 8px 0; }
+.qsum { text-align: center; font-size: 20px; font-weight: 800; padding: 6px 0; }
+
 .empty { text-align: center; color: var(--muted); padding: 48px 16px; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 12px; font-weight: 700; z-index: 20; box-shadow: var(--shadow); }
 
@@ -286,8 +318,15 @@ async function tryUnlock(pw) {
   KEY = hex(inner.k); ROLE = role;
   CAT = JSON.parse(dec.decode(await fetchBox(inner.cat, KEY)));
   if (inner.tk) { TKEY = hex(inner.tk); TCAT = JSON.parse(dec.decode(await fetchBox(inner.tcat, TKEY))); }
+  // 강의 영상·정리 시험 (학생·선생님 모두 같은 열쇠로 열린다)
+  try {
+    const ex = await (await fetch('ext.json', { cache: 'no-cache' })).json();
+    EXT = JSON.parse(dec.decode(await fetchBox(ex.sn, KEY)));
+  } catch (e) { EXT = {}; }
   return true;
 }
+let EXT = {};
+const extOf = (b, n) => (EXT[b] || {})[String(n)] || null;
 
 const $ = id => document.getElementById(id);
 $('lockForm').addEventListener('submit', async e => {
@@ -404,6 +443,8 @@ function passageView(b, n, tab) {
   store.set('last', { b: b.id, n });
   $('title').textContent = `${b.title} · 지문 ${n}`;
   const tabs = [];
+  const X = extOf(b.id, n);
+  if (X) tabs.push(['lc', '▶ 강의', mmss(X.dur)]);
   if (p.rn.length) tabs.push(['rn', '리딩 노트', p.rn.length]);
   if (p.ans && p.ans.length) tabs.push(['an', '정답·해설', '']);
   if (p.words.length) tabs.push(['wd', '단어', p.words.length]);
@@ -411,6 +452,7 @@ function passageView(b, n, tab) {
   if (p.sx.length) tabs.push(['sx', '구문 분석', p.sx.length]);
   const gcount = p.sent.filter(s => s[3] && (s[3].ch || s[3].cq || s[3].bl || (s[3].ord && s[3].ord.length))).length;
   if (gcount) tabs.push(['gr', '문법 연습', gcount]);
+  if (X && X.q.length) tabs.push(['qz', '✎ 정리 시험', X.q.length]);
   if (!tab || !tabs.some(t => t[0] === tab)) tab = tabs.length ? tabs[0][0] : 'rn';
   const idx = b.passages.indexOf(p);
   const prev = b.passages[idx - 1], next = b.passages[idx + 1];
@@ -435,6 +477,98 @@ function passageView(b, n, tab) {
   else if (tab === 'an') answers(pane, p.ans, `${b.id}:${n}:an`);
   else if (tab === 'gr') grammar(pane, p.sent, `${b.id}:${n}`);
   else if (tab === 'wd') words(pane, p.words, `${b.id}:${n}`);
+  else if (tab === 'lc') lecture(pane, X, b.id, n);
+  else if (tab === 'qz') quiz(pane, X, b.id, n);
+}
+
+// ───────── 강의 영상 ─────────
+// 유튜브 '일부 공개' 영상. 구간을 누르면 그 자리로 바로 간다.
+function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function lecture(pane, X, bid, n) {
+  const seek = store.get('seek', null); store.del('seek');
+  const start = seek && seek.b === bid && seek.n === n ? Math.floor(seek.t) : 0;
+  const src = `https://www.youtube-nocookie.com/embed/${X.yt}?enablejsapi=1&rel=0&playsinline=1&modestbranding=1${start ? '&start=' + start + '&autoplay=1' : ''}&origin=${encodeURIComponent(location.origin)}`;
+  let html = `<div class="lec"><div><div class="vid"><iframe id="yt" src="${src}" title="강의 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>
+    <div class="chaps"><h4>구간 바로가기 · ★ 출제포인트</h4>`;
+  for (const [t, label, , kind] of X.ch) html += `<button class="chap${label.includes('★') ? ' exam' : ''}" data-t="${t}"><time>${mmss(t)}</time><b>${esc(label)}</b></button>`;
+  html += `</div><p class="note">강의를 다 보면 마지막 탭 <b>✎ 정리 시험</b>으로 확인해요.</p></div>`;
+  pane.innerHTML = html;
+  const fr = $('yt');
+  const cmd = (func, args) => fr.contentWindow && fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*');
+  pane.querySelectorAll('.chap').forEach(c => c.onclick = () => {
+    pane.querySelectorAll('.chap').forEach(z => z.classList.remove('on')); c.classList.add('on');
+    cmd('seekTo', [+c.dataset.t, true]); cmd('playVideo');
+    if (innerWidth < 820) fr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+// ───────── 정리 시험 ─────────
+// 교재 문제 → 핵심 단어 → 출제포인트 문장 배열. 다 풀고 한 번에 채점한다.
+function quiz(pane, X, bid, n) {
+  const items = X.q;
+  const T = { mc: '교재 문제', w: '핵심 단어', ord: '문장 배열' };
+  const ans = {};
+  let html = `<div class="qz"><div class="head"><b>지문 ${n} 정리 시험</b><p>모두 풀고 맨 아래 <b>채점하기</b>를 눌러요. 틀린 문제는 근거 문장과 강의 위치를 알려 줘요.</p></div>`;
+  items.forEach((q, i) => {
+    html += `<div class="qi" data-i="${i}"><div class="qh"><span class="qn">${i + 1}</span><span class="qt">${T[q.t]}</span></div>`;
+    if (q.t === 'mc') html += `<div class="qq en">${esc(q.q)}</div><div class="qo">${q.o.map((o, k) => `<button data-k="${k}">${'ⓐⓑⓒⓓⓔ'[k]} ${esc(o)}</button>`).join('')}</div>`;
+    else if (q.t === 'w') html += `<div class="qq"><b class="en" style="font-family:Lexend;font-size:20px">${esc(q.w)}</b> 의 뜻은?</div><div class="qo">${q.o.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
+    else {
+      const order = q.ch.map((_, k) => k);
+      for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+      if (order.every((v, k) => v === k) && order.length > 1) order.reverse();
+      html += `<div class="qq">${esc(q.ko)}</div><div class="built" aria-label="만든 문장"></div><div class="chips">${order.map(k => `<button class="chipw" data-c="${k}">${esc(q.ch[k])}</button>`).join('')}</div>`;
+    }
+    html += `<div class="qfb" hidden></div></div>`;
+  });
+  html += `<div class="rowbar" style="justify-content:center"><button class="btn primary" id="qgo">채점하기</button><button class="btn ghost" id="qre" hidden>다시 풀기</button></div><div class="qsum" id="qsum"></div></div>`;
+  pane.innerHTML = html;
+  let graded = false;
+  pane.querySelectorAll('.qi').forEach(box => {
+    const i = +box.dataset.i, q = items[i];
+    if (q.t === 'ord') {
+      ans[i] = [];
+      const out = box.querySelector('.built');
+      const draw = () => { out.innerHTML = ans[i].map(k => `<span>${esc(q.ch[k])}</span>`).join(' ') || '<em>아래 조각을 순서대로 눌러요 (누르면 하나씩 지워져요)</em>';
+        box.querySelectorAll('.chipw').forEach(c => c.disabled = ans[i].includes(+c.dataset.c)); };
+      box.querySelectorAll('.chipw').forEach(c => c.onclick = () => { if (graded) return; ans[i].push(+c.dataset.c); draw(); });
+      out.onclick = () => { if (graded) return; ans[i].pop(); draw(); };
+      draw();
+    } else box.querySelectorAll('.qo button').forEach(bt => bt.onclick = () => {
+      if (graded) return;
+      box.querySelectorAll('.qo button').forEach(z => z.classList.remove('on')); bt.classList.add('on'); ans[i] = +bt.dataset.k;
+    });
+  });
+  const jump = t => { store.set('seek', { b: bid, n, t }); go(`${bid}/p/${n}/lc`); };
+  $('qgo').onclick = () => {
+    const miss = items.findIndex((q, i) => q.t === 'ord' ? ans[i].length !== q.ch.length : !(i in ans));
+    if (miss >= 0) { toast(`${miss + 1}번을 아직 안 풀었어요`); pane.querySelector(`.qi[data-i="${miss}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    graded = true; let ok = 0;
+    pane.querySelectorAll('.qi').forEach(box => {
+      const i = +box.dataset.i, q = items[i], fb = box.querySelector('.qfb');
+      let right, html = '';
+      if (q.t === 'ord') {
+        right = ans[i].every((k, j) => k === j);
+        html = right ? '⭕ 맞았어요' : `❌ 정답: <b>${esc(q.ch.join(' '))}</b>`;
+      } else {
+        right = ans[i] === q.a;
+        box.querySelectorAll('.qo button').forEach(bt => { const k = +bt.dataset.k; if (k === q.a) bt.classList.add('right'); else if (k === ans[i]) bt.classList.add('wrong'); });
+        html = right ? '⭕ 맞았어요' : (q.t === 'w' ? `❌ 정답: <b>${esc(q.o[q.a])}</b>` : '❌ 다시 확인해 봐요');
+        if (q.t === 'mc') html += `${q.ev && q.ev.length && !right ? `<div style="margin-top:6px;font-weight:700">근거 문장</div>${q.ev.map(s => `<div class="ev en">${esc(s)}</div>`).join('')}` : ''}<div style="margin-top:6px">${esc(q.ex)}</div>`;
+      }
+      if (q.at != null && !right) html += `<div style="margin-top:8px"><button class="btn small primary" data-at="${q.at}">▶ 강의에서 이 부분 다시 보기 (${mmss(q.at)})</button></div>`;
+      if (right) ok++;
+      fb.innerHTML = html; fb.hidden = false;
+      fb.querySelectorAll('[data-at]').forEach(bt => bt.onclick = () => jump(+bt.dataset.at));
+    });
+    const pct = Math.round(ok / items.length * 100);
+    $('qsum').innerHTML = `${ok} / ${items.length} 맞았어요 · ${pct}점${pct === 100 ? ' 🎉' : ''}`;
+    const best = store.get('qz.' + bid + ':' + n, 0); if (pct > best) store.set('qz.' + bid + ':' + n, pct);
+    if (pct >= 80) markDone(bid, n);
+    $('qgo').hidden = true; $('qre').hidden = false;
+    $('qsum').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  $('qre').onclick = () => quiz(pane, X, bid, n);
 }
 
 // ───────── 슬라이드 보기 ─────────
