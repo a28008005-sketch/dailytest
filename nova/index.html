@@ -511,7 +511,7 @@ function passageView(b, n, tab) {
   $('title').textContent = `${b.title} · 지문 ${n}`;
   const tabs = [];
   const X = extOf(b.id, n);
-  if (X) tabs.push(['lc', '▶ 강의', mmss(X.dur)]);
+  if (X && X.yt) tabs.push(['lc', '▶ 강의', mmss(X.dur)]);
   if (X && X.rd) tabs.push(['rd', '리딩', '']);
   else if (p.rn.length) tabs.push(['rn', '리딩 노트', p.rn.length]);
   if (p.ans && p.ans.length) tabs.push(['an', '정답·해설', '']);
@@ -541,24 +541,24 @@ function passageView(b, n, tab) {
   const pane = $('pane');
   if (tab === 'rn') slides(pane, p.rn, `${b.id}:${n}:rn`, '리딩 노트');
   else if (tab === 'sx') { slides(pane, p.sx, `${b.id}:${n}:sx`, '구문 분석');
-    if (X && X.sxn && X.sxn.length) pane.insertAdjacentHTML('afterbegin', `<div class="sxnote"><b>※ 구문 분석 그림은 본사 리뉴얼 전 자료예요.</b> 이 지문에서 지금 교재(리뉴얼판)와 다른 곳: ${X.sxn.map(([o, w]) => `<span><s>${esc(o)}</s> → <b>${esc(w)}</b></span>`).join(' · ')}</div>`); }
+    if (X && ((X.sxn && X.sxn.length) || (X.sxa && X.sxa.length))) pane.insertAdjacentHTML('afterbegin', `<div class="sxnote"><b>※ 구문 분석 그림은 본사 리뉴얼 전 자료예요.</b>${X.sxn && X.sxn.length ? ` 이 지문에서 지금 교재(리뉴얼판)와 다른 곳: ${X.sxn.map(([o, w]) => `<span><s>${esc(o)}</s> → <b>${esc(w)}</b></span>`).join(' · ')}` : ''}${X.sxa && X.sxa.length ? `<div style="margin-top:4px">리뉴얼판에서 더해진 문장(그림에 없음): ${X.sxa.map(s => `<span class="en">${esc(s)}</span>`).join(' / ')}</div>` : ''}</div>`); }
   else if (tab === 'st') sentences(pane, p.sent);
   else if (tab === 'an') answers(pane, p.ans, `${b.id}:${n}:an`);
   else if (tab === 'gr') grammar(pane, p.sent, `${b.id}:${n}`);
   else if (tab === 'wd') words(pane, p.words, `${b.id}:${n}`);
-  else if (tab === 'rd') reading(pane, X, n);
+  else if (tab === 'rd') reading(pane, X, n, b);
   else if (tab === 'lc') lecture(pane, X, b.id, n);
   else if (tab === 'qz') quiz(pane, X, b.id, n);
 }
 
 // ───────── 리딩 (리뉴얼판 교재 본문 + 교재 문제) ─────────
-function reading(pane, X, n) {
+function reading(pane, X, n, b) {
   const R = X.rd, mc = X.q.filter(q => q.t === 'mc');
   let html = `<div class="rdw"><article class="rdp"><div class="rdh"><span class="rdn">${n}</span><div><b>${esc(R.ko)}</b><small class="en">${esc(R.en)}</small></div><button class="say" id="rdSay" aria-label="읽어 주기">🔊</button></div><p class="en">${esc(R.t)}</p></article>`;
   mc.forEach((q, i) => {
     html += `<div class="qi"><div class="qh"><span class="qn">Q${mc.length > 1 ? i + 1 : ''}</span><span class="qt">교재 문제</span></div><div class="qq en">${esc(q.q)}</div><div class="qo">${q.o.map((o, k) => `<button data-k="${k}">${'ⓐⓑⓒⓓⓔ'[k]} ${esc(o)}</button>`).join('')}</div><div class="gfoot"><button class="btn ghost small" data-ans="${i}">정답 보기</button></div><div class="qfb" hidden></div></div>`;
   });
-  html += `<p class="hint">본문과 문제는 슈퍼노바 1권 리뉴얼판 교재 기준이에요.</p></div>`;
+  html += `<p class="hint">본문과 문제는 슈퍼노바 ${String(b.id).replace(/\D/g, '')}권 리뉴얼판 교재 기준이에요.</p></div>`;
   pane.innerHTML = html;
   pane.querySelectorAll('.qi').forEach((box, i) => {
     const q = mc[i];
