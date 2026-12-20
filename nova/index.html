@@ -514,7 +514,7 @@ function passageView(b, n, tab) {
   if (X && X.yt) tabs.push(['lc', '▶ 강의', mmss(X.dur)]);
   if (X && X.rd) tabs.push(['rd', '리딩', '']);
   else if (p.rn.length) tabs.push(['rn', '리딩 노트', p.rn.length]);
-  if (p.ans && p.ans.length) tabs.push(['an', '정답·해설', '']);
+  if (p.ans && p.ans.length && !(X && X.rd)) tabs.push(['an', '정답·해설', '']);  // 리뉴얼판 정답은 리딩 탭에 있음
   if (p.words.length) tabs.push(['wd', '단어', p.words.length]);
   if (p.sent.length) tabs.push(['st', '해석', p.sent.length]);
   if (p.sx.length) tabs.push(['sx', '구문 분석', p.sx.length]);
