@@ -553,10 +553,10 @@ function passageView(b, n, tab) {
 
 // ───────── 리딩 (리뉴얼판 교재 본문 + 교재 문제) ─────────
 function reading(pane, X, n, b) {
-  const R = X.rd, mc = X.q.filter(q => q.t === 'mc');
-  let html = `<div class="rdw"><article class="rdp"><div class="rdh"><span class="rdn">${n}</span><div><b>${esc(R.ko)}</b><small class="en">${esc(R.en)}</small></div><button class="say" id="rdSay" aria-label="읽어 주기">🔊</button></div><p class="en">${esc(R.t)}</p></article>`;
+  const R = X.rd, mc = X.q.filter(q => q.t === 'mc' || q.t === 'sa');
+  let html = `<div class="rdw"><article class="rdp"><div class="rdh"><span class="rdn">${n}</span><div><b>${esc(R.ko)}</b><small class="en">${esc(R.en)}</small></div><button class="say" id="rdSay" aria-label="읽어 주기">🔊</button></div>${R.bt ? `<h3 class="en" style="margin:4px 0 6px;font-size:20px">${esc(R.bt)}</h3>` : ''}<p class="en">${esc(R.t)}</p>${R.gl ? `<p class="en" style="font-size:13px;color:#C2410C;margin-top:6px">* ${esc(R.gl)}</p>` : ''}</article>`;
   mc.forEach((q, i) => {
-    html += `<div class="qi"><div class="qh"><span class="qn">Q${mc.length > 1 ? i + 1 : ''}</span><span class="qt">교재 문제</span></div><div class="qq en">${esc(q.q)}</div><div class="qo">${q.o.map((o, k) => `<button data-k="${k}">${'ⓐⓑⓒⓓⓔ'[k]} ${esc(o)}</button>`).join('')}</div><div class="gfoot"><button class="btn ghost small" data-ans="${i}">정답 보기</button></div><div class="qfb" hidden></div></div>`;
+    html += `<div class="qi"><div class="qh"><span class="qn">Q${mc.length > 1 ? i + 1 : ''}</span><span class="qt">교재 문제</span></div><div class="qq en">${esc(q.q)}</div>${q.t === 'sa' ? '<div class="qq" style="font-size:14px;color:var(--muted)">공책에 영어로 답을 써 본 뒤 모범 답을 확인해요.</div>' : `<div class="qo">${q.o.map((o, k) => `<button data-k="${k}">${'ⓐⓑⓒⓓⓔ'[k]} ${esc(o)}</button>`).join('')}</div>`}<div class="gfoot"><button class="btn ghost small" data-ans="${i}">${q.t === 'sa' ? '모범 답 보기' : '정답 보기'}</button></div><div class="qfb" hidden></div></div>`;
   });
   html += `<p class="hint">본문과 문제는 슈퍼노바 ${String(b.id).replace(/\D/g, '')}권 리뉴얼판 교재 기준이에요.</p></div>`;
   pane.innerHTML = html;
@@ -566,7 +566,7 @@ function reading(pane, X, n, b) {
     box.querySelector('[data-ans]').onclick = () => {
       box.querySelectorAll('.qo button').forEach(bt => { const k = +bt.dataset.k; bt.classList.toggle('right', k === q.a); bt.classList.toggle('wrong', k !== q.a && bt.classList.contains('on')); });
       const fb = box.querySelector('.qfb'); fb.hidden = false;
-      fb.innerHTML = `<b>정답 ${'ⓐⓑⓒⓓⓔ'[q.a]}</b>${q.ev && q.ev.length ? q.ev.map(s => `<div class="ev en">${esc(s)}</div>`).join('') : ''}<div style="margin-top:6px">${esc(q.ex)}</div>`;
+      fb.innerHTML = `${q.t === 'sa' ? `<b>모범 답</b><div class="en" style="font-weight:700;margin-top:4px">${esc(q.sa)}</div>` : `<b>정답 ${'ⓐⓑⓒⓓⓔ'[q.a]}</b>`}${q.ev && q.ev.length ? q.ev.map(s => `<div class="ev en">${esc(s)}</div>`).join('') : ''}<div style="margin-top:6px">${esc(q.ex)}</div>`;
     };
   });
   const sb = $('rdSay'); if (sb) sb.onclick = () => { try { stopSpeak(); const u = new SpeechSynthesisUtterance(R.t); u.lang = 'en-US'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} };
@@ -597,12 +597,13 @@ function lecture(pane, X, bid, n) {
 // 교재 문제 → 핵심 단어 → 출제포인트 문장 배열. 다 풀고 한 번에 채점한다.
 function quiz(pane, X, bid, n) {
   const items = X.q;
-  const T = { mc: '교재 문제', w: '핵심 단어', ord: '문장 배열' };
+  const T = { mc: '교재 문제', sa: '교재 서술형', w: '핵심 단어', ord: '문장 배열' };
   const ans = {};
   let html = `<div class="qz"><div class="head"><b>지문 ${n} 정리 시험</b><p>모두 풀고 맨 아래 <b>채점하기</b>를 눌러요. 틀린 문제는 근거 문장과 강의 위치를 알려 줘요.</p></div>`;
   items.forEach((q, i) => {
     html += `<div class="qi" data-i="${i}"><div class="qh"><span class="qn">${i + 1}</span><span class="qt">${T[q.t]}</span></div>`;
     if (q.t === 'mc') html += `<div class="qq en">${esc(q.q)}</div><div class="qo">${q.o.map((o, k) => `<button data-k="${k}">${'ⓐⓑⓒⓓⓔ'[k]} ${esc(o)}</button>`).join('')}</div>`;
+    else if (q.t === 'sa') html += `<div class="qq en">${esc(q.q)}</div><div class="rowbar"><button class="btn ghost small" data-sa="show">모범 답 보기</button></div><div class="saans" hidden><div class="ev en" style="font-weight:700">${esc(q.sa)}</div><div class="rowbar"><span style="font-size:14px">내 답이 맞았나요?</span><button class="btn small" data-self="1">⭕ 맞았어요</button><button class="btn small" data-self="0">❌ 틀렸어요</button></div></div>`;
     else if (q.t === 'w') html += `<div class="qq"><b class="en" style="font-family:Lexend;font-size:20px">${esc(q.w)}</b> 의 뜻은?</div><div class="qo">${q.o.map((o, k) => `<button data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
     else {
       const order = q.ch.map((_, k) => k);
@@ -625,6 +626,9 @@ function quiz(pane, X, bid, n) {
       box.querySelectorAll('.chipw').forEach(c => c.onclick = () => { if (graded) return; ans[i].push(+c.dataset.c); draw(); });
       out.onclick = () => { if (graded) return; ans[i].pop(); draw(); };
       draw();
+    } else if (q.t === 'sa') {
+      box.querySelector('[data-sa]').onclick = e => { box.querySelector('.saans').hidden = false; e.target.hidden = true; };
+      box.querySelectorAll('[data-self]').forEach(bt => bt.onclick = () => { if (graded) return; box.querySelectorAll('[data-self]').forEach(z => z.classList.remove('primary')); bt.classList.add('primary'); ans[i] = bt.dataset.self === '1'; });
     } else box.querySelectorAll('.qo button').forEach(bt => bt.onclick = () => {
       if (graded) return;
       box.querySelectorAll('.qo button').forEach(z => z.classList.remove('on')); bt.classList.add('on'); ans[i] = +bt.dataset.k;
@@ -633,12 +637,15 @@ function quiz(pane, X, bid, n) {
   const jump = t => { store.set('seek', { b: bid, n, t }); go(`${bid}/p/${n}/lc`); };
   $('qgo').onclick = () => {
     const miss = items.findIndex((q, i) => q.t === 'ord' ? ans[i].length !== q.ch.length : !(i in ans));
-    if (miss >= 0) { toast(`${miss + 1}번을 아직 안 풀었어요`); pane.querySelector(`.qi[data-i="${miss}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (miss >= 0) { toast(items[miss].t === 'sa' ? `${miss + 1}번: 모범 답을 보고 맞았는지 골라 주세요` : `${miss + 1}번을 아직 안 풀었어요`); pane.querySelector(`.qi[data-i="${miss}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     graded = true; let ok = 0;
     pane.querySelectorAll('.qi').forEach(box => {
       const i = +box.dataset.i, q = items[i], fb = box.querySelector('.qfb');
       let right, html = '';
-      if (q.t === 'ord') {
+      if (q.t === 'sa') {
+        right = ans[i] === true;
+        html = (right ? '⭕ 맞았어요' : '❌ 모범 답과 근거 문장을 다시 확인해 봐요') + `${q.ev && q.ev.length && !right ? `<div style="margin-top:6px;font-weight:700">근거 문장</div>${q.ev.map(s => `<div class="ev en">${esc(s)}</div>`).join('')}` : ''}<div style="margin-top:6px">${esc(q.ex)}</div>`;
+      } else if (q.t === 'ord') {
         right = ans[i].every((k, j) => k === j);
         html = right ? '⭕ 맞았어요' : `❌ 정답: <b>${esc(q.ch.join(' '))}</b>`;
       } else {
