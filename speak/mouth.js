@@ -3,11 +3,12 @@
  * 그림은 모두 이 파일이 숫자(SH)로 그린다. 소리는 mouth/snd/*.mp3 (_src/speak/build_sounds.py).
  *
  * 선생님이 직접 찍은 영상을 쓰려면: speak/mouth/clip/<이름>.mp4 로 올리고 아래 CLIPS 에 이름을 적는다.
- *   예) var CLIPS = { th: 1, r: 1 };   → 그 소리에는 '선생님' 탭이 생기고 먼저 보인다. 이름은 NAME 표.
+ *   예) var CLIPS = { th: 1, r: 1 };   → 그 소리에는 '사람 입' 탭이 생기고 먼저 보인다. 이름은 NAME 표.
  */
 (function (root) {
   'use strict';
-  var CLIPS = {};
+  // 지금 영상은 제미나이로 만든 가상의 사람(AI)이다. 선생님이 찍은 영상으로 바꾸면 값을 2로 적는다 (AI 표시가 사라진다).
+  var CLIPS = { m: 1, p: 1, b: 1, s: 1, z: 1, sh: 1, aa: 1, iy: 1, uw: 1, ow: 1 };
   var NAME = { 'æ': 'ae', 'ɛ': 'eh', 'ɪ': 'ih', 'i': 'iy', 'ɑ': 'aa', 'ʌ': 'uh', 'ə': 'ax', 'ɔ': 'ao', 'ʊ': 'oo', 'u': 'uw', 'eɪ': 'ey', 'aɪ': 'ay', 'oʊ': 'ow', 'aʊ': 'aw', 'ɔɪ': 'oy', 'ɝ': 'er', 'ɚ': 'axr', 'θ': 'th', 'ð': 'dh', 'ʃ': 'sh', 'ʒ': 'zh', 'ŋ': 'ng', 'ɹ': 'r', 'ɡ': 'g', 'tʃ': 'ch', 'dʒ': 'jh', 'j': 'y' };
   function name(ph) { return ph.map(function (p) { return NAME[p] || p; }).join('-'); }
 
@@ -165,7 +166,7 @@
   function stage() {
     var u = st.units[st.i], clip = u.p.length && CLIPS[name(u.p)], wide = root.matchMedia('(min-width:740px)').matches;
     if (st.tab === 'clip' && !clip) st.tab = 'front';
-    var tabs = (clip ? [['clip', '선생님']] : []).concat(wide ? [['front', '앞모습 + 혀 자리']] : [['front', '앞모습'], ['side', '혀 자리']]);
+    var tabs = (clip ? [['clip', '사람 입']] : []).concat(wide ? [['front', '앞모습 + 혀 자리']] : [['front', '앞모습'], ['side', '혀 자리']]);
     if (wide && st.tab === 'side') st.tab = 'front';
     var tb = box.querySelector('.tb'); tb.hidden = tabs.length < 2;
     tb.innerHTML = tabs.map(function (x) { return '<button type="button" data-t="' + x[0] + '" class="' + (x[0] === st.tab ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
@@ -182,6 +183,7 @@
     var last = u.p[u.p.length - 1], nas = u.p.some(function (p) { return NASAL[p]; }), q = u.p.length && u.p.every(function (p) { return QUIET[p]; });
     box.querySelector('.fc').innerHTML = !u.p.length ? '<span>🤫 소리 없음</span>' : (q ? '<span class="ai">💨 바람 소리</span><span>목은 안 울려요</span>' : '<span class="vo">〰️ 목이 울려요</span>') + (nas ? '<span class="ai">👃 코로 소리 내요</span>' : '');
     var via = VIA[k]; if (u.p.length && via != null) box.querySelector('.fc').innerHTML += '<span>🔊 ' + esc(via || st.opt.text) + ' 로 들어요</span>';
+    if (u.p.length && CLIPS[name(u.p)] === 1) box.querySelector('.fc').innerHTML += '<span>AI로 만든 영상</span>';
     box.querySelector('.tp').textContent = !u.p.length ? '이 글자는 써 있지만 소리 내지 않아요.' : MORE[k] || u.p.map(function (p) { return tips[p] || tips[p.replace('ɡ', 'g')] || ''; }).filter(Boolean).join(' → ') || '원어민 소리를 듣고 입모양을 따라 해 봐요.';
     box.querySelector('[data-a=one]').disabled = box.querySelector('[data-a=slow]').disabled = !u.p.length;
     if (!quiet) playUnit();
