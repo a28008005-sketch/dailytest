@@ -1253,11 +1253,16 @@ var Rec = {
   // 녹음 직전: 마이크 소리가 실제로 흘러 들어오는지 확인하고, 멈춰 있으면 새로 연결한다
   ready: async function () {
     await this.init();
-    for (var round = 0; round < 2; round++) {
-      var t0 = Date.now(), self = this;
-      while (Date.now() - t0 < 600) { if (self.alive && self.alive >= t0) return; await sleep(50); }
-      this.reset = true; await this.init();
-    }
+    if (await this.warm(2500)) return true;
+    this.reset = true; await this.init();   // 2.5초 넘게 무음이면 그때 새로 연결
+    return await this.warm(2500);
+  },
+  // 마이크에서 실제 소리(아주 작은 잡음이라도)가 들어올 때까지 기다린다
+  warm: async function (ms) {
+    var t0 = Date.now();
+    if (this.ctx && this.ctx.state !== 'running') { try { await this.ctx.resume(); } catch (e) {} }
+    while (Date.now() - t0 < ms) { if (this.alive && this.alive >= t0 && this.tick >= t0) return true; await sleep(50); }
+    return false;
   },
   mime: function () {
     if (!window.MediaRecorder) return null;
@@ -1431,7 +1436,7 @@ function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
 async function startSession(freeSet) {
   if (freeSet && freeSet.type) freeSet = null; // 버튼 클릭 이벤트가 넘어온 경우
   var bs = $('#bStart'); bs.disabled = true; bs.innerHTML = '<span class="spin"></span>준비 중…';
-  try { await Rec.init(); }
+  try { await Rec.init(); Rec.warm(3000); }
   catch (e) {
     bs.disabled = false; bs.textContent = '출발! 🚀';
     alert('마이크를 쓸 수 없어요. 주소창 옆 자물쇠(또는 설정)에서 마이크를 허용한 뒤 다시 눌러 주세요.');
@@ -1660,7 +1665,23 @@ function openItem(i) {
   renderTarget(it, r.last);
   if (r.last) renderResult(r.last, false); else $('#resBox').hidden = true;
   micIdle();
-  if (!r.tries) setTimeout(function () { if (S && S.idx === i && !Rec.on) speak(it.en); }, 380);
+  if (!r.tries && (r.heard || 0) < 2) setTimeout(function () { if (S && S.idx === i && !S.res[i].listening) listenTwice(i); }, 380);
+}
+// 처음 읽기 전에는 원어민 소리를 꼭 두 번 듣는다 (그동안 마이크도 데워 둔다)
+async function listenTwice(i) {
+  var sess = S, r = S.res[i], it = S.items[i];
+  var tok = r.lt = (r.lt || 0) + 1; r.listening = true;
+  try { Rec.warm(3000); } catch (e) {}
+  while ((r.heard || 0) < 2 && S === sess && S.idx === i && !Rec.on && r.lt === tok) {
+    micIdle();
+    var my = speakRun + 1; await speak(it.en);
+    if (S !== sess || S.idx !== i || speakRun !== my) break; // 다른 문장으로 넘어가거나 다른 소리를 틀면 멈춘다
+    r.heard = (r.heard || 0) + 1; micIdle();
+    if (r.heard < 2) await sleep(500);
+  }
+  if (r.lt !== tok) return; // 더 새로 시작한 두 번 듣기가 있다
+  r.listening = false;
+  if (S === sess && S.idx === i) micIdle();
 }
 function renderTarget(it, att) {
   var el = $('#rTarget'); el.className = 'target' + (it.kind === 'word' ? ' word' : '');
@@ -1702,10 +1723,20 @@ function micIdle() {
     $('#bRetry').disabled = true;
     return;
   }
+  var r = S.res[S.idx], h = r.heard || 0;
+  if (!t && h < 2) { // 아직 두 번 다 안 들었다
+    b.disabled = true; b.onclick = null; $('#bRetry').disabled = true;
+    $('#micLab').textContent = '👂 잘 듣고 따라 해요 (' + Math.min(2, h + (r.listening ? 1 : 0)) + '/2)' + (r.listening ? '' : ' · 🔊 듣기를 눌러요');
+    return;
+  }
   b.disabled = false; b.onclick = readTake; $('#bRetry').disabled = false;
   $('#micLab').textContent = t ? '한 번 더 읽어 볼까요? (' + (MAX_TRIES - t) + '번 남음)' : '눌러서 따라 말하기';
 }
-$('#bListen').onclick = function () { speak(S.items[S.idx].en); };
+$('#bListen').onclick = function () {
+  var i = S.idx, r = S.res[i];
+  if (!r.tries && (r.heard || 0) < 2) { listenTwice(i); return; } // 두 번 듣기가 끊겼으면 이어서
+  speak(S.items[i].en);
+};
 $('#bSlow').onclick = function () { speak(S.items[S.idx].en, { slow: true }); };
 // 전체 듣기: 다음 2~3개 소리를 미리 받아 두고, 끝의 조용한 부분은 건너뛰어 쭉 이어 읽는다
 var PRE = {};
@@ -1746,6 +1777,12 @@ async function readTake() {
   var take = await recordOnce($('#micBtn'), $('#micLab'), $('#eq'), $('#pulse'), '#coachW', it.kind === 'word' ? 6 : 16);
   if (S !== sess || S.idx !== i) return;
   var dm = deadMic(take);
+  if (dm && Rec.deadN === 1) { // 첫 무음은 휴대폰 마이크가 막 켜지는 중이라서 생긴다 → 다시 연결하고 바로 한 번 더 듣는다
+    $('#coachSay').textContent = '마이크 연결 완료! 지금 다시 말해 주세요 🎤';
+    try { await Rec.ready(); } catch (e) {}
+    if (S === sess && S.idx === i) return readTake();
+    return;
+  }
   if (dm || !take.wav) { micIdle(); setWhale('#coachW', 'oops'); $('#coachSay').textContent = dm || (Rec.noise > 0.03 ? '주변이 시끄러워요. 휴대폰을 입 가까이(한 뼘) 대고 또박또박!' : '목소리가 잘 안 들렸어요. 조금 더 크게!'); return; }
   var res = S.res[i], seq = (res.seq = (res.seq || 0) + 1);
   res.tries++; res.pending = (res.pending || 0) + 1;
