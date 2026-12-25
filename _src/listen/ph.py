@@ -2,7 +2,7 @@ from items import U
 from misaki import en
 import re
 D={'earring':'ˈɪɹˌɪŋ','earrings':'ˈɪɹˌɪŋz','Nicole':'nɪkˈOl','Koo':'kˈu','Brody':'bɹˈOdi',"Brody's":'bɹˈOdiz','Andy':'ˈændi','Kyle':'kˈIl','Emily':'ˈɛməli',"Emily's":'ˈɛməliz','Annie':'ˈæni','donuts':'dˈOnˌʌts','donut':'dˈOnˌʌt',"Ava's":'ˈAvəz','treehouse':'tɹˈihˌWs','sandcastles':'sˈændkˌæsᵊlz','sandcastle':'sˈændkˌæsᵊl','broccoli':'bɹˈɑkəli','Linda':'lˈɪndə','blonde':'blˈɑnd','Brian':'bɹˈIən',"Brian's":'bɹˈIənz','Darcy':'dˈɑɹsi','Risa':'ɹˈisə','Jeremy':'ʤˈɛɹəmi','Eiffel':'ˈIfᵊl','Ferris':'fˈɛɹɪs','Luohu':'lwˈOhˌu','cellphone':'sˈɛlfˌOn','seatbelt':'sˈitbˌɛlt','Joan':'ʤˈOn','spaceflights':'spˈAsflˌIts','Julie':'ʤˈuli','worshipped':'wˈɜɹʃəpt'}
-FIX={'A princess lives in the castle.':('lˈIvz','lˈɪvz'),'close':('klˈOs','klˈOz'),'I read books in my treehouse.':('ɹˈɛd','ɹˈid'),'read a book':('ɹˈɛd','ɹˈid'),'read a newspaper':('ɹˈɛd','ɹˈid'),'Where is he live?':('lˈIv','lˈɪv'),'bow tie':('bˈW','bˈO'),'bow':('bˈO','bˈW'),'graduate':('ɡɹˈæʤəwət','ɡɹˈæʤuˌAt'),'separate':('sˈɛpəɹət','sˈɛpəɹˌAt'),'increase':('ˈɪnkɹˌis','ɪnkɹˈis'),'Did you choose a medium to use?':('jˈus','jˈuz'),'Have you read the novel?':('ɹˈid','ɹˈɛd')}
+FIX={'A princess lives in the castle.':('lˈIvz','lˈɪvz'),'close':('klˈOs','klˈOz'),'I read books in my treehouse.':('ɹˈɛd','ɹˈid'),'read a book':('ɹˈɛd','ɹˈid'),'read a newspaper':('ɹˈɛd','ɹˈid'),'bow tie':('bˈW','bˈO'),'bow':('bˈO','bˈW'),'graduate':('ɡɹˈæʤəwət','ɡɹˈæʤuˌAt'),'separate':('sˈɛpəɹət','sˈɛpəɹˌAt'),'increase':('ˈɪnkɹˌis','ɪnkɹˈis'),'Did you choose a medium to use?':('jˈus','jˈuz'),'Have you read the novel?':('ɹˈid','ɹˈɛd')}
 oov=set()
 def fb(tk):
     if tk.text in D: return (D[tk.text],4)

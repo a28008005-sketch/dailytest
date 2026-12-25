@@ -34,7 +34,7 @@ if __name__=='__main__':
     short=len(t.split())<4; soft=flat(p.lstrip('“'))[:1] in 'fsʃθʧhpktð'
     for pre,sp in ((C1,.72),(C2,.72),(C1,.8),(C1,.66),('',1.0)) if short or soft else (('',.72),(C1,.72),('',.78)):
         y=cut(speak(pre,p,sp),sr)
-        if not short and int(key(t)[:4],16)%6 and not any(w in t for w in ph.D) and t not in ph.FIX: best=(-1,'',sp,y); break
+        if not os.environ.get('ALL') and not short and int(key(t)[:4],16)%6 and not any(w in t for w in ph.D) and t not in ph.FIX: best=(-1,'',sp,y); break
         h=hear(r,np.concatenate([np.zeros(7000),y,np.zeros(9000)]).astype('float32'),sr)
         s=difflib.SequenceMatcher(None,ps(h),flat(p),autojunk=False).ratio()
         if best is None or s>best[0]: best=(s,h,(pre[:3],sp),y)
