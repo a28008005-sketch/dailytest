@@ -1285,15 +1285,19 @@ var Rec = {
   // 녹음 직전: 마이크 소리가 실제로 흘러 들어오는지 확인하고, 멈춰 있으면 새로 연결한다
   ready: async function () {
     await this.init();
-    if (await this.warm(2500)) return true;
-    this.reset = true; await this.init();   // 2.5초 넘게 무음이면 그때 새로 연결
-    return await this.warm(2500);
+    if (await this.warm(1500)) return true;
+    this.reset = true; await this.init();   // 1.5초 넘게 소리 처리가 멈춰 있으면 그때 새로 연결
+    return await this.warm(2000);
   },
   // 마이크에서 실제 소리(아주 작은 잡음이라도)가 들어올 때까지 기다린다
   warm: async function (ms) {
     var t0 = Date.now();
     await this.resumeCtx();
-    while (Date.now() - t0 < ms) { if (this.alive && this.alive >= t0 && this.tick >= t0) return true; await sleep(50); }
+    var tr = this.stream && this.stream.getAudioTracks()[0];
+    while (Date.now() - t0 < ms) {
+      if (this.tick >= t0 && tr && tr.readyState === 'live' && this.ctx && this.ctx.state === 'running') return true;
+      await sleep(40);
+    }
     return false;
   },
   mime: function () {
@@ -1460,7 +1464,7 @@ function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
       if (whale) setWhale(whale, 'think');
       Rec.stop().then(resolve);
     }
-    btn.onclick = function () { if (Date.now() - t0 > 500) end(); };
+    btn.onclick = function () { if (Date.now() - t0 > 1000) end(); }; // 두 번 연달아 눌러도 바로 멈추지 않게
   });
 }
 
@@ -1808,8 +1812,11 @@ $('#bAll').onclick = async function () {
 // 녹음이 끝나면 채점은 뒤에서 한다. 무료 채점 서버는 느릴 수 있어서(10초 안팎),
 // 아이는 기다리지 않고 다음 문장으로 넘어가고, 점수는 도착하는 대로 번호·목록에 채워진다.
 async function readTake() {
-  Rec.prepare();
-  try { await Rec.ready(); } catch (e) { $('#coachSay').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
+  if (Rec.starting || Rec.on) return; // 준비 중에 또 눌러도 한 번만
+  Rec.prepare(); Rec.starting = true;
+  var mb = $('#micBtn'); mb.classList.add('on'); $('#micLab').textContent = '🎤 마이크 켜는 중…';
+  try { await Rec.ready(); } catch (e) { Rec.starting = false; micIdle(); $('#coachSay').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
+  Rec.starting = false;
   stopAudio(); var i = S.idx, it = S.items[i], sess = S;
   var take = await recordOnce($('#micBtn'), $('#micLab'), $('#eq'), $('#pulse'), '#coachW', it.kind === 'word' ? 6 : 16);
   if (S !== sess || S.idx !== i) return;
@@ -2090,8 +2097,9 @@ $('#dlHear').onclick = function () { speak(pairs()[S.tIdx].kid.en); };
 $('#dlHearSlow').onclick = function () { speak(pairs()[S.tIdx].kid.en, { slow: true }); };
 var CHEER = ['👍 자신감 최고!', '🌟 멋지게 말했어요!', '😎 진짜 영어 대화 같아요!', '🎉 목소리 좋아요!', '💪 아주 당당해요!'];
 async function talkTake() {
-  Rec.prepare();
-  try { await Rec.ready(); } catch (e) { $('#tLab').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
+  if (Rec.starting || Rec.on) return;
+  Rec.prepare(); Rec.starting = true; $('#tLab').textContent = '🎤 마이크 켜는 중…';
+  try { await Rec.ready(); Rec.starting = false; } catch (e) { Rec.starting = false; $('#tLab').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
   stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic'), P = pairs()[k];
   var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 12);
   if (S !== sess || S.tIdx !== k) return;
