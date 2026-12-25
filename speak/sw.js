@@ -6,7 +6,7 @@
  * - 그림·아이콘·글꼴은 보관본을 먼저 쓴다.
  * - 학원 서버(로그인·채점·녹음 전송)는 절대 보관하지 않는다.
  */
-var VERSION = 'speak-2026-12-13i';
+var VERSION = 'speak-2026-12-25a';
 var SHELL = [
   './', './index.html', './report.html', './install.html', './manifest.webmanifest',
   './audio-map.js', './free-sets.js', './avatar.js', './stress-pat.js', './prosody.js', './whale-scorer.js', './scorer-worker.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
@@ -65,7 +65,8 @@ self.addEventListener('fetch', function (event) {
   if (req.mode === 'navigate' || /\.html$|\/$/.test(url.pathname) || /\.webmanifest$/.test(url.pathname)) { event.respondWith(networkFirst(req)); return; }
   if (/\/cards\/img\//.test(url.pathname)) { event.respondWith(cacheFirst(req, KEEP)); return; }
   // 채점기 파일은 앱 버전과 함께 미리 받아 두었으니 보관본을 바로 쓴다 (밖에서 기다리지 않게)
-  if (/\/speak\/(model\/[^/]+\.json|whale-scorer\.js|scorer-worker\.js)$/.test(url.pathname)) { event.respondWith(cacheFirst(req)); return; }
+  if (/\/speak\/model\/silero_vad_v5\.onnx$/.test(url.pathname)) { event.respondWith(cacheFirst(req, KEEP)); return; } // 목소리 찾기 AI: 한 번 받으면 계속 보관
+  if (/\/speak\/(model\/[^/]+\.json|whale-scorer\.js|scorer-worker\.js|vad-worker\.js)$/.test(url.pathname)) { event.respondWith(cacheFirst(req)); return; }
   if (/\.(js|json)$/.test(url.pathname)) { event.respondWith(networkFirst(req)); return; }
   if (/\.(png|jpg|webp|svg|woff2?|mp3)$/.test(url.pathname)) { event.respondWith(cacheFirst(req)); return; }
 });

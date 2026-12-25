@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#a9dcf7">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
 <meta name="apple-mobile-web-app-title" content="웨일리 스피킹">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -532,7 +532,7 @@ details.pick summary::-webkit-details-marker{display:none}
     </div>
 
     <div class="card install" id="installBox" hidden>
-      <div class="extra"><div class="o"><img src="icons/icon-192.png?v=2" alt="" style="width:48px;height:48px;border-radius:14px"></div><div style="flex:1"><b>휴대폰에 앱으로 설치하기</b><span id="installHow">홈 화면에서 바로 열 수 있어요</span></div></div>
+      <div class="extra"><div class="o"><img src="icons/icon-192.png?v=3" alt="" style="width:48px;height:48px;border-radius:14px"></div><div style="flex:1"><b>휴대폰에 앱으로 설치하기</b><span id="installHow">홈 화면에서 바로 열 수 있어요</span></div></div>
       <button class="b3 wide sm" type="button" id="bInstall" style="margin-top:12px">📲 설치하기</button>
     </div>
 
@@ -1233,14 +1233,21 @@ var Rec = {
     var AC = window.AudioContext || window.webkitAudioContext, self = this;
     this.ctx = new AC();
     var src = this.src = this.ctx.createMediaStreamSource(this.stream); // 붙잡아 두지 않으면 휴대폰이 중간에 연결을 치워 버린다
-    this.proc = this.ctx.createScriptProcessor(4096, 1, 1);
+    this.proc = this.ctx.createScriptProcessor(2048, 1, 1);
+    // 100Hz 아래(차 소리·에어컨·책상 울림)는 말소리가 아니라서 걸러 낸다
+    var hp = this.hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = 0.7;
     this.proc.onaudioprocess = function (e) {
       var d = e.inputBuffer.getChannelData(0), s = 0;
-      for (var i = 0; i < d.length; i += 4) s += d[i] * d[i];
-      self.level = Math.sqrt(s / (d.length / 4)); self.tick = Date.now(); if (self.level > 1e-6) self.alive = Date.now();
-      if (self.on) { self.pcm.push(new Float32Array(d)); if (self.level > self.peak) self.peak = self.level; }
+      for (var i = 0; i < d.length; i += 2) s += d[i] * d[i];
+      var lv = self.level = Math.sqrt(s / (d.length / 2)); self.tick = Date.now(); if (lv > 1e-6) self.alive = Date.now();
+      if (self.on) { self.pcm.push(new Float32Array(d)); if (lv > self.peak) self.peak = lv; }
+      else if (lv > 1e-6) {
+        // 녹음하지 않는 동안 주변 소음 크기를 계속 잰다 (조용해지면 빨리, 시끄러워지면 천천히 따라간다)
+        self.noise = lv < self.noise ? self.noise * 0.85 + lv * 0.15 : self.noise * 0.98 + lv * 0.02;
+        if (self.noise < 0.002) self.noise = 0.002;
+      }
     };
-    src.connect(this.proc); this.proc.connect(this.ctx.destination);
+    src.connect(hp); hp.connect(this.proc); this.proc.connect(this.ctx.destination);
     if (this.ctx.state !== 'running') await this.ctx.resume();
   },
   // 녹음 직전: 마이크 소리가 실제로 흘러 들어오는지 확인하고, 멈춰 있으면 새로 연결한다
@@ -1272,18 +1279,22 @@ var Rec = {
   stop: function () {
     var self = this; this.on = false;
     return new Promise(function (done) {
-      var finish = function () {
-        var wav = encodeWav(self.pcm, self.ctx.sampleRate);
+      var finish = async function () {
+        var x = to16k(self.pcm, self.ctx.sampleRate), probs = x && x.length > 8000 ? await VAD.probs(x) : null;
+        var cut = x ? pickVoice(x, probs) : null, cutE = x && probs ? pickVoice(x, null) : null;
+        if (cutE && (!cut || (cut.b - cut.a < 0.4 * (cutE.b - cutE.a) && meanP(probs, cutE) < 0.5))) cut = cutE; // AI 가 아이 목소리를 놓친 것 같으면 소리 크기로
+        var wav = cut ? wav16k(x.subarray(cut.a, cut.b)) : null;
         var blob = self.chunks.length ? new Blob(self.chunks, { type: (self.chunks[0].type || 'audio/webm') }) : null;
-        done({ wav: wav, clip: blob || wav, sec: (Date.now() - self.t0) / 1000, peak: self.peak, frames: self.pcm.length });
+        done({ wav: wav, clip: blob || wav, sec: (Date.now() - self.t0) / 1000, peak: self.peak, frames: self.pcm.length,
+          noisy: !!(cut && cut.noisy), vad: !!probs });
       };
       if (self.mr && self.mr.state !== 'inactive') { self.mr.onstop = finish; try { self.mr.stop(); } catch (e) { finish(); } }
       else finish();
     });
   }
 };
-// 기기 소리(보통 48kHz)를 16kHz로 줄이고 앞뒤 조용한 부분을 잘라 WAV로
-function encodeWav(chunks, rate) {
+// 기기 소리(보통 48kHz)를 16kHz로 줄인다
+function to16k(chunks, rate) {
   var len = 0; chunks.forEach(function (c) { len += c.length; });
   if (!len) return null;
   var ratio = rate / 16000, n = Math.floor(len / ratio), out = new Float32Array(n), all = new Float32Array(len), o = 0;
@@ -1293,13 +1304,46 @@ function encodeWav(chunks, rate) {
     for (var j = a; j < b; j++) s += all[j];
     out[i] = b > a ? s / (b - a) : all[a];
   }
-  var win = 320, first = -1, last = -1, peak = 0, e, k, w;
-  for (w = 0; w + win <= n; w += win) { e = 0; for (k = w; k < w + win; k++) e += out[k] * out[k]; e = Math.sqrt(e / win); if (e > peak) peak = e; }
-  var thr = Math.max(0.008, peak * 0.12);
-  for (w = 0; w + win <= n; w += win) { e = 0; for (k = w; k < w + win; k++) e += out[k] * out[k]; if (Math.sqrt(e / win) > thr) { if (first < 0) first = w; last = w + win; } }
-  if (first < 0 || peak < 0.006) return null;
-  first = Math.max(0, first - 4800); last = Math.min(n, last + 6400);
-  var pcm = out.subarray(first, last), buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+  return out;
+}
+// 녹음에서 '휴대폰 앞 아이 목소리'만 고른다.
+// 1) 목소리 찾기 AI(VAD)가 사람 말소리라고 본 32ms 조각 중에서
+// 2) 가장 큰 말소리보다 14dB 이상 작은 것(멀리 있는 TV·다른 사람 말소리)은 빼고
+// 3) 주변 소음보다 확실히 큰 것만 남겨, 가장 크게 이어진 덩어리 하나를 앞뒤 여유를 두고 자른다.
+// VAD 가 없으면 소리 크기만으로 같은 방식으로 고른다.
+function pickVoice(x, probs) {
+  var F = 512, n = Math.floor(x.length / F), e = new Float32Array(n), i, k;
+  if (n < 3) return null;
+  for (i = 0; i < n; i++) { var s = 0; for (k = i * F; k < i * F + F; k++) s += x[k] * x[k]; e[i] = 10 * Math.log10(s / F + 1e-10); }
+  var sorted = Array.prototype.slice.call(e).sort(function (p, q) { return p - q; });
+  var floor = sorted[Math.floor(n * 0.15)], top = sorted[Math.min(n - 1, Math.floor(n * 0.95))];
+  if (top < -44) return null; // 너무 작다 (말을 안 했거나 아주 멀다)
+  var useV = probs && probs.length >= n * 0.9, sp = [];
+  if (useV) for (i = 0; i < n; i++) if (probs[i] > 0.5) sp.push(e[i]);
+  if (useV && sp.length < 2) { if (top - floor < 12) return null; useV = false; }
+  var peak = useV ? sp.sort(function (p, q) { return p - q; })[Math.floor(sp.length * 0.9)] : top;
+  var gate = Math.max(peak - 10, floor + (useV ? 8 : 10)), keep = [];
+  for (i = 0; i < n; i++) if (e[i] > gate && (!useV || probs[i] > 0.4)) keep.push(i);
+  if (!keep.length) return null;
+  var cl = [[keep[0], keep[0]]];
+  for (i = 1; i < keep.length; i++) { var c = cl[cl.length - 1]; if (keep[i] - c[1] <= 16) c[1] = keep[i]; else cl.push([keep[i], keep[i]]); } // 0.5초 안 쉼은 한 덩어리
+  var bi = 0, bestE = -1;
+  cl.forEach(function (c, ci) { var t = 0, mx = -99; for (var j = c[0]; j <= c[1]; j++) { t += Math.pow(10, e[j] / 10); if (e[j] > mx) mx = e[j]; } c.mx = mx; var ws = c[0], we = c[1]; while (ws > 0 && e[ws - 1] > peak - 16) ws--; while (we < n - 1 && e[we + 1] > peak - 16) we++; c.word = we - ws >= 3; /* 0.13초 넘게 이어진 소리만 '단어' */ if (t > bestE) { bestE = t; bi = ci; } });
+  // 단어 사이를 길게 쉬어도(1.5초까지) 같은 아이 목소리만큼 크고 0.1초 넘게 이어진 덩어리는 이어 붙인다 (쾅 같은 짧은 소리는 빼고)
+  var lo = bi, hi = bi;
+  while (lo > 0 && cl[lo][0] - cl[lo - 1][1] <= 47 && cl[lo - 1].mx >= peak - 6 && cl[lo - 1].word) lo--;
+  while (hi < cl.length - 1 && cl[hi + 1][0] - cl[hi][1] <= 47 && cl[hi + 1].mx >= peak - 6 && cl[hi + 1].word) hi++;
+  var best = [cl[lo][0], cl[hi][1]];
+  // 끝소리(s·t·th 같은 작은 소리)는 약해서 잘리기 쉽다 → 덩어리 앞뒤를 느슨한 기준으로 0.4초까지 넓힌다
+  var loose = function (j) { return e[j] > Math.max(floor + 5, peak - 22) && (!useV || probs[j] > 0.3 || e[j] > floor + 12); };
+  var L = best[0], R = best[1];
+  for (k = 1; k <= 12 && best[0] - k >= 0; k++) if (loose(best[0] - k)) L = best[0] - k; else if (best[0] - k < L - 3) break;
+  for (k = 1; k <= 12 && best[1] + k < n; k++) if (loose(best[1] + k)) R = best[1] + k; else if (best[1] + k > R + 3) break;
+  return { a: Math.max(0, L * F - 3200), b: Math.min(x.length, (R + 1) * F + 6400), noisy: floor > -42 && peak - floor < 22 };
+}
+function meanP(pr, c) { var a = Math.floor(c.a / 512), b = Math.min(pr.length, Math.ceil(c.b / 512)), t = 0; for (var i = a; i < b; i++) t += pr[i]; return b > a ? t / (b - a) : 0; }
+function wav16k(pcm) {
+  var buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf), i;
   var ws = function (p, s) { for (var q = 0; q < s.length; q++) v.setUint8(p + q, s.charCodeAt(q)); };
   ws(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true);
@@ -1307,6 +1351,37 @@ function encodeWav(chunks, rate) {
   for (i = 0; i < pcm.length; i++) { var x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
   return new Blob([buf], { type: 'audio/wav' });
 }
+// 목소리 찾기 AI (Silero VAD, 2.3MB) — 따로 도는 일꾼. 준비가 안 됐거나 1.5초 안에 답이 없으면 소리 크기로만 고른다
+var VAD = {
+  w: null, ok: false, n: 0, wait: {},
+  start: function () {
+    if (this.w || SAMPLE || !window.Worker || typeof BigInt64Array === 'undefined') return;
+    var self = this;
+    var go = function () {
+      try { self.w = new Worker('vad-worker.js'); } catch (e) { return; }
+      self.w.onmessage = function (e) {
+        var m = e.data || {};
+        if (m.type === 'ready') self.ok = true;
+        else if (m.type === 'fail') { self.ok = false; try { self.w.terminate(); } catch (x) {} self.w = null; }
+        else if (m.type === 'probs' && self.wait[m.id]) { self.wait[m.id](m.probs); delete self.wait[m.id]; }
+      };
+      self.w.onerror = function () { self.ok = false; };
+      self.w.postMessage({ type: 'load' });
+    };
+    // 모바일 데이터인데 아직 안 받아 뒀으면 받지 않는다 (소리 크기로 고르기)
+    if (onCell() && window.caches) caches.match('model/silero_vad_v5.onnx').then(function (r) { if (r) go(); }).catch(function () {});
+    else go();
+  },
+  probs: function (x) {
+    if (!this.w || !this.ok) return Promise.resolve(null);
+    var id = ++this.n, self = this, pcm = new Float32Array(x);
+    return new Promise(function (done) {
+      var t = setTimeout(function () { delete self.wait[id]; done(null); }, 1500);
+      self.wait[id] = function (p) { clearTimeout(t); done(p); };
+      self.w.postMessage({ type: 'vad', id: id, pcm: pcm }, [pcm.buffer]);
+    });
+  }
+};
 // 버튼 하나로: 누르면 시작, 말을 멈추면(또는 다시 누르면) 끝. 소리 크기에 맞춰 막대가 춤춘다
 // 마이크에서 소리가 아예 안 들어오면(0에 가까움) 연결 문제 → 다시 연결하고 이유를 알려 준다
 function deadMic(take) {
@@ -1321,7 +1396,7 @@ function deadMic(take) {
 }
 function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
   return new Promise(function (resolve) {
-    var heard = false, quietSince = 0, stopped = false, t0 = Date.now(), bars = [], quietMs = maxSec <= 6 ? 700 : 850;
+    var heard = false, quietSince = 0, stopped = false, t0 = Date.now(), bars = [], quietMs = maxSec <= 6 ? 700 : 850, loudN = 0, vpk = 0, noisyMsg = false;
     eq.innerHTML = ''; for (var b = 0; b < 13; b++) { var i = document.createElement('i'); eq.appendChild(i); bars.push(i); }
     eq.hidden = false; btn.disabled = false; btn.classList.add('on'); lab.textContent = '듣고 있어요… 다 말하면 멈춰요';
     if (whale) setWhale(whale, 'listen');
@@ -1329,12 +1404,17 @@ function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
     Rec.start(); sfx('tap');
     var hist = [];
     var tick = setInterval(function () {
-      var lv = Rec.level, now = Date.now(), thr = Math.max(0.02, Rec.noise * 2.5);
+      var lv = Rec.level, now = Date.now(), nz = Rec.noise, thr = Math.min(0.12, Math.max(0.02, nz * 3.2));
       pulse.style.setProperty('--lv', String(1 + Math.min(0.45, lv * 5)));
       hist.push(lv); if (hist.length > bars.length) hist.shift();
       bars.forEach(function (bar, k) { var v = hist[(k + hist.length) % hist.length] || 0; bar.style.height = Math.max(6, Math.min(34, 6 + v * 260 * (0.6 + 0.4 * Math.sin(k + now / 90)))) + 'px'; });
-      if (lv > thr) { heard = true; quietSince = 0; } else if (heard && !quietSince) quietSince = now;
-      if (!heard && now - t0 < 600) Rec.noise = Rec.noise * 0.8 + lv * 0.2;
+      if (!heard) { loudN = lv > thr ? loudN + 1 : 0; if (loudN >= 2) heard = true; } // 쾅 같은 짧은 소리는 말 시작으로 치지 않는다
+      if (heard) {
+        if (lv > vpk) vpk = lv;
+        var qthr = Math.max(0.015, nz * 2, vpk * 0.18);
+        if (lv > qthr) quietSince = 0; else if (!quietSince) quietSince = now;
+      }
+      if (!noisyMsg && nz > 0.04) { noisyMsg = true; lab.textContent = '주변이 시끄러워요! 휴대폰을 입 가까이(한 뼘) 대고 말해요'; }
       if ((heard && quietSince && now - quietSince > quietMs) || now - t0 > maxSec * 1000 || (!heard && now - t0 > 7000)) end();
     }, 70);
     function end() {
@@ -1358,7 +1438,7 @@ async function startSession(freeSet) {
     return;
   }
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
-  phoneScorerStart();
+  phoneScorerStart(); VAD.start();
   var d = day(), items = freeSet ? freeSet.items.map(function (x) { return { en: x[0], ko: x[1] || '', kind: 'sent' }; }) : itemsOf(dayId);
   var st = SAMPLE ? { success: true, id: 'sample' } : await post('/api/speak/start', freeSet
     ? { code: me.code, dayId: 'free-' + freeSet.id, dayLabel: '자유 학습 · ' + freeSet.title, level: freeSet.level || '내 문장' }
@@ -1666,7 +1746,7 @@ async function readTake() {
   var take = await recordOnce($('#micBtn'), $('#micLab'), $('#eq'), $('#pulse'), '#coachW', it.kind === 'word' ? 6 : 16);
   if (S !== sess || S.idx !== i) return;
   var dm = deadMic(take);
-  if (dm || !take.wav) { micIdle(); setWhale('#coachW', 'oops'); $('#coachSay').textContent = dm || '목소리가 잘 안 들렸어요. 조금 더 크게!'; return; }
+  if (dm || !take.wav) { micIdle(); setWhale('#coachW', 'oops'); $('#coachSay').textContent = dm || (Rec.noise > 0.03 ? '주변이 시끄러워요. 휴대폰을 입 가까이(한 뼘) 대고 또박또박!' : '목소리가 잘 안 들렸어요. 조금 더 크게!'); return; }
   var res = S.res[i], seq = (res.seq = (res.seq || 0) + 1);
   res.tries++; res.pending = (res.pending || 0) + 1;
   res.last = { pending: true, scores: {}, words: [], clip: take.clip };
@@ -1979,7 +2059,7 @@ function kidLineHtml(k) {
 }
 
 /* ═══ 대화 음성: 내 질문 녹음 + 친구 대답을 이어 붙여 한 파일로 (부모님께) ═══ */
-async function decodeTo(ctx, data) { var buf = data instanceof Blob ? await data.arrayBuffer() : data; return await new Promise(function (ok, no) { ctx.decodeAudioData(buf, ok, no); }); }
+async function decodeTo(ctx, data) { var buf = data instanceof Blob ? await data.arrayBuffer() : data; return await new Promise(function (ok, no) { var r = ctx.decodeAudioData(buf, ok, no); if (r && r.catch) r.catch(function () {}); }); } // 크롬은 실패를 약속(promise)으로도 한 번 더 던진다
 async function friendAudio(text) {
   var url = nativeClip(text) || (API + '/api/speak/tts?t=' + encodeURIComponent(text));
   var r = await fetch(url); if (!r.ok) throw new Error('tts'); return await r.arrayBuffer();
