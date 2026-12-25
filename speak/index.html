@@ -815,6 +815,7 @@ function inAppNote() {
 function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 2800); }
 function todayStr() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 function show(id) {
+  if (id === 'vCard' && typeof phoneScorerStop === 'function') phoneScorerStop(); // 꾸미기 화면은 그림이 많아 채점기를 내려 둔다
   ['vLogin', 'vHome', 'vMake', 'vRead', 'vTalk', 'vDone', 'vCard'].forEach(function (v) { $('#' + v).hidden = v !== id; }); window.scrollTo(0, 0);
   $$('#' + id + ' [data-me]').forEach(function (el) { setWhale(el, el.dataset.st || el.getAttribute('data-whaley')); }); // 꾸민 캐릭터가 바로 보이게
 }
@@ -986,7 +987,10 @@ function goHome() {
   $('#meChip').textContent = '🐳 ' + me.name + ' ▾'; $('#meChip').hidden = SAMPLE;
   $('#myCard').hidden = true; $('.stats').hidden = SAMPLE; $('#tutorBox').hidden = SAMPLE; $('#pickBox').hidden = SAMPLE; $('#nodeT').hidden = SAMPLE;
   $('#mKind').textContent = SAMPLE ? '체험하기' : '오늘의 항해'; $('#mEnd').textContent = SAMPLE ? '점수 보기' : '선생님께';
-  renderInstall(); phoneScorerStop(); phoneNote(); setTimeout(prefetchModel, 2500);
+  renderInstall(); phoneNote(); setTimeout(prefetchModel, 2500);
+  // 숙제를 시작하기 전 홈 화면에서 채점기를 미리 켜 둔다 → 읽는 도중(4~5번째쯤) 갑자기 켜지며 휴대폰이 버벅이던 것을 막는다
+  if (!SAMPLE && !PS.hwDone) setTimeout(function () { if (!S && !$('#vHome').hidden && PS.cached) phoneScorerStart(); }, 1500);
+  else phoneScorerStop();
   if (SAMPLE) {
     $('#hello').innerHTML = '웨일리 스피킹 체험!<small>단어 3개, 문장 2개를 읽으면 발음을 분석해 줘요. 로그인 없이 해 볼 수 있어요.</small>';
     dayId = chooseDay(); renderMission(); $('#recentBox').hidden = true;
@@ -1105,7 +1109,19 @@ function wavToFloat(buf) { // encodeWav 가 만든 16kHz 16비트 WAV (머리 44
   for (var i = 0; i < n; i++) out[i] = v.getInt16(44 + i * 2, true) / 32768;
   return out;
 }
+function kidBusy() {
+  return Rec.on || (player && !player.paused) || !!(S && S.res && S.res.some(function (r) { return r.listening; }));
+}
+var PSQ = Promise.resolve();
 function phoneAssess(wavBlob, ref) {
+  var job = PSQ.then(async function () {
+    var t0 = Date.now(); while (kidBusy() && Date.now() - t0 < 8000) await sleep(150); // 녹음·듣기가 끝날 때까지 (최대 8초)
+    return phoneAssess1(wavBlob, ref);
+  });
+  PSQ = job.then(function () { return sleep(250); }, function () {});
+  return job;
+}
+function phoneAssess1(wavBlob, ref) {
   return wavBlob.arrayBuffer().then(function (buf) {
     return new Promise(function (resolve) {
       var id = ++PS.n, wave = wavToFloat(buf);
@@ -2169,7 +2185,8 @@ function wavOf(f32, rate) {
   for (i = 0; i < f32.length; i++) { var x = Math.max(-1, Math.min(1, f32[i] * gain)); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
   return new Blob([b], { type: 'audio/wav' });
 }
-var MIX_N = 80; // 대화 음성은 80번 조각으로 올린다
+var MIX_N = 80;
+function markHwDone() { PS.hwDone = true; } // 대화 음성은 80번 조각으로 올린다
 
 /* ═══ 내 학생증 · 캐릭터 꾸미기 · 진주 상점 ═══ */
 var AV = LS.get('avatar', null); // { look, owned, nick, pearls, madeAt }
@@ -2292,7 +2309,7 @@ async function finishSession(status) {
   if (!S) return; leaveItem(); stopAudio();
   var s = S;
   if (s.pendingPs && s.res.some(function (r) { return r.pending; })) {
-    if (status === 'done') { show('vDone'); $('#dHello').textContent = '웨일리가 마지막 채점 중…'; $('#dBig').innerHTML = '<span class="spin"></span>'; $('#dStars').innerHTML = ''; $('#dTiles').innerHTML = ''; $('#dRadar').innerHTML = ''; $('#dWeakBox').hidden = true; $('#dSub').textContent = '조금만 기다려 주세요'; $('#dSent').className = 'sent'; $('#dSent').innerHTML = '<span class="spin"></span>채점을 마무리하는 중…'; }
+    if (status === 'done') { if (!S.sample && !S.free) markHwDone(); show('vDone'); $('#dHello').textContent = '웨일리가 마지막 채점 중…'; $('#dBig').innerHTML = '<span class="spin"></span>'; $('#dStars').innerHTML = ''; $('#dTiles').innerHTML = ''; $('#dRadar').innerHTML = ''; $('#dWeakBox').hidden = true; $('#dSub').textContent = '조금만 기다려 주세요'; $('#dSent').className = 'sent'; $('#dSent').innerHTML = '<span class="spin"></span>채점을 마무리하는 중…'; }
     await Promise.race([Promise.all(s.pendingPs), sleep(60000)]);
   }
   // 채점이 끝난 뒤 가장 잘한 녹음으로 다시 올린다
