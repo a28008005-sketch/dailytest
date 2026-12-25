@@ -623,6 +623,30 @@ select.chip { padding-right: 8px; max-width: 210px; }
   --rust: #C8AEE4;
   --on-accent: #12181F;
 }
+/* ── 속도 고르기 ─────────────────────────────────── */
+.speeds {
+  display: flex;
+  margin: 10px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--card);
+}
+.speeds button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.speeds button + button { border-left: 1px solid var(--line); }
+.speeds button[aria-pressed="true"] { background: var(--orange); color: var(--on-accent); }
+.speeds button:focus-visible { outline: 2px solid var(--rust); outline-offset: -3px; }
+.dock-stop.dock-speed { white-space: nowrap; color: var(--rust); }
 </style>
 
 <div class="wrap">
@@ -642,6 +666,7 @@ select.chip { padding-right: 8px; max-width: 210px; }
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"></path></svg>
       <span id="playAllLabel">전체 듣기</span>
     </button>
+    <div class="speeds" id="speeds" role="group" aria-label="듣기 속도"></div>
     <p class="tracker-note" id="trackerNote">한 번 다 듣고 따라 읽으면 칸이 하나 채워집니다.</p>
   </section>
 
@@ -650,8 +675,6 @@ select.chip { padding-right: 8px; max-width: 210px; }
   <div class="list" id="list"></div>
 
   <div class="tools">
-    <button class="chip" id="speedBtn" type="button" aria-pressed="false">보통 속도</button>
-    <select class="chip" id="voiceSel" aria-label="원어민 음성 고르기"></select>
     <button class="chip" id="resetBtn" type="button">횟수 지우기</button>
   </div>
 
@@ -682,6 +705,7 @@ select.chip { padding-right: 8px; max-width: 210px; }
 <div class="dock" id="dock">
   <div class="dock-inner">
     <span class="dock-now" id="dockNow"></span>
+    <button class="dock-stop dock-speed" id="dockSpeed" type="button" aria-label="속도 바꾸기"></button>
     <button class="dock-stop" id="dockStop" type="button">그만</button>
   </div>
 </div>
@@ -692,8 +716,6 @@ select.chip { padding-right: 8px; max-width: 210px; }
   "use strict";
 
   var DB = JSON.parse(document.getElementById("dayData").textContent);
-  // 학원 서버에 올릴 때만 채워집니다. 비어 있으면 휴대폰 음성으로 읽습니다.
-  var AUDIO_BASE = "audio";
 
   var ids = Object.keys(DB.days);
 
@@ -838,99 +860,80 @@ select.chip { padding-right: 8px; max-width: 210px; }
   paintCount();
   $("resetBtn").addEventListener("click", function () { setCount(0); });
 
-  // ── 원어민 음성 고르기 ────────────────────────────
-  // 음성 목록은 늦게 도착합니다. 기다리지 않고 재생하면 한국어 음성이
-  // 영어를 읽어 버리므로, 준비될 때까지 미룹니다.
-  var synth = window.speechSynthesis;
-  var voices = [];
-  var chosen = null;
-  var VOICE_KEY = "whale-listen-voice";
+  // ── 음원 ────────────────────────────────────────
+  // 단어·문장마다 음원이 하나씩 있습니다 (미국 남성 목소리, listen/ 폴더).
+  // 한 줄 듣기와 전체 듣기가 같은 음원을 씁니다. 만드는 법: _src/listen/README.md
+  var CLIP_BASE = "../listen/";
 
-  function rank(v) {
-    var n = (v.name || "") + " " + (v.voiceURI || "");
-    var s = 0;
-    if (/natural|neural/i.test(n)) s += 6;
-    if (/enhanced|premium/i.test(n)) s += 5;
-    if (/google/i.test(n)) s += 4;
-    if (/samantha|aria|jenny|ava|siri/i.test(n)) s += 3;
-    if (/en[-_]us/i.test(v.lang || "")) s += 2;
-    else if (/en[-_]gb/i.test(v.lang || "")) s += 1;
-    if (v.localService) s += 1;
-    return s;
-  }
-
-  function pickVoices() {
-    var all = synth ? synth.getVoices() : [];
-    voices = all.filter(function (v) { return /^en(-|_|$)/i.test(v.lang || ""); });
-    voices.sort(function (a, b) { return rank(b) - rank(a); });
-
-    var sel = $("voiceSel");
-    sel.innerHTML = "";
-    if (!voices.length) {
-      $("voiceWarn").hidden = false;
-      $("voiceWarn").textContent =
-        "이 기기에 영어 음성이 없습니다. 휴대폰 설정에서 영어 음성을 내려받으면 소리가 납니다.";
-      sel.hidden = true;
-      return;
+  function clipId(str) {
+    var a = 0xdeadbeef, b = 0x41c6ce57;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761);
+      b = Math.imul(b ^ c, 1597334677);
     }
-    $("voiceWarn").hidden = true;
-    sel.hidden = false;
-
-    var saved = null;
-    try { saved = localStorage.getItem(VOICE_KEY); } catch (e) {}
-    chosen = voices.filter(function (v) { return v.name === saved; })[0] || voices[0];
-
-    voices.forEach(function (v) {
-      var o = document.createElement("option");
-      o.value = v.name;
-      o.textContent = v.name.replace(/^Microsoft |Desktop$| Online \(Natural\)/g, "").trim() || v.name;
-      if (v === chosen) o.selected = true;
-      sel.appendChild(o);
-    });
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return ("0000000" + (b >>> 0).toString(16)).slice(-8) + ("0000000" + (a >>> 0).toString(16)).slice(-8);
   }
+  function clipUrl(i) { return CLIP_BASE + clipId(day.items[i][0]) + ".mp3"; }
 
-  if (synth) {
-    pickVoices();
-    synth.addEventListener && synth.addEventListener("voiceschanged", pickVoices);
-    if ("onvoiceschanged" in synth) synth.onvoiceschanged = pickVoices;
-    // 사파리는 voiceschanged 를 안 쏘는 일이 있어 한 번 더 확인합니다.
-    setTimeout(pickVoices, 900);
-  } else {
-    $("voiceWarn").hidden = false;
-    $("voiceWarn").textContent = "이 브라우저는 소리 읽기를 지원하지 않습니다. 크롬이나 사파리로 열어 주세요.";
-  }
-
-  $("voiceSel").addEventListener("change", function (e) {
-    chosen = voices.filter(function (v) { return v.name === e.target.value; })[0] || chosen;
-    try { localStorage.setItem(VOICE_KEY, e.target.value); } catch (err) {}
-    stop();
-    speakText(chosen ? "Nice to meet you." : "");
-  });
+  // 오늘 것을 미리 받아 두어 다음 줄로 넘어갈 때 끊기지 않게 합니다.
+  var ready = {};
+  (function preload(i) {
+    if (i >= day.items.length || !window.fetch || !window.URL) return;
+    fetch(clipUrl(i)).then(function (r) { return r.ok ? r.blob() : null; })
+      .then(function (b) { if (b) ready[i] = URL.createObjectURL(b); })
+      .catch(function () {})
+      .then(function () { preload(i + 1); });
+  })(0);
 
   // ── 속도 ────────────────────────────────────────
-  // 보통 속도는 원래 빠르기(1배)로 둡니다. 0.9배로 늘리면 목소리가 처져 들립니다.
-  var SPEEDS = [[0.8, "천천히"], [1, "보통 속도"], [1.15, "빠르게"]];
+  // [빠르기, 이름, 줄 사이 쉬는 시간(ms)]
+  var SPEEDS = [[0.75, "천천히", 1500], [1, "보통", 1000], [1.2, "빠르게", 600]];
   var speedIx = 1;
   try {
     var sv = parseInt(localStorage.getItem("whale-listen-speed"), 10);
     if (sv >= 0 && sv < SPEEDS.length) speedIx = sv;
   } catch (e) {}
-  function paintSpeed() {
-    $("speedBtn").textContent = SPEEDS[speedIx][1];
-    $("speedBtn").setAttribute("aria-pressed", speedIx !== 1 ? "true" : "false");
+
+  var player = new Audio();
+  player.preload = "auto";
+  // 재생 중에도 바로 바뀝니다. 새 음원을 넣을 때 1배로 돌아가지 않도록 기본값도 함께 바꿉니다.
+  function applySpeed() {
+    var r = SPEEDS[speedIx][0];
+    player.preservesPitch = player.webkitPreservesPitch = player.mozPreservesPitch = true;
+    player.defaultPlaybackRate = r;
+    player.playbackRate = r;
   }
-  paintSpeed();
-  $("speedBtn").addEventListener("click", function () {
-    speedIx = (speedIx + 1) % SPEEDS.length;
-    try { localStorage.setItem("whale-listen-speed", String(speedIx)); } catch (e) {}
-    paintSpeed();
+  player.addEventListener("loadedmetadata", applySpeed);
+  player.addEventListener("playing", applySpeed);
+
+  var speedBtns = SPEEDS.map(function (s, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = s[1];
+    b.addEventListener("click", function () { setSpeed(i); });
+    $("speeds").appendChild(b);
+    return b;
   });
+  function setSpeed(i) {
+    speedIx = i;
+    try { localStorage.setItem("whale-listen-speed", String(i)); } catch (e) {}
+    speedBtns.forEach(function (b, k) { b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+    $("dockSpeed").textContent = SPEEDS[i][1];
+    applySpeed();
+  }
+  setSpeed(speedIx);
+  $("dockSpeed").addEventListener("click", function () { setSpeed((speedIx + 1) % SPEEDS.length); });
 
   // ── 재생 ────────────────────────────────────────
   var playing = false;   // 전체 듣기가 도는 중인지
   var cursor = -1;
   var soloIx = -1;       // 한 줄만 눌러 듣는 중인 줄
-  var audio = null;      // 학원 서버에 음원이 있을 때만 씁니다
+  var turn = 0;          // 멈추거나 다른 줄로 가면 올라갑니다. 지난 재생의 뒤늦은 신호를 거릅니다.
+  var timer = 0;
+  var synth = window.speechSynthesis;
 
   function markRow(i) {
     rows.forEach(function (r, k) { r.classList.toggle("speaking", k === i); });
@@ -941,13 +944,32 @@ select.chip { padding-right: 8px; max-width: 210px; }
   }
   function dock(up) { $("dock").classList.toggle("up", up); }
 
-  function speakText(text, onEnd) {
-    if (!synth || !text) { if (onEnd) onEnd(); return; }
-    var u = new SpeechSynthesisUtterance(text);
-    if (chosen) { u.voice = chosen; u.lang = chosen.lang; } else { u.lang = "en-US"; }
-    u.rate = SPEEDS[speedIx][0];
-    u.pitch = 1;
-    if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
+  function playLine(i, onEnd) {
+    var my = ++turn, over = false;
+    function finish() { if (over || my !== turn) return; over = true; onEnd(); }
+    function fallback() { if (over || my !== turn) return; over = true; deviceVoice(i, my, onEnd); }
+    player.onended = finish;
+    player.onerror = fallback;
+    player.src = ready[i] || clipUrl(i);
+    applySpeed();
+    var p = player.play();
+    if (p && p.catch) p.catch(fallback);
+  }
+
+  // 음원을 못 받았을 때만(인터넷 끊김 등) 기기에 든 미국 남성 음성으로 대신 읽습니다.
+  function deviceVoice(i, my, onEnd) {
+    if (!synth || !window.SpeechSynthesisUtterance) {
+      stop();
+      $("voiceWarn").hidden = false;
+      $("voiceWarn").textContent = "소리를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.";
+      return;
+    }
+    var us = synth.getVoices().filter(function (v) { return /^en[-_]us/i.test(v.lang || ""); });
+    var u = new SpeechSynthesisUtterance(day.items[i][0]);
+    u.lang = "en-US";
+    u.voice = us.filter(function (v) { return /\b(guy|andrew|brian|christopher|eric|roger|david|mark|alex|aaron|evan|nathan|tom|fred)\b/i.test(v.name); })[0] || us[0] || null;
+    u.rate = SPEEDS[speedIx][0] * 0.85;
+    u.onend = u.onerror = function () { if (my === turn) onEnd(); };
     synth.speak(u);
   }
 
@@ -955,8 +977,10 @@ select.chip { padding-right: 8px; max-width: 210px; }
     playing = false;
     cursor = -1;
     soloIx = -1;
+    turn++;
+    clearTimeout(timer);
+    player.pause();
     if (synth) synth.cancel();
-    if (audio) { audio.pause(); audio = null; }
     markRow(-1);
     dock(false);
     $("playAllLabel").textContent = "전체 듣기";
@@ -970,12 +994,7 @@ select.chip { padding-right: 8px; max-width: 210px; }
     soloIx = i;
     markRow(i);
     dock(true);
-    speakText(day.items[i][0], function () {
-      if (soloIx !== i) return;
-      soloIx = -1;
-      markRow(-1);
-      dock(false);
-    });
+    playLine(i, stop);
   }
 
   function step() {
@@ -988,48 +1007,19 @@ select.chip { padding-right: 8px; max-width: 210px; }
       return;
     }
     markRow(cursor);
-    speakText(day.items[cursor][0], function () {
-      // 단어와 문장 사이에 숨 쉴 틈을 둡니다.
-      setTimeout(step, 420);
+    playLine(cursor, function () {
+      // 듣고 따라 읽을 틈을 둡니다.
+      timer = setTimeout(step, SPEEDS[speedIx][2]);
     });
   }
 
   function playAll() {
     if (playing) { stop(); return; }
-    if (AUDIO_BASE) { playFile(); return; }
+    stop();
     playing = true;
-    cursor = -1;
     dock(true);
     $("playAllLabel").textContent = "그만 듣기";
     step();
-  }
-
-  // 학원 서버에 하루치 mp3 를 올려 두었으면 그것을 씁니다.
-  // Artifact 안에서는 바깥 파일을 못 불러오므로 조용히 휴대폰 음성으로 돌아갑니다.
-  function playFile() {
-    audio = new Audio(AUDIO_BASE.replace(/\/$/, "") + "/" + dayId + ".mp3");
-    audio.playbackRate = SPEEDS[speedIx][0];
-    playing = true;
-    dock(true);
-    $("playAllLabel").textContent = "그만 듣기";
-    $("dockNow").textContent = day.label;
-    audio.addEventListener("ended", function () {
-      var was = count;
-      stop();
-      if (was < 10) setCount(was + 1);
-    });
-    audio.addEventListener("error", function () {
-      audio = null;
-      playing = true;
-      cursor = -1;
-      step();
-    });
-    audio.play().catch(function () {
-      audio = null;
-      playing = true;
-      cursor = -1;
-      step();
-    });
   }
 
   $("playAll").addEventListener("click", playAll);
