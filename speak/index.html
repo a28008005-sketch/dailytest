@@ -1682,19 +1682,21 @@ function openItem(i) {
   renderTarget(it, r.last);
   if (r.last) renderResult(r.last, false); else $('#resBox').hidden = true;
   micIdle();
-  if (!r.tries && (r.heard || 0) < 2) setTimeout(function () { if (S && S.idx === i && !S.res[i].listening) listenTwice(i); }, 380);
+  if (!r.tries && (r.heard || 0) < needHear()) setTimeout(function () { if (S && S.idx === i && !S.res[i].listening) listenTwice(i); }, 380);
 }
 // 처음 읽기 전에는 원어민 소리를 꼭 두 번 듣는다 (그동안 마이크도 데워 둔다)
+// 파닉스·240은 두 번, 520부터는 한 번 듣고 녹음
+function needHear() { var d = S && S.sample ? null : day(); var L = d ? d.L : 'phonics'; return L === 'phonics' || L === 'lv240' ? 2 : 1; }
 async function listenTwice(i) {
   var sess = S, r = S.res[i], it = S.items[i];
   var tok = r.lt = (r.lt || 0) + 1; r.listening = true;
   try { Rec.warm(3000); } catch (e) {}
-  while ((r.heard || 0) < 2 && S === sess && S.idx === i && !Rec.on && r.lt === tok) {
+  while ((r.heard || 0) < needHear() && S === sess && S.idx === i && !Rec.on && r.lt === tok) {
     micIdle();
     var my = speakRun + 1; await speak(it.en);
     if (S !== sess || S.idx !== i || speakRun !== my) break; // 다른 문장으로 넘어가거나 다른 소리를 틀면 멈춘다
     r.heard = (r.heard || 0) + 1; micIdle();
-    if (r.heard < 2) await sleep(500);
+    if (r.heard < needHear()) await sleep(500);
   }
   if (r.lt !== tok) return; // 더 새로 시작한 두 번 듣기가 있다
   r.listening = false;
@@ -1741,9 +1743,10 @@ function micIdle() {
     return;
   }
   var r = S.res[S.idx], h = r.heard || 0;
-  if (!t && h < 2) { // 아직 두 번 다 안 들었다
+  var need = needHear();
+  if (!t && h < need) { // 아직 두 번 다 안 들었다
     b.disabled = true; b.onclick = null; $('#bRetry').disabled = true;
-    $('#micLab').textContent = '👂 잘 듣고 따라 해요 (' + Math.min(2, h + (r.listening ? 1 : 0)) + '/2)' + (r.listening ? '' : ' · 🔊 듣기를 눌러요');
+    $('#micLab').textContent = '👂 잘 듣고 따라 해요' + (need > 1 ? ' (' + Math.min(need, h + (r.listening ? 1 : 0)) + '/' + need + ')' : '') + (r.listening ? '' : ' · 🔊 듣기를 눌러요');
     return;
   }
   b.disabled = false; b.onclick = readTake; $('#bRetry').disabled = false;
@@ -1751,7 +1754,7 @@ function micIdle() {
 }
 $('#bListen').onclick = function () {
   var i = S.idx, r = S.res[i];
-  if (!r.tries && (r.heard || 0) < 2) { listenTwice(i); return; } // 두 번 듣기가 끊겼으면 이어서
+  if (!r.tries && (r.heard || 0) < needHear()) { listenTwice(i); return; } // 두 번 듣기가 끊겼으면 이어서
   speak(S.items[i].en);
 };
 $('#bSlow').onclick = function () { speak(S.items[S.idx].en, { slow: true }); };
