@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>리딩 시범판 문제 검토표</title>
+<meta name="claude:search" content="리딩 학습앱 시범판의 7일치 지문, 35문제, 정답, 근거 문장, 3단계 힌트, 해설, 쉬운 문제를 한 번에 보는 선생님용 검토 문서입니다. 날짜별로 이어진 흰 바탕의 글 중심 화면입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071827);--ink:light-dark(#14202b,#e9f1f7);--main:light-dark(#003c70,#8cc6f2);--sky:light-dark(#dceaf7,#12304a);--line:light-dark(#cfdae3,#2b4358);--mark:light-dark(#ffe59a,#6b5310)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+main{max-width:860px;margin:auto;padding:28px 16px 60px}h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{color:var(--main);font-size:26px;line-height:1.25;margin:52px 0 12px;border-top:4px solid var(--main);padding-top:16px}h3{font-size:18px;margin:0 0 6px}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px}a{color:var(--main);padding:8px 0}.p{background:var(--sky);border-radius:14px;padding:16px 18px}.p p{margin:0 0 10px}sup{color:var(--main);margin-right:2px}
+article{border-top:1px solid var(--line);padding:18px 0}article p{margin:6px 0}mark{background:var(--mark);color:inherit;padding:0 4px;border-radius:4px}b{color:var(--main)}
+</style></head><body><main><h1>리딩 시범판 문제 검토표</h1><p>정답이 들어 있는 선생님용 문서입니다. 학생에게는 앱 주소만 보내 주세요. 노란색이 정답이고, 지문의 작은 숫자는 문장 번호입니다.</p><nav id="nav"></nav><div id="all"></div></main>
+<script src="content.js"></script><script>
+{const A='ABCD',$=i=>document.getElementById(i);
+const op=(L,a)=>L.map((c,i)=>c===a?`<mark>${A[i]}. ${c}</mark>`:`${A[i]}. ${c}`).join(' &nbsp; ');
+$('nav').innerHTML=DAYS.map((D,d)=>`<a href="#d${d+1}">${d+1}일 ${D.title}</a>`).join('');
+$('all').innerHTML=DAYS.map((D,d)=>{let n=0;return `<h2 id="d${d+1}">${d+1}일차 ${D.title} (${D.kind})</h2><p><b>낱말</b> ${D.words.map(w=>w[0]+' '+w[2]).join(', ')}</p><div class="p">`+D.text.map(p=>'<p>'+p.map(t=>`<sup>${++n}</sup>${t}`).join(D.poem?'<br>':' ')+'</p>').join('')+'</div>'+
+D.qs.map((q,i)=>`<article><h3>${i+1}. ${q.q}</h3><p>${op(choicesOf(d,i),q.c[0])}</p><p><b>유형</b> ${q.s} · <b>근거 문장</b> ${q.ev.map(e=>e+1).join(', ')}번</p>${q.h.map((h,k)=>`<p><b>힌트 ${k+1}</b> ${h[0]}<br>${h[1]}</p>`).join('')}<p><b>해설</b> ${q.why}</p><p><b>쉬운 문제</b> ${q.mini[0]} ${q.mini[1]}<br>${op(miniChoicesOf(d,i),q.mini[2][0])}<br>힌트: ${q.mini[3]} ${q.mini[4]}</p></article>`).join('')}).join('')}
+</script></body></html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>미국초중등학력인증시험 리딩</title>
+<meta name="claude:search" content="초등 3~5학년이 하루 한 편씩 7일 동안 영어 지문을 읽는 리딩 학습앱 시범판입니다. 낱말 카드, 지문 읽기, 다섯 문제를 풀고, 틀리면 답 대신 3단계 힌트와 근거 문장 찾기, 쉬운 문제가 나옵니다. 바다 위를 헤엄치는 고래 그림과 7일 학습 지도, 선생님 보기 화면이 있습니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Gothic+A1:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#071827);--ink:light-dark(#14202b,#e9f1f7);--soft:light-dark(#4c5a66,#a9bac7);--line:light-dark(#cfdae3,#2b4358);
+--navy:#003c70;--main:light-dark(#003c70,#8cc6f2);--on:light-dark(#fff,#062036);--sky:light-dark(#dceaf7,#12304a);--panel:light-dark(#fff,#0e2538);
+--gold:#ffc94d;--mark:light-dark(#ffe59a,#6b5310);--ok:light-dark(#0b6b4a,#74d8ae);--okbg:light-dark(#dcf3e8,#123b2e);--warm:light-dark(#a33d12,#ffb590);--warmbg:light-dark(#ffe9de,#48271a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;min-height:44px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.en{font-family:Lexend,"Gothic A1",sans-serif}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:8px;padding:8px max(16px,calc(50vw - 560px))}
+header h1{font-size:18px;line-height:1.3;flex:1}header h1 small{display:block;font-size:13px;font-weight:500;color:#cfe4f6}
+header button{padding:0 14px;border:1px solid #7fa9cc;border-radius:10px;font-size:14px;font-weight:700;flex:none}
+main{max-width:1120px;margin:auto;padding:20px 16px 48px}
+.go{display:block;width:100%;background:var(--main);color:var(--on);border-radius:14px;padding:13px 20px;font-weight:800;font-size:17px}
+.go:disabled{opacity:.4;cursor:default}.alt{border:2px solid var(--main);color:var(--main);border-radius:12px;padding:8px 16px;font-weight:700}
+.soft{color:var(--soft)}.small{font-size:14px}
+/* 첫 화면 */
+.sea{position:relative;height:clamp(230px,36vw,340px);overflow:hidden;background:linear-gradient(#bfe2f7,#eaf6fd 52%);}
+.sea svg{position:absolute;inset:0;width:100%;height:100%}
+#whale{animation:bob 5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(9px)}}
+.map{background:#0c5f98;color:#fff;padding:4px max(16px,calc(50vw - 544px)) 36px}
+.map h2{font-size:clamp(26px,5vw,36px);line-height:1.2}.map>p{margin:6px 0 18px;color:#dcefff}
+.map .go{background:var(--gold);color:#14202b;max-width:420px;margin-bottom:22px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;list-style:none;padding:0;margin:0}
+.days button{width:100%;height:100%;display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:14px;background:#fff;color:#14202b}
+.days button:disabled{background:#0a4f80;color:#c9e1f3;cursor:default}
+.days b{flex:none;width:52px;height:44px;border-radius:10px;display:grid;place-items:center;background:#dceaf7;color:#003c70;font-size:15px}
+.days button:disabled b{background:#083f68;color:#c9e1f3}.days .done b{background:#0b6b4a;color:#fff}
+.days span{line-height:1.35}.days small{display:block;font-size:13px;opacity:.85}
+footer{padding:20px max(16px,calc(50vw - 544px)) 32px;font-size:14px;color:var(--soft)}
+/* 단계 */
+.steps{display:flex;gap:6px;margin-bottom:18px;padding:0;list-style:none}
+.steps li{flex:1;font-size:13px;font-weight:700;color:var(--soft);border-top:5px solid var(--line);padding-top:6px}
+.steps .on{color:var(--main);border-color:var(--main)}.steps .was{border-color:var(--ok)}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin:18px 0}
+.word{background:var(--sky);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.word h3{font-size:24px;line-height:1.2}.word .row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px}
+.word .m{font-weight:500}.word .alt{margin-top:auto;font-size:14px}
+.pass{background:var(--sky);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.pass h2{font-size:clamp(22px,4vw,28px);line-height:1.2;margin-bottom:12px}
+.pass p{font:400 18px/1.85 Lexend,sans-serif;margin-bottom:14px;max-width:36em}.poem p span{display:block}
+.pass .hit{background:var(--mark);border-radius:4px}
+.find p span{cursor:pointer;border-radius:6px;text-decoration:underline dotted 1px;text-underline-offset:6px}.find p span:hover{background:var(--mark)}.find p .no{opacity:.45}
+.duo{display:grid;gap:18px;align-items:start}
+@media(min-width:820px){.duo{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.duo .pass{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+@media(max-width:819px){.duo .pass{max-height:42vh;overflow:auto;padding:14px 16px}.duo .pass.find{max-height:62vh;outline:3px solid var(--gold)}.duo .pass p{font-size:16.5px;line-height:1.75}}
+.ask h3{font:600 20px/1.45 Lexend,sans-serif;margin:6px 0 14px}
+.tag{font-size:14px;font-weight:700;color:var(--main)}
+.opts{display:grid;gap:9px;margin-bottom:14px}
+.opts button{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel);font:500 16px/1.4 Lexend,sans-serif}
+.opts i{font-style:normal;font-weight:700;color:var(--main);flex:none}
+.opts [aria-pressed=true]{border-color:var(--main);background:var(--sky)}.opts .x{opacity:.5;text-decoration:line-through;cursor:default}.opts .o{border-color:var(--ok);background:var(--okbg)}
+.opts button:disabled{cursor:default}
+.box{border-radius:14px;padding:14px 16px;margin-bottom:14px;background:var(--sky)}.box.warm{background:var(--warmbg)}.box.ok{background:var(--okbg)}
+.box strong{display:block;margin-bottom:2px}.warm strong{color:var(--warm)}.ok strong{color:var(--ok)}
+.hints{display:grid;gap:10px;margin:0;padding:0;list-style:none}.hints li{border-left:0}.hints b{color:var(--main);font-size:14px;display:block}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.nums div{background:var(--sky);border-radius:14px;padding:14px;font-size:14px;line-height:1.35}.nums b{display:block;font-size:38px;line-height:1.1;color:var(--main)}
+.title{font-size:clamp(24px,4.5vw,32px);line-height:1.25;margin-bottom:6px}
+.sec{margin-top:30px}.sec h3{font-size:20px;margin-bottom:10px}
+.skill{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}.skill div{height:16px;border-radius:8px;background:var(--line);overflow:hidden}.skill div i{display:block;height:100%;background:var(--main)}
+.list{padding:0;margin:0;list-style:none}.list li{border-bottom:1px solid var(--line);padding:10px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><button id="home" hidden>처음으로</button><h1><span id="app"></span><small>대비 리딩 매일 학습 · 초등 3~5학년 시범판</small></h1><button id="teacher">선생님 보기</button></header>
+<div id="view"></div>
+<script src="content.js"></script>
+<script>
+{
+const KEY='gorae-reading-v1',$=s=>document.querySelector(s),view=$('#view');
+const fresh=()=>({days:{},review:[],flags:[],all:false,ko:false,at:null,cur:null});
+let S=fresh();try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const A='ABCD';let screen='home',pick=null,wipe=false;
+const day=d=>S.days[d]||(S.days[d]={step:'words',res:[],open:{}});
+const isDone=d=>!!(S.days[d]&&S.days[d].doneAt);
+const isOpen=d=>S.all||isDone(d)||d===0||(isDone(d-1)&&S.days[d-1].doneAt<today());
+/* 다시 도전: 막혔던 문제는 다음 날부터 나온다 */
+const due=()=>S.review.filter(r=>S.all||r.since<today());
+const startQ=(d,i,mode)=>{S.cur={d,i,mode,phase:'pick',hints:0,tries:[],miss:[],mt:[]};pick=null};
+
+function passage(d,opt={}){let n=0;const D=DAYS[d];
+  return `<section class="pass${D.poem?' poem':''}${opt.find?' find':''}" id="pass" lang="en" tabindex="0" aria-label="지문"><h2 class="en">${D.title}</h2>`+
+  D.text.map(p=>'<p>'+p.map(t=>{const k=n++,c=(opt.hit||[]).includes(k)?'hit':(opt.miss||[]).includes(k)?'no':'';
+    return `<span class="${c}" data-s="${k}"${opt.find?' role="button" tabindex="0"':''}>${t}</span>`}).join(' ')+'</p>').join('')+'</section>'}
+function steps(now){const L=['낱말','읽기','문제','마무리'];return '<ol class="steps">'+L.map((t,i)=>`<li class="${i<now?'was':i===now?'on':''}"${i===now?' aria-current="step"':''}>${t}</li>`).join('')+'</ol>'}
+
+function home(){
+  const next=DAYS.findIndex((_,d)=>!isDone(d)),r=due().length,ready=next>=0&&isOpen(next),n=DAYS.filter((_,d)=>isDone(d)).length;
+  const go=r?`<button class="go" data-a="review">다시 도전 ${r}문제 풀기</button>`:ready?`<button class="go" data-a="day" data-d="${next}">${next+1}일차 ${S.days[next]?'이어서 하기':'시작하기'}</button>`:'';
+  const head=next<0?'7일 항해를 마쳤어요':ready?`오늘은 ${next+1}일차예요`:'오늘 학습을 마쳤어요';
+  const sub=r?'어제까지 막혔던 문제부터 다시 풀어 봐요. 이번에는 풀 수 있어요.':next<0?(S.review.length?'남은 다시 도전 문제는 내일 열려요.':'끝까지 해낸 자신을 칭찬해 주세요.'):ready?'하루 15분, 낱말 → 읽기 → 다섯 문제 순서로 해요.':`${next+1}일차는 내일 열려요. 푹 쉬고 만나요.`;
+  view.innerHTML=`<div class="sea">${sea(n)}</div><div class="map"><h2>${head}</h2><p>${sub}</p>${go}<ol class="days">`+
+  DAYS.map((D,d)=>`<li><button class="${isDone(d)?'done':''}" data-a="day" data-d="${d}"${isOpen(d)?'':' disabled'}><b>${d+1}일</b><span><span class="en">${isOpen(d)?D.title:'아직 잠겨 있어요'}</span><small>${D.kind}${isDone(d)?' · 완료':''}</small></span></button></li>`).join('')+
+  `</ol></div><footer>이 앱은 고래영어의 자체 학습 자료입니다. 미국 정부나 학교의 공식 시험이 아니며, 학력을 인증하지 않습니다. 기록은 지금 쓰는 기기에만 저장됩니다.</footer>`}
+function sea(n){const x=130+n*42;return `<svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="610" cy="126" r="38" fill="#ffd873"/><g fill="#fff" transform="translate(60 44)"><path d="M70 92q8-30 40-22 20-32 52-6 34-6 34 28z"/><path d="M470 62q6-22 30-16 16-24 40-4 26-4 26 20z"/></g>
+<path d="M0 214q60-26 130-8t150-4 160 6 150-8 210 8v140H0z" fill="#6cb8e2"/>
+<g id="whale"><g transform="translate(${x} 128)"><path d="M150 100q36-6 44-46 6-14-10-16 22-18 34 4 18-20 34 2-20 2-20 20-6 60-64 78z" fill="#003c70"/><path d="M0 92Q0 26 78 24q66 0 100 60 10 30-24 46-40 16-90 12Q2 138 0 92z" fill="#00508f"/><path d="M4 104q60 18 128 2 26-6 44-2-8 22-34 30-36 10-78 8Q12 140 4 104z" fill="#e3f1fb"/><path d="M18 112q40 12 86 6M30 124q34 8 66 4" stroke="#9cc4e2" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M84 112q34 0 44 34-34 4-52-18z" fill="#003c70"/><circle cx="36" cy="84" r="6" fill="#fff"/><circle cx="35" cy="85" r="3.4" fill="#00243f"/><path d="M12 98q12 10 26 4" stroke="#00243f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M70 20q-2-24-22-24M72 20q4-26 24-22M71 18V-14" stroke="#3d9bd1" stroke-width="7" fill="none" stroke-linecap="round"/></g></g>
+<path d="M0 262q70-22 140-4t150-2 150 4 160-6 200 6v90H0z" fill="#2f8cc4"/><path d="M0 304q80-20 160-4t160-2 160 4 160-6 160 6v50H0z" fill="#0c5f98"/></svg>`}
+
+function lesson(){const d=S.at,D=DAYS[d],o=day(d);
+  if(o.step==='words'){const all=D.words.every((_,i)=>(o.open[i]||0)>0);
+    view.innerHTML=`<main>${steps(0)}<h2 class="title">오늘 만날 낱말 다섯 개</h2><p class="soft">예문을 읽고 뜻을 먼저 짐작해 보세요. 그다음 영어 풀이를 열어 확인해요.</p><div class="words">`+
+    D.words.map((w,i)=>{const n=o.open[i]||0;return `<article class="word"><div class="row"><h3 class="en" lang="en">${w[0]}</h3>${'speechSynthesis'in window?`<button class="alt" data-a="say" data-w="${w[0]}" aria-label="${w[0]} 발음 듣기">듣기</button>`:''}</div><p class="en" lang="en">${w[3]}</p>${n>0?`<p class="m en" lang="en">= ${w[1]}</p>`:''}${n>1?`<p class="m">${w[2]}</p>`:''}${n<2?`<button class="alt" data-a="open" data-i="${i}">${n?'한국어 뜻 보기':'영어 풀이 보기'}</button>`:''}</article>`}).join('')+
+    `</div><button class="go" data-a="toread"${all?'':' disabled'}>${all?'지문 읽으러 가기':'다섯 낱말의 풀이를 모두 열어 보세요'}</button></main>`}
+  else if(o.step==='read')view.innerHTML=`<main>${steps(1)}<p class="soft" style="margin-bottom:12px">모르는 낱말이 있어도 멈추지 말고 끝까지 읽어 보세요. 문제를 풀 때 다시 볼 수 있어요.</p>${passage(d)}<button class="go" style="margin-top:18px" data-a="toquiz">다 읽었어요. 문제 풀기</button></main>`;
+  else if(o.step==='quiz')question();
+  else{const c=k=>o.res.filter(r=>r===k).length;
+    view.innerHTML=`<main>${steps(3)}<h2 class="title">${d+1}일차를 마쳤어요</h2><p class="soft">${c('later')?'막힌 문제는 틀린 게 아니라 아직 풀고 있는 문제예요. 내일 다시 만나요.':c('hint')?'힌트를 보고 스스로 답을 찾아냈어요.':'다섯 문제를 모두 혼자 힘으로 풀었어요.'}</p><div class="nums"><div><b>${c('solo')}</b>혼자 힘으로</div><div><b>${c('hint')}</b>힌트로 해결</div><div><b>${c('later')}</b>내일 다시 도전</div></div>${passage(d)}<button class="go" style="margin-top:18px" data-a="home">처음으로</button></main>`}}
+
+function question(){const c=S.cur,D=DAYS[c.d],q=D.qs[c.i],rv=c.mode==='review',P=c.phase;
+  const list=choicesOf(c.d,c.i),mini=P==='mini'||P==='miniok'||P==='minino';
+  const hit=(P==='right'||c.found)?q.ev.filter(e=>P==='right'||c.found===true||e===c.found-1):[];
+  const hints=c.hints&&!mini&&P!=='right'?`<div class="box" id="hints"><div class="bar"><strong>힌트</strong><button class="alt small" data-a="ko">${S.ko?'영어 힌트만 보기':'한국어로도 보기'}</button></div><ol class="hints">`+q.h.slice(0,c.hints).map((h,i)=>`<li><b>${['질문 이해하기','근거 찾기','생각 잇기'][i]}</b><span class="en" lang="en">${h[0]}</span>${S.ko?`<br>${h[1]}`:''}</li>`).join('')+'</ol></div>':'';
+  let body='',top='';
+  if(mini){const L=miniChoicesOf(c.d,c.i),m=q.mini;
+    body=`<div class="box warm"><strong>쉬운 문제로 연습해 봐요</strong>같은 방법으로 푸는 짧은 문제예요. 원래 문제는 ${rv?'선생님과 함께 풀어요.':'내일 다시 만나요.'}</div><p class="en" lang="en" style="font-size:18px">${m[0]}</p><h3 lang="en">${m[1]}</h3>`+
+    opts(L,c.mt,P==='miniok'?m[2][0]:null,P!=='mini')+
+    (P==='mini'&&c.mt.length?`<div class="box"><strong>힌트</strong><span class="en" lang="en">${m[3]}</span><br>${m[4]}</div>`:'')+
+    (P==='mini'?`<button class="go" data-a="mini"${pick===null?' disabled':''}>확인하기</button>`:`<div class="box ${P==='miniok'?'ok':'warm'}" role="status"><strong>${P==='miniok'?'맞았어요':'이 유형은 선생님과 같이 보면 좋겠어요'}</strong>${P==='miniok'?'방금 쓴 방법을 원래 문제에도 써 보세요.':'선생님 보기에 표시해 두었어요.'}</div><button class="go" data-a="next">다음으로</button>`)}
+  else{const guide=P==='evid'?`<div class="box warm" role="status"><strong>${c.miss.length?'그 문장보다 더 가까운 단서가 있어요':'아직 아니에요. 답의 근거를 먼저 찾아봐요'}</strong>지문에서 답을 알려 주는 문장을 눌러 보세요. 찾으면 한 번 더 고를 수 있어요.</div>`:'';top=guide;
+    body=`<h3 lang="en">${q.q}</h3>`+(P==='pick'&&c.found?`<div class="box ok" role="status"><strong>${c.found===true?'이 부분을 함께 읽어 봐요':'좋은 근거를 찾았어요'}</strong>노란색 문장을 다시 읽고, 한 번 더 골라 보세요.</div>`:'')+
+    hints+opts(list,c.tries,P==='right'?q.c[0]:null,P!=='pick')+
+    (P==='right'?`<div class="box ok" role="status"><strong>${c.hints||c.tries.length?'힌트로 답을 찾아냈어요':'혼자 힘으로 풀었어요'}</strong>${q.why}</div><button class="go" data-a="next">다음으로</button>`:
+    `<div class="bar">${c.hints<3?`<button class="alt" data-a="hint">${c.hints?'다음 힌트 보기':'힌트 보기'} (${c.hints}/3)</button>`:'<span class="soft small">힌트를 모두 열었어요</span>'}</div>`+(P==='pick'?`<button class="go" data-a="check"${pick===null?' disabled':''}>확인하기</button>`:''))}
+  view.innerHTML=`<main>${rv?'<h2 class="title">다시 도전</h2>':steps(2)}${top}<div class="duo">${mini?'':passage(c.d,{find:P==='evid',hit,miss:c.miss})}<section class="ask" style="${mini?'max-width:640px':''}"><p class="tag">${rv?`${c.d+1}일차에서 온 문제`:`문제 ${c.i+1} / ${D.qs.length}`} · ${q.s}</p>${body}</section></div></main>`}
+function opts(L,tried,right,lock){return '<div class="opts" lang="en">'+L.map((t,i)=>{const x=tried.includes(i),o=right===t;return `<button data-a="pick" data-i="${i}" class="${o?'o':x?'x':''}" aria-pressed="${pick===i}"${lock||x?' disabled':''}><i>${A[i]}</i>${t}</button>`}).join('')+'</div>'}
+
+function finish(kind){const c=S.cur,id=c.d+'-'+c.i;
+  if(c.mode==='review'){S.review=S.review.filter(r=>r.id!==id);if(kind==='later'&&!S.flags.includes(id))S.flags.push(id);
+    if(kind!=='later')S.flags=S.flags.filter(f=>f!==id);const o=S.days[c.d];if(o){o.again=o.again||{};o.again[c.i]=kind}}
+  else{day(c.d).res[c.i]=kind;if(kind==='later'&&!S.review.some(r=>r.id===id))S.review.push({id,since:today()})}}
+function next(){const c=S.cur;pick=null;
+  if(c.mode==='review'){const r=due()[0];S.cur=null;if(r){const[d,i]=r.id.split('-').map(Number);startQ(d,i,'review')}else screen='home';return}
+  const o=day(c.d);if(c.i+1<DAYS[c.d].qs.length)startQ(c.d,c.i+1,'quiz');else{o.step='done';o.doneAt=o.doneAt||today();S.cur=null}}
+
+function teacher(){const done=Object.keys(S.days).filter(d=>S.days[d].res.length),sk={};
+  done.forEach(d=>S.days[d].res.forEach((r,i)=>{const s=DAYS[d].qs[i].s,k=sk[s]||(sk[s]=[0,0]);k[1]++;if(r==='solo')k[0]++}));
+  const name={solo:'혼자',hint:'힌트',later:'막힘'},qn=id=>{const[d,i]=id.split('-').map(Number);return `<li><strong>${d+1}일차 ${i+1}번 · ${DAYS[d].qs[i].s}</strong><br><span class="en" lang="en">${DAYS[d].qs[i].q}</span></li>`};
+  view.innerHTML=`<main><h2 class="title">선생님 보기</h2><p class="soft">이 기기에서 학습한 기록입니다. 정답은 이 화면에 나오지 않습니다.</p>
+  <section class="sec"><h3>함께 봐 줄 문제</h3>${S.flags.length?`<ul class="list">${S.flags.map(qn).join('')}</ul>`:'<p class="soft">아직 없습니다. 다음 날 다시 풀어도 막히거나, 쉬운 문제도 두 번 틀리면 여기에 표시됩니다.</p>'}</section>
+  <section class="sec"><h3>유형별로 혼자 푼 비율</h3>${Object.keys(sk).length?Object.entries(sk).map(([s,k])=>`<div class="skill"><span>${s}</span><div><i style="width:${k[0]/k[1]*100}%"></i></div><b>${k[0]}/${k[1]}</b></div>`).join(''):'<p class="soft">첫 문제를 풀면 나타납니다.</p>'}</section>
+  <section class="sec"><h3>날짜별 결과</h3>${done.length?'<ul class="list">'+done.map(d=>{const o=S.days[d];return `<li><strong>${+d+1}일차 <span class="en">${DAYS[d].title}</span></strong> <span class="soft small">${o.doneAt||'진행 중'}</span><br>${o.res.map((r,i)=>`${i+1}번 ${name[r]}${o.again&&o.again[i]?(o.again[i]==='later'?'→또 막힘':'→해결'):''}`).join(' · ')}</li>`}).join('')+'</ul>':'<p class="soft">아직 학습한 날이 없습니다.</p>'}</section>
+  <section class="sec"><h3>설정</h3><div class="bar" style="justify-content:flex-start"><button class="alt" data-a="all" aria-pressed="${S.all}">${S.all?'하루에 하나씩 열기로 돌아가기':'검토용으로 7일 모두 열기'}</button><button class="alt" data-a="wipe">${wipe?'정말 지울까요? 한 번 더 누르면 지워집니다':'이 기기의 기록 지우기'}</button></div></section></main>`}
+
+function draw(top){save();$('#home').hidden=screen==='home';$('#teacher').hidden=screen!=='home';
+  ({home,lesson,teacher,review:question})[screen]();if(top)scrollTo(0,0)}
+function evidence(k){const c=S.cur,q=DAYS[c.d].qs[c.i];if(c.phase!=='evid'||c.miss.includes(k))return;
+  if(q.ev.includes(k)){c.found=k+1;c.phase='pick'}else{c.miss.push(k);c.hints=Math.max(c.hints,Math.min(3,c.miss.length+1));if(c.miss.length>=3){c.found=true;c.phase='pick'}}
+  pick=null;keep(()=>draw());if(c.phase==='pick')$('.ask').scrollIntoView({block:innerWidth<820?'center':'nearest'})}
+/* 다시 그려도 지문의 스크롤 위치를 지킨다 */
+function keep(f){const y=$('#pass')?$('#pass').scrollTop:0;f();if($('#pass'))$('#pass').scrollTop=y}
+const act={
+  home(){screen='home';draw(1)},
+  day(b){const d=+b.dataset.d;if(!isOpen(d))return;S.at=d;day(d);screen='lesson';if(day(d).step==='quiz'&&!(S.cur&&S.cur.mode==='quiz'&&S.cur.d===d))resume(d);pick=null;draw(1)},
+  review(){const r=due()[0];if(!r)return;const[d,i]=r.id.split('-').map(Number);if(!(S.cur&&S.cur.mode==='review'&&S.cur.d===d&&S.cur.i===i))startQ(d,i,'review');screen='review';draw(1)},
+  say(b){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(b.dataset.w);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}},
+  open(b){const o=day(S.at),i=b.dataset.i;o.open[i]=(o.open[i]||0)+1;draw()},
+  toread(){day(S.at).step='read';draw(1)},
+  toquiz(){day(S.at).step='quiz';resume(S.at);draw(1)},
+  pick(b){pick=+b.dataset.i;keep(()=>draw())},
+  ko(){S.ko=!S.ko;keep(()=>draw())},
+  hint(){S.cur.hints=Math.min(3,S.cur.hints+1);keep(()=>draw());$('#hints').scrollIntoView({block:'nearest'})},
+  check(){const c=S.cur,q=DAYS[c.d].qs[c.i];if(pick===null)return;
+    if(choicesOf(c.d,c.i)[pick]===q.c[0]){c.phase='right';finish(c.hints||c.tries.length?'hint':'solo')}
+    else{c.tries.push(pick);if(c.tries.length>1){c.phase='mini';finish('later')}else{c.phase='evid';c.hints=Math.max(1,c.hints)}}
+    pick=null;keep(()=>draw());if(c.phase!=='right')scrollTo(0,0)},
+  mini(){const c=S.cur,m=DAYS[c.d].qs[c.i].mini;if(pick===null)return;
+    if(miniChoicesOf(c.d,c.i)[pick]===m[2][0])c.phase='miniok';
+    else{c.mt.push(pick);if(c.mt.length>1){c.phase='minino';const id=c.d+'-'+c.i;if(!S.flags.includes(id))S.flags.push(id)}}
+    pick=null;draw()},
+  next(){next();draw(1)},
+  all(){S.all=!S.all;draw()},
+  wipe(){if(wipe){S=fresh();wipe=false}else wipe=true;draw()}
+};
+function resume(d){const n=day(d).res.filter(Boolean).length;if(n>=DAYS[d].qs.length){day(d).step='done';day(d).doneAt=day(d).doneAt||today()}else startQ(d,n,'quiz')}
+view.addEventListener('click',e=>{const s=e.target.closest('.find [data-s]');if(s)return evidence(+s.dataset.s);
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.dataset.a!=='wipe')wipe=false;
+  const sel=`[data-a="${b.dataset.a}"]`+(b.dataset.i?`[data-i="${b.dataset.i}"]`:'');act[b.dataset.a](b);const f=view.querySelector(sel);if(f)f.focus({preventScroll:true})});
+view.addEventListener('keydown',e=>{const s=e.target.closest('.find [data-s]');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();evidence(+s.dataset.s)}});
+$('#home').onclick=act.home;$('#teacher').onclick=()=>{screen='teacher';wipe=false;draw(1)};
+$('#app').textContent=APP_NAME;draw();
+}
+</script>
+</body>
+</html>
