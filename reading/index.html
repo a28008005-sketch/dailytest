@@ -6,6 +6,13 @@
 <meta name="claude:search" content="초등 3~5학년이 하루 한 편씩 7일 동안 영어 지문을 읽는 리딩 학습앱 시범판입니다. 낱말 카드, 지문 읽기, 다섯 문제를 풀고, 틀리면 답 대신 3단계 힌트와 근거 문장 찾기, 쉬운 문제가 나옵니다. 바다 위를 헤엄치는 고래 그림과 7일 학습 지도, 선생님 보기 화면이 있습니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#003c70">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="미국초중등 리딩">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Gothic+A1:wght@400;500;700;800&display=swap">
 <style>
@@ -41,6 +48,7 @@ main{max-width:1120px;margin:auto;padding:20px 16px 48px}
 .days button:disabled b{background:#083f68;color:#c9e1f3}.days .done b{background:#0b6b4a;color:#fff}
 .days span{line-height:1.35}.days small{display:block;font-size:13px;opacity:.85}
 footer{padding:20px max(16px,calc(50vw - 544px)) 32px;font-size:14px;color:var(--soft)}
+.inst{background:#fff;color:#14202b;border-radius:16px;padding:16px;margin-bottom:22px;max-width:560px}.inst h3{font-size:19px;line-height:1.35;margin-bottom:4px}.inst ol{margin:8px 0;padding-left:1.4em}.inst .go{background:#003c70;color:#fff;margin:12px 0 0}.inst .addr{font-size:14px;overflow-wrap:anywhere;user-select:all;background:#dceaf7;border-radius:8px;padding:8px 10px;margin-top:10px}
 /* 단계 */
 .steps{display:flex;gap:6px;margin-bottom:18px;padding:0;list-style:none}
 .steps li{flex:1;font-size:13px;font-weight:700;color:var(--soft);border-top:5px solid var(--line);padding-top:6px}
@@ -87,6 +95,12 @@ const fresh=()=>({days:{},review:[],flags:[],all:false,ko:false,at:null,cur:null
 let S=fresh();try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const UA=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),android=/Android/i.test(UA),inKakao=/KAKAOTALK/i.test(UA),
+  inApp=inKakao||/NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(UA),hosted=/(^|\.)(github\.io|whalejinju\.kr)$|^localhost$/.test(location.hostname);
+let prompter=null,added=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompter=e;if(screen==='home')draw()});
+addEventListener('appinstalled',()=>{prompter=null;added=true;if(screen==='home')draw()});
+if(hosted&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const A='ABCD';let screen='home',pick=null,wipe=false;
 const day=d=>S.days[d]||(S.days[d]={step:'words',res:[],open:{}});
 const isDone=d=>!!(S.days[d]&&S.days[d].doneAt);
@@ -106,9 +120,19 @@ function home(){
   const go=r?`<button class="go" data-a="review">다시 도전 ${r}문제 풀기</button>`:ready?`<button class="go" data-a="day" data-d="${next}">${next+1}일차 ${S.days[next]?'이어서 하기':'시작하기'}</button>`:'';
   const head=next<0?'7일 항해를 마쳤어요':ready?`오늘은 ${next+1}일차예요`:'오늘 학습을 마쳤어요';
   const sub=r?'어제까지 막혔던 문제부터 다시 풀어 봐요. 이번에는 풀 수 있어요.':next<0?(S.review.length?'남은 다시 도전 문제는 내일 열려요.':'끝까지 해낸 자신을 칭찬해 주세요.'):ready?'하루 15분, 낱말 → 읽기 → 다섯 문제 순서로 해요.':`${next+1}일차는 내일 열려요. 푹 쉬고 만나요.`;
-  view.innerHTML=`<div class="sea">${sea(n)}</div><div class="map"><h2>${head}</h2><p>${sub}</p>${go}<ol class="days">`+
+  view.innerHTML=`<div class="sea">${sea(n)}</div><div class="map"><h2>${head}</h2><p>${sub}</p>${install()}${go}<ol class="days">`+
   DAYS.map((D,d)=>`<li><button class="${isDone(d)?'done':''}" data-a="day" data-d="${d}"${isOpen(d)?'':' disabled'}><b>${d+1}일</b><span><span class="en">${isOpen(d)?D.title:'아직 잠겨 있어요'}</span><small>${D.kind}${isDone(d)?' · 완료':''}</small></span></button></li>`).join('')+
   `</ol></div><footer>이 앱은 고래영어의 자체 학습 자료입니다. 미국 정부나 학교의 공식 시험이 아니며, 학력을 인증하지 않습니다. 기록은 지금 쓰는 기기에만 저장됩니다.</footer>`}
+/* 휴대폰 홈 화면에 바로가기 설치.
+   안드로이드는 설치 창을 바로 띄우고, 아이폰은 그런 창이 없어 방법을 보여 준다. 카카오톡 같은 앱 안의 화면은 설치가 안 되어 바깥 브라우저로 보낸다. */
+function install(){
+  if(!hosted||added||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)return added?'<div class="inst"><h3>설치했어요</h3><p>이제 홈 화면의 고래 아이콘을 눌러 들어오세요.</p></div>':'';
+  const box=(h,b)=>`<section class="inst" id="inst"><h3>${h}</h3>${b}</section>`,addr=`<p class="addr">${location.href.split(/[?#]/)[0]}</p>`;
+  if(inKakao||(inApp&&!ios))return box(`먼저 ${ios?'Safari로':'크롬으로'} 열어 주세요`,`<p>지금은 ${inKakao?'카카오톡':'다른 앱'} 안의 화면이라 바로가기를 설치할 수 없어요.</p><button class="go" data-a="outside">${ios?'Safari로':'크롬으로'} 열기</button>`);
+  if(inApp)return box('먼저 Safari로 열어 주세요',`<p>화면의 메뉴(⋯ 또는 공유)에서 <b>Safari로 열기</b>를 누르거나, 아래 주소를 복사해 Safari에 붙여 넣으세요.</p>${addr}`);
+  if(ios)return box('휴대폰에 바로가기 설치하기','<ol><li>화면 아래나 위의 <b>공유 버튼</b>(네모에서 위로 나가는 화살표)을 눌러요. 안 보이면 <b>⋯</b>를 먼저 눌러요.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 눌러요.</li><li><b>추가</b>를 누르고, 홈 화면의 고래 아이콘으로 들어와요.</li></ol><p class="small">아이폰은 설치한 앱에 기록이 따로 저장돼요. 1일차를 시작하기 전에 설치해 주세요.</p>');
+  if(prompter)return box(`${android?'휴대폰':'이 기기'}에 바로가기 설치하기`,'<p>한 번만 설치하면 다음부터 아이콘을 눌러 바로 들어올 수 있어요.</p><button class="go" data-a="install">바로가기 설치하기</button>');
+  return android?box('휴대폰에 바로가기 설치하기','<ol><li>브라우저 메뉴(크롬은 오른쪽 위 <b>⋮</b>, 삼성 인터넷은 아래 <b>≡</b>)를 눌러요.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요.</li><li>홈 화면의 고래 아이콘으로 들어와요.</li></ol>'):''}
 function sea(n){const x=130+n*42;return `<svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <circle cx="610" cy="126" r="38" fill="#ffd873"/><g fill="#fff" transform="translate(60 44)"><path d="M70 92q8-30 40-22 20-32 52-6 34-6 34 28z"/><path d="M470 62q6-22 30-16 16-24 40-4 26-4 26 20z"/></g>
 <path d="M0 214q60-26 130-8t150-4 160 6 150-8 210 8v140H0z" fill="#6cb8e2"/>
@@ -186,6 +210,8 @@ const act={
     if(miniChoicesOf(c.d,c.i)[pick]===m[2][0])c.phase='miniok';
     else{c.mt.push(pick);if(c.mt.length>1){c.phase='minino';const id=c.d+'-'+c.i;if(!S.flags.includes(id))S.flags.push(id)}}
     pick=null;draw()},
+  install(){if(!prompter)return;const p=prompter;prompter=null;p.prompt();p.userChoice.then(r=>{if(r.outcome==='accepted')added=true;draw()}).catch(()=>draw())},
+  outside(){const u=location.href.split(/[?#]/)[0];location.href=inKakao?'kakaotalk://web/openExternal?url='+encodeURIComponent(u):'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end'},
   next(){next();draw(1)},
   all(){S.all=!S.all;draw()},
   wipe(){if(wipe){S=fresh();wipe=false}else wipe=true;draw()}
