@@ -1310,15 +1310,17 @@ var Rec = {
     return '';
   },
   start: function () {
-    this.pcm = []; this.chunks = []; this.on = true; this.t0 = Date.now(); this.peak = 0;
-    var mt = this.mime(), self = this;
+    this.pcm = []; this.chunks = []; this.on = true; this.t0 = Date.now(); this.peak = 0; this.mrT = 0;
+    var mt = this.mime(), self = this, ok;
+    this.started = new Promise(function (r) { ok = r; setTimeout(r, 700); });
     if (mt !== null) {
       try {
         this.mr = new MediaRecorder(this.stream, mt ? { mimeType: mt, audioBitsPerSecond: 32000 } : undefined);
         this.mr.ondataavailable = function (e) { if (e.data && e.data.size) self.chunks.push(e.data); };
+        this.mr.onstart = function () { self.mrT = Date.now(); ok(); };
         this.mr.start();
-      } catch (e) { this.mr = null; }
-    }
+      } catch (e) { this.mr = null; ok(); }
+    } else ok();
   },
   stop: function () {
     var self = this; this.on = false;
@@ -1329,7 +1331,8 @@ var Rec = {
         if (cutE && (!cut || (cut.b - cut.a < 0.4 * (cutE.b - cutE.a) && meanP(probs, cutE) < 0.5))) cut = cutE; // AI 가 아이 목소리를 놓친 것 같으면 소리 크기로
         var wav = cut ? wav16k(x.subarray(cut.a, cut.b)) : null;
         var blob = self.chunks.length ? new Blob(self.chunks, { type: (self.chunks[0].type || 'audio/webm') }) : null;
-        done({ wav: wav, clip: blob || wav, cut: cut ? [cut.a / 16000, cut.b / 16000] : null, sec: (Date.now() - self.t0) / 1000, peak: self.peak, frames: self.pcm.length,
+        var off = blob && self.mrT ? Math.max(0, (self.mrT - self.t0) / 1000) : 0; // 원본 녹음은 이만큼 늦게 시작했다
+        done({ wav: wav, clip: blob || wav, off: off, cut: cut ? [cut.a / 16000, cut.b / 16000] : null, sec: (Date.now() - self.t0) / 1000, peak: self.peak, frames: self.pcm.length,
           noisy: !!(cut && cut.noisy), vad: !!probs });
       };
       if (self.mr && self.mr.state !== 'inactive') { self.mr.onstop = finish; try { self.mr.stop(); } catch (e) { finish(); } }
@@ -1438,34 +1441,35 @@ function deadMic(take) {
   return (inAppBrowser() ? '카톡·앱 안 화면은 마이크가 안 돼요. 화면 위 주황 버튼으로 ' + (ios ? 'Safari' : '크롬') + '에서 열어 주세요.'
     : '마이크가 막혀 있어요. 통화·녹음 앱과 블루투스 이어폰을 끄고, ' + (ios ? '설정 → Safari → 마이크를 "허용"' : '크롬 → 설정 → 사이트 설정 → 마이크를 "허용"') + '으로 바꿔 주세요.') + diag;
 }
-function recordOnce(btn, lab, eq, pulse, whale, maxSec) {
+function recordOnce(btn, lab, eq, pulse, whale, maxSec, talk) {
   return new Promise(function (resolve) {
-    var heard = false, quietSince = 0, stopped = false, t0 = Date.now(), bars = [], quietMs = maxSec <= 6 ? 700 : 850, loudN = 0, vpk = 0, noisyMsg = false;
+    // 대화는 아이가 생각하며 쉬어도 끊지 않는다 (1.6초), 읽기는 0.7~0.9초
+    var heard = false, quietSince = 0, speechAt = 0, stopped = false, t0 = Date.now(), bars = [], quietMs = talk ? 1600 : maxSec <= 6 ? 700 : 900, loudN = 0, vpk = 0, noisyMsg = false;
     eq.innerHTML = ''; for (var b = 0; b < 13; b++) { var i = document.createElement('i'); eq.appendChild(i); bars.push(i); }
-    eq.hidden = false; btn.disabled = false; btn.classList.add('on'); lab.textContent = '듣고 있어요… 다 말하면 멈춰요';
+    eq.hidden = false; btn.disabled = false; btn.classList.add('on'); lab.textContent = '🎤 잠깐만요…';
     if (whale) setWhale(whale, 'listen');
     if (Rec.ctx && Rec.ctx.state !== 'running') { try { Rec.ctx.resume(); } catch (e) {} }
-    Rec.start(); sfx('tap');
+    Rec.start(); Rec.started.then(function () { if (!stopped && !noisyMsg) lab.textContent = '듣고 있어요… 다 말하면 멈춰요'; sfx('tap'); });
     var hist = [];
     var tick = setInterval(function () {
       var lv = Rec.level, now = Date.now(), nz = Rec.noise, thr = Math.min(0.12, Math.max(0.02, nz * 3.2));
       pulse.style.setProperty('--lv', String(1 + Math.min(0.45, lv * 5)));
       hist.push(lv); if (hist.length > bars.length) hist.shift();
       bars.forEach(function (bar, k) { var v = hist[(k + hist.length) % hist.length] || 0; bar.style.height = Math.max(6, Math.min(34, 6 + v * 260 * (0.6 + 0.4 * Math.sin(k + now / 90)))) + 'px'; });
-      if (!heard) { loudN = lv > thr ? loudN + 1 : 0; if (loudN >= 2) heard = true; } // 쾅 같은 짧은 소리는 말 시작으로 치지 않는다
+      if (!heard) { loudN = lv > thr ? loudN + 1 : 0; if (loudN >= 2) { heard = true; speechAt = now; } } // 쾅 같은 짧은 소리는 말 시작으로 치지 않는다
       if (heard) {
         if (lv > vpk) vpk = lv;
-        var qthr = Math.max(0.015, nz * 2, vpk * 0.18);
+        var qthr = Math.max(0.015, nz * 2, vpk * (talk ? 0.1 : 0.18));
         if (lv > qthr) quietSince = 0; else if (!quietSince) quietSince = now;
       }
       if (!noisyMsg && nz > 0.04) { noisyMsg = true; lab.textContent = '주변이 시끄러워요! 휴대폰을 입 가까이(한 뼘) 대고 말해요'; }
-      if ((heard && quietSince && now - quietSince > quietMs) || now - t0 > maxSec * 1000 || (!heard && now - t0 > 7000)) end();
+      if ((heard && quietSince && now - quietSince > quietMs && (!talk || now - speechAt > 1200)) || now - t0 > maxSec * 1000 || (!heard && now - t0 > 7000)) end();
     }, 70);
     function end() {
       if (stopped) return; stopped = true; clearInterval(tick); btn.onclick = null;
       btn.classList.remove('on'); pulse.style.removeProperty('--lv'); eq.hidden = true;
       if (whale) setWhale(whale, 'think');
-      Rec.stop().then(resolve);
+      setTimeout(function () { Rec.stop().then(resolve); }, 250); // 끝소리(-s, -t)가 잘리지 않게 조금 더 담는다
     }
     btn.onclick = function () { if (Date.now() - t0 > 1000) end(); }; // 두 번 연달아 눌러도 바로 멈추지 않게
   });
@@ -2136,11 +2140,11 @@ async function talkTake() {
   Rec.prepare(); Rec.starting = true; $('#tLab').textContent = '🎤 마이크 켜는 중…';
   try { await Rec.ready(); Rec.starting = false; } catch (e) { Rec.starting = false; $('#tLab').textContent = '마이크를 쓸 수 없어요. 마이크 사용을 "허용"해 주세요'; return; }
   stopAudio(); var sess = S, k = S.tIdx, t = S.talk[k], b = $('#tMic'), P = pairs()[k];
-  var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 12);
+  var take = await recordOnce(b, $('#tLab'), $('#tEq'), $('#tPulse'), null, 15, true);
   if (S !== sess || S.tIdx !== k) return;
   var dm2 = deadMic(take);
   if (dm2 || !take.wav) { tIdle(); $('#tLab').textContent = dm2 || (P.ask ? '목소리가 안 들렸어요. 조금 더 크게 물어봐요!' : '목소리가 안 들렸어요. 조금 더 크게 대답해요!'); return; }
-  t.tries++; t.best = { clip: take.clip, wav: take.wav, cut: take.cut }; t.sent = false; // 마지막에 한 녹음을 쓴다
+  t.tries++; t.best = { clip: take.clip, wav: take.wav, cut: take.cut, off: take.off || 0 }; t.sent = false; // 마지막에 한 녹음을 쓴다
   b.disabled = true; $('#tLab').textContent = CHEER[(k + t.tries) % CHEER.length]; sfx('good'); setWhale('#talkW', 'cheer'); praise(P.ask ? 'ask' : 'good');
   await sleep(450); if (S !== sess || S.tIdx !== k) return;
   turnDone(k);
@@ -2209,7 +2213,8 @@ async function kidBuf(dec, best) {
   if (best.clip && best.clip !== best.wav) {
     try {
       var b = await decodeTo(dec, best.clip);
-      if (b && b.duration > 0.3) return best.cut ? trimBuf(dec, b, best.cut[0] - 0.12, best.cut[1] + 0.12) : b;
+      var o = best.off || 0; // 원본 녹음이 늦게 켜진 만큼 자르는 자리를 당긴다
+      if (b && b.duration > 0.3) return best.cut ? trimBuf(dec, b, best.cut[0] - o - 0.15, best.cut[1] - o + 0.2) : b;
     } catch (e) {}
   }
   return decodeTo(dec, best.wav);

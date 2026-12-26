@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   // 지금 영상은 제미나이로 만든 가상의 사람(AI)이다. 선생님이 찍은 영상으로 바꾸면 값을 2로 적는다 (AI 표시가 사라진다).
-  var CLIPS = { m: 1, p: 1, b: 1, s: 1, z: 1, sh: 1, aa: 1, iy: 1, uw: 1, ow: 1, r: 1 };
+  var CLIPS = { r: 1, m: 1, p: 1, b: 1, s: 1, z: 1, sh: 1, aa: 1, iy: 1, uw: 1, ow: 1 };
   var NAME = { 'æ': 'ae', 'ɛ': 'eh', 'ɪ': 'ih', 'i': 'iy', 'ɑ': 'aa', 'ʌ': 'uh', 'ə': 'ax', 'ɔ': 'ao', 'ʊ': 'oo', 'u': 'uw', 'eɪ': 'ey', 'aɪ': 'ay', 'oʊ': 'ow', 'aʊ': 'aw', 'ɔɪ': 'oy', 'ɝ': 'er', 'ɚ': 'axr', 'θ': 'th', 'ð': 'dh', 'ʃ': 'sh', 'ʒ': 'zh', 'ŋ': 'ng', 'ɹ': 'r', 'ɡ': 'g', 'tʃ': 'ch', 'dʒ': 'jh', 'j': 'y' };
   function name(ph) { return ph.map(function (p) { return NAME[p] || p; }).join('-'); }
 
