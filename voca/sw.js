@@ -8,13 +8,14 @@
  * - 글꼴·라이브러리·아이콘은 보관본을 먼저 쓴다. 바뀔 일이 거의 없기 때문이다.
  * - 학원 서버(로그인·진도 저장)는 절대 보관하지 않는다. 항상 실제 서버로 간다.
  */
-var VERSION = 'whaley-2026-11-19-voyage';
+var VERSION = 'whaley-2026-12-27-set1';
 var SHELL = [
   './',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  '../shared/pad.js'
 ];
 var LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js',
@@ -34,7 +35,8 @@ self.addEventListener('install', function (event) {
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== VERSION; })
+    return Promise.all(keys.filter(function (k) { return k.indexOf('whaley-') === 0 && k !== VERSION; }) // 같은 주소의 다른 앱(스피킹 채점기 120MB 등) 보관함은 지우지 않는다
+     
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
@@ -47,13 +49,16 @@ function pageKey(url) {
 function fromNetworkFirst(request) {
   var key = pageKey(new URL(request.url));
   // 브라우저 임시 보관(최대 10분)을 건너뛰고 늘 서버에 새 버전이 있는지 물어본다 → 고친 내용이 바로 보인다
-  return fetch(request, { cache: 'no-cache' }).then(function (res) {
+  var net = fetch(request, { cache: 'no-cache' }).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
       caches.open(VERSION).then(function (c) { c.put(key, copy); });
     }
     return res;
-  }).catch(function () {
+  });
+  // 와이파이가 느려 4초 넘게 걸리면 보관본을 먼저 보여 준다 (새 파일은 받는 대로 저장)
+  var slow = new Promise(function (ok) { setTimeout(ok, 4000); }).then(function () { return caches.match(key); }).then(function (hit) { return hit || net; });
+  return Promise.race([net, slow]).catch(function () {
     return caches.match(key).then(function (hit) {
       return hit || new Response('<h2 style="font-family:sans-serif;text-align:center;margin-top:40vh">인터넷에 연결한 뒤 다시 열어 주세요</h2>',
         { headers: { 'Content-Type': 'text/html; charset=utf-8' } });

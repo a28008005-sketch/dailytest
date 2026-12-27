@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "고래 학습패드 · 고래영어",
+  "short_name": "고래 학습패드",
+  "description": "번호 한 번으로 웨일리 보카·스피킹·센텐스카드를 여는 학원 태블릿용 첫 화면",
+  "lang": "ko",
+  "start_url": "./?source=app",
+  "scope": "../",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#003C70",
+  "theme_color": "#003C70",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

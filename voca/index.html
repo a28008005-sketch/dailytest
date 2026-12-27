@@ -1,5 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="theme-color" content="#0A3A63"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=goldwhale"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=goldwhale"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="웨일리 보카"></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="theme-color" content="#0A3A63"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=set1"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=set1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="웨일리 보카"></head><body>
 <title>웨일리 보카</title>
+<script src="../shared/pad.js"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&display=swap">
 
@@ -1624,11 +1625,12 @@ a.sb-entry{text-decoration:none}
     useEffect(function () {
       if (!running) return;
       dl.current = performance.now() + rem.current * 1000;
-      var fired = false, lastWhole = -1;
+      var fired = false, lastWhole = -1, shown = -1;
       var tick = function () {
         var l = (dl.current - performance.now()) / 1000;
         rem.current = Math.max(0, l);
-        setLeft(Math.max(0, l));
+        // 화면은 1초에 10번만 다시 그린다 (예전에는 60번 그려서 태블릿이 뜨거워지고 버벅였다)
+        var q = Math.ceil(l * 10); if (q !== shown) { shown = q; setLeft(Math.max(0, l)); }
         var w = Math.ceil(l);
         if (w !== lastWhole && w <= 5 && w > 0) { lastWhole = w; SFX.tick(); }
         if (l <= 0) { if (!fired) { fired = true; exp.current && exp.current(); } return; }
@@ -4336,8 +4338,16 @@ nextRef.current = function () {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(pending), keepalive: true
       }).catch(function () {});
+      pending = null;
     }, 1500);
   };
+  // 문제를 풀자마자 앱을 닫거나 학습패드로 나가도 마지막 진도가 빠지지 않게
+  window.addEventListener('pagehide', function () {
+    if (!pending) return;
+    clearTimeout(timer);
+    var body = JSON.stringify(pending); pending = null;
+    try { fetch(API + '/api/voca/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {}); } catch (e) {}
+  });
 
   function clearSession() {
     window.whalePointsCache = null;

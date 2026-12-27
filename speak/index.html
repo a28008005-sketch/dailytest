@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#a9dcf7">
 <link rel="manifest" href="manifest.webmanifest?v=3">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=set1">
+<script src="../shared/pad.js"></script>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=set1">
 <meta name="apple-mobile-web-app-title" content="웨일리 스피킹">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -533,7 +534,7 @@ details.pick summary::-webkit-details-marker{display:none}
     </div>
 
     <div class="card install" id="installBox" hidden>
-      <div class="extra"><div class="o"><img src="icons/icon-192.png?v=3" alt="" style="width:48px;height:48px;border-radius:14px"></div><div style="flex:1"><b>휴대폰에 앱으로 설치하기</b><span id="installHow">홈 화면에서 바로 열 수 있어요</span></div></div>
+      <div class="extra"><div class="o"><img src="icons/icon-192.png?v=set1" alt="" style="width:48px;height:48px;border-radius:14px"></div><div style="flex:1"><b>휴대폰에 앱으로 설치하기</b><span id="installHow">홈 화면에서 바로 열 수 있어요</span></div></div>
       <button class="b3 wide sm" type="button" id="bInstall" style="margin-top:12px">📲 설치하기</button>
     </div>
 
@@ -1100,6 +1101,13 @@ function phoneScorerDead(why) {
   Object.keys(cb).forEach(function (k) { cb[k]({ success: false, error: 'local-dead' }); });
   phoneNote();
 }
+// 홈 화면에 둔 채 다른 앱으로 1분 넘게 나가 있으면 채점기를 내려 메모리(약 400MB)를 돌려준다. 돌아오면 다시 켠다
+var hideT = 0;
+document.addEventListener('visibilitychange', function () {
+  clearTimeout(hideT);
+  if (document.hidden) hideT = setTimeout(function () { if (document.hidden && !S) phoneScorerStop(); }, 60000);
+  else if (!S && me && !SAMPLE && !PS.w && PS.cached && !PS.hwDone && !$('#vHome').hidden) phoneScorerStart();
+});
 function phoneScorerStart() {
   if (PS.w || PS.failed || !window.Worker || !window.WebAssembly || !phoneScorerOk()) return;
   // 채점기가 아직 휴대폰에 없는데 모바일 데이터(LTE)면 120MB를 받지 않고 서버로 채점한다 (데이터 요금·느림)

@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#003C70">
+<meta name="robots" content="noindex">
+<title>고래 학습패드 · 고래영어</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<script src="../shared/pad.js"></script>
+<style>
+:root{--navy:#003C70;--gold:#ffc531;--ink:#12304f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{font-family:"Jua",system-ui,"Noto Sans KR",sans-serif;color:var(--ink);background:#7cc8ee url(../speak/img/bg-sea-hd.webp) center bottom/cover no-repeat fixed;user-select:none;-webkit-user-select:none;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.screen{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px}
+/* 번호 화면 */
+.gate{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center;width:min(980px,100%)}
+.intro{text-align:center;color:#fff;text-shadow:0 2px 10px rgba(0,40,90,.6)}
+.intro img{width:min(250px,30vh);cursor:default;filter:drop-shadow(0 10px 12px rgba(0,40,90,.3))}
+.intro h1{font-weight:400;font-size:46px;margin:12px 0 4px}
+.intro p{display:inline-block;margin:6px 0 0;font-size:23px;background:var(--navy);border-radius:999px;padding:11px 24px;text-shadow:none}
+.padbox{background:#fff;border-radius:34px;padding:24px;box-shadow:0 18px 44px rgba(0,40,90,.3);max-width:440px;width:100%;justify-self:center}
+.dots{display:flex;justify-content:center;gap:12px;margin-bottom:8px}
+.dots i{width:62px;height:62px;border-radius:18px;background:#e9f3fb;display:grid;place-items:center;font-style:normal;font-size:30px;color:var(--navy)}
+.dots i.on{background:#cfe6fa}
+.msg{min-height:30px;text-align:center;font-size:19px;color:#d23a2a;margin:4px 0 8px}
+.msg.ok{color:#33648f}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{height:min(74px,11.5vh);border:0;border-radius:20px;background:#eef6fd;font-size:31px;color:var(--navy);box-shadow:0 4px 0 #cadff0}
+.keys button:active{transform:translateY(3px);box-shadow:0 1px 0 #cadff0}
+.keys .fn{font-size:20px;background:#fff3d2;box-shadow:0 4px 0 #f0d68f}
+.names{display:grid;gap:10px}
+.names button{padding:18px;border:0;border-radius:20px;background:var(--gold);font-size:26px;box-shadow:0 5px 0 #d79a07}
+.names .back{background:#eef6fd;font-size:19px;box-shadow:none;padding:12px}
+/* 앱 고르기 */
+.menu{width:min(1120px,100%)}
+.hi{display:flex;align-items:center;gap:16px;background:#fff;border-radius:28px;padding:14px 20px;box-shadow:0 10px 28px rgba(0,40,90,.22)}
+.hi b{font-weight:400;font-size:31px}
+.hi small{display:block;font-size:18px;color:#557394}
+.hi .sp{flex:1}
+.done{border:0;border-radius:20px;background:var(--navy);color:#fff;font-size:22px;padding:17px 24px;box-shadow:0 5px 0 #00233f}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:24px}
+.app{position:relative;border:0;border-radius:34px;background:#fff;padding:20px 18px 22px;box-shadow:0 12px 0 var(--d),0 22px 34px rgba(0,40,90,.26);text-align:center}
+.app:active{transform:translateY(7px);box-shadow:0 5px 0 var(--d)}
+.app img{width:100%;max-width:min(230px,34vh);border-radius:24%;display:block;margin:0 auto 12px}
+.app b{display:block;font-weight:400;font-size:31px}
+.app span{display:block;font-size:18px;color:#557394;margin-top:3px}
+.app em{position:absolute;right:50%;transform:translateX(50%);bottom:-22px;white-space:nowrap;font-style:normal;font-size:18px;background:#1f9d57;color:#fff;border-radius:999px;padding:8px 14px}
+.foot{position:fixed;right:14px;bottom:10px;font-size:14px;color:#fff;text-shadow:0 1px 4px rgba(0,30,70,.8);padding:10px}
+.inst{position:fixed;left:14px;bottom:14px;border:0;border-radius:18px;background:var(--gold);padding:14px 20px;font-size:19px;box-shadow:0 4px 0 #d79a07}
+/* 선생님 창 */
+.sheet{position:fixed;inset:0;background:rgba(0,25,55,.6);display:grid;place-items:center;padding:20px;z-index:9}
+.sheet>div{background:#fff;border-radius:28px;padding:26px;max-width:460px;width:100%}
+.sheet h2{font-weight:400;margin:0 0 8px;font-size:26px}
+.sheet p{margin:0 0 14px;font-size:17px;line-height:1.55;color:#46617d}
+.sheet button{width:100%;border:0;border-radius:18px;padding:16px;font-size:20px;margin-top:8px;background:#eef6fd}
+.sheet .go{background:var(--navy);color:#fff}
+@media (orientation:portrait){.gate{grid-template-columns:1fr;gap:18px}.intro img{width:min(190px,20vh)}.intro h1{font-size:38px;margin-top:4px}.menu{max-width:680px}}
+@media (max-width:640px){.apps{grid-template-columns:1fr;gap:20px}.app{display:grid;grid-template-columns:92px 1fr;column-gap:16px;text-align:left;align-items:center;padding:14px}.app img{width:92px;margin:0;grid-row:1/3}.app b{align-self:end;font-size:26px}.app span{align-self:start}.hi{flex-wrap:wrap}.hi b{font-size:25px}.done{font-size:19px;padding:13px 18px}}
+@media (orientation:landscape) and (max-height:620px){.app b{font-size:25px}.app span{font-size:15px}.intro h1{font-size:34px}.dots i{height:46px}.padbox{padding:14px 20px}.hi{padding:9px 16px}.apps{margin-top:16px}}
+</style>
+</head>
+<body>
+<main class="screen" id="gate">
+  <div class="gate">
+    <div class="intro"><img id="whale" src="../arcade/img/whale_happy.webp" alt="웨일리" draggable="false"><h1>고래 학습패드</h1><p>출결 번호 4자리를 눌러 주세요</p></div>
+    <div class="padbox">
+      <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+      <div class="keys" id="keys"></div>
+      <div class="names" id="names" hidden></div>
+    </div>
+  </div>
+</main>
+<main class="screen" id="menu" hidden>
+  <div class="menu">
+    <div class="hi"><div><b id="hiName"></b><small id="hiBook"></small></div><div class="sp"></div><button class="done" id="bDone" type="button">👋 다 했어요 · 다음 친구</button></div>
+    <div class="apps">
+      <button class="app" data-app="voca" style="--d:#e39a12" type="button"><img src="../voca/icons/icon-512.png?v=set1" alt=""><b>웨일리 보카</b><span>단어 외우기</span><em hidden>오늘 했어요 ✓</em></button>
+      <button class="app" data-app="speak" style="--d:#6a2fc9" type="button"><img src="../speak/icons/icon-512.png?v=set1" alt=""><b>웨일리 스피킹</b><span>소리 내어 읽기</span><em hidden>오늘 했어요 ✓</em></button>
+      <button class="app" data-app="cards" style="--d:#d3392c" type="button"><img id="cardImg" src="../cards/icons/icon-512.png?v=set1" alt=""><b id="cardName">센텐스카드</b><span id="cardSub">서바이벌 도전</span></button>
+    </div>
+  </div>
+</main>
+<button class="inst" id="inst" type="button" hidden>📲 이 태블릿에 설치</button>
+<div class="foot">고래영어학원 초전캠퍼스</div>
+<div class="sheet" id="sheet" hidden><div>
+  <h2>선생님 메뉴</h2>
+  <p id="sheetInfo"></p>
+  <button class="go" id="shPrep" type="button">스피킹 채점기 미리 받기 (약 120MB)</button>
+  <button id="shOff" type="button">이 기기를 학습패드에서 빼기</button>
+  <button id="shClose" type="button">닫기</button>
+</div></div>
+<script>
+var API = 'https://hello-world.a28008005.workers.dev';
+var LV = { Phonics: 'phonics', '240': 'lv240', '520': 'lv520', '860': 'lv860', '1240': 'lv1240', '1680': 'lv1680' };
+var $ = function (s) { return document.querySelector(s); };
+var pin = '', busy = false, me = null, last = Date.now(), run = 0;
+function sget(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function sset(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function lget(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function lset(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} }
+function today() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function post(path, body) {
+  var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 15000);
+  return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c ? c.signal : undefined })
+    .then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (j) { clearTimeout(t); return j; });
+}
+/* ── 번호 ── */
+function msg(t, ok) { $('#msg').textContent = t || ''; $('#msg').className = 'msg' + (ok ? ' ok' : ''); }
+function draw() { [].forEach.call($('#dots').children, function (el, i) { el.textContent = pin[i] ? '●' : ''; el.className = pin[i] ? 'on' : ''; }); }
+function gate() { run++; WhalePad.clear(); me = null; pin = ''; busy = false; draw(); msg(''); $('#names').hidden = true; $('#keys').hidden = false; $('#menu').hidden = true; $('#gate').hidden = false; }
+['1', '2', '3', '4', '5', '6', '7', '8', '9', '모두 지움', '0', '지우기'].forEach(function (k) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = k; if (k.length > 1) b.className = 'fn';
+  b.onclick = function () {
+    if (busy) return; msg('');
+    if (k === '지우기') pin = pin.slice(0, -1); else if (k === '모두 지움') pin = ''; else if (pin.length < 4) pin += k;
+    draw(); if (pin.length === 4 && k.length === 1) login();
+  };
+  $('#keys').appendChild(b);
+});
+function login(extra) {
+  var my = ++run, p4 = pin; busy = true; msg('찾는 중…', true);
+  post('/api/sv/login', Object.assign({ phone4: p4 }, extra || {})).then(function (j) {
+    if (my !== run) return;
+    if (j && j.success && j.name) {
+      return post('/api/voca/login', { phone4: p4, name: j.name }).then(function (v) { if (my === run) enter(j, v && v.success ? v : null); });
+    }
+    busy = false;
+    if (j && j.choices && j.choices.length) {
+      msg('내 이름을 눌러 주세요', true); var box = $('#names'); box.innerHTML = ''; box.hidden = false; $('#keys').hidden = true;
+      j.choices.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.textContent = c.name + (c.grade ? ' (' + c.grade + ')' : ''); b.onclick = function () { if (!busy) login({ studentId: c.id }); }; box.appendChild(b); });
+      var back = document.createElement('button'); back.type = 'button'; back.className = 'back'; back.textContent = '번호 다시 누르기'; back.onclick = gate; box.appendChild(back);
+      return;
+    }
+    pin = ''; draw(); msg((j && j.error) || '인터넷 연결을 확인해 주세요');
+  });
+}
+/* 한 번 들어오면 세 앱이 모두 이 학생으로 열리게 각 앱의 자리에 이름을 적어 준다 */
+function enter(j, v) {
+  WhalePad.clear(); lset('pad.device', '1');
+  var code = String(j.code || (v && v.code) || ''), book = j.book || null, lv = (v && v.levelId) || (book && LV[book.level]) || '';
+  me = { name: j.name, code: code, book: book }; sset('pad.me', me);
+  lset('speak.me', { name: j.name, code: code });
+  if (lv) {
+    var sid = 'code-' + code; lset('swv.code', code);
+    lset('swv.profile', { studentId: sid, name: j.name, levelId: lv }); lset('swv.students', [{ studentId: sid, name: j.name, levelId: lv, lastSeen: today() }]);
+    if (v && v.progress) lset('swv.progress.' + sid, v.progress);
+  }
+  menu();
+}
+/* ── 앱 고르기 ── */
+function mark(app, on) { $('[data-app="' + app + '"] em').hidden = !on; }
+function menu() {
+  busy = false; last = Date.now(); $('#gate').hidden = true; $('#menu').hidden = false;
+  var b = me.book, ph = !!(b && b.level === 'Phonics');
+  $('#hiName').textContent = me.name + ', 반가워요!';
+  $('#hiBook').textContent = b ? '지금 교재 · ' + (ph ? '파닉스' : b.level) + ' Vol.' + b.vol + (b.unit ? ' · Unit ' + b.unit : '') : '오늘 할 공부를 골라 주세요';
+  $('#cardImg').src = '../cards/icons/' + (ph ? 'phonics-' : '') + 'icon-512.png?v=set1'; $('#cardName').textContent = ph ? '파닉스카드' : '센텐스카드';
+  var pr = lget('swv.progress.code-' + me.code), t = today(), who = me.code;
+  mark('voca', !!(pr && pr.lastDate === t)); mark('speak', false);
+  post('/api/speak/history', { code: me.code }).then(function (h) { if (me && me.code === who) mark('speak', !!(h && h.success && h.stats && h.stats.today)); });
+}
+[].forEach.call(document.querySelectorAll('.app'), function (el) {
+  el.onclick = function () {
+    var a = el.dataset.app, b = me.book, ph = b && b.level === 'Phonics';
+    if (a === 'cards') { sset('sv.hand', { me: { name: me.name, code: me.code }, book: b }); location.href = '../cards/' + (ph ? 'phonics' : 'survival') + '.html?app=1' + (b ? '&lv=' + b.level + '&v=' + b.vol : ''); return; }
+    location.href = '../' + a + '/';
+  };
+});
+$('#bDone').onclick = gate;
+/* 3분 동안 만지지 않으면 다음 친구를 위해 처음 화면으로 */
+addEventListener('pointerdown', function () { last = Date.now(); }, true);
+setInterval(function () { if (me && Date.now() - last > 180000) gate(); }, 5000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden && me && Date.now() - last > 180000) gate(); });
+addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); }); // 뒤로 가기로 돌아와도 새로 그린다
+/* ── 선생님 메뉴: 고래를 2초 누르고 있기 ── */
+(function () {
+  var t = 0, w = $('#whale'), off = function () { clearTimeout(t); };
+  w.addEventListener('pointerdown', function () { t = setTimeout(open, 2000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { w.addEventListener(n, off); });
+  w.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  var U = ['../speak/model/model.int8.onnx.part0', '../speak/model/model.int8.onnx.part1'], K = ['../speak/model/model.int8.onnx.part0', '../speak/model/model.int8.onnx.part1'];
+  function have() { return caches.open('whale-scorer-v1').then(function (c) { return Promise.all(K.map(function (u) { return c.match(u); })); }).then(function (r) { return r.every(Boolean); }).catch(function () { return false; }); }
+  function open() {
+    $('#sheet').hidden = false; $('#sheetInfo').textContent = '확인하는 중…';
+    have().then(function (ok) { $('#sheetInfo').textContent = ok ? '스피킹 채점기가 이 태블릿에 준비돼 있어요. 점수가 바로 나와요.' : '스피킹 채점기가 아직 없어요. 와이파이에서 한 번 받아 두면 수업 중에 기다리지 않아요.'; $('#shPrep').hidden = ok; });
+  }
+  $('#shPrep').onclick = async function () {
+    var b = this; b.disabled = true;
+    try {
+      var c = await caches.open('whale-scorer-v1');
+      for (var i = 0; i < U.length; i++) {
+        b.textContent = '받는 중… (' + (i + 1) + '/' + U.length + ') 화면을 켜 두세요';
+        if (await c.match(K[i])) continue;
+        var r = await fetch(U[i]); if (!r.ok) throw 0; var buf = await r.arrayBuffer();
+        await c.put(K[i], new Response(buf, { headers: { 'Content-Type': 'application/octet-stream' } }));
+      }
+      b.hidden = true; $('#sheetInfo').textContent = '다 받았어요! 이제 점수가 바로 나와요.';
+    } catch (e) { $('#sheetInfo').textContent = '받지 못했어요. 와이파이를 확인하고 다시 눌러 주세요.'; }
+    b.disabled = false; b.textContent = '스피킹 채점기 미리 받기 (약 120MB)';
+  };
+  $('#shOff').onclick = function () { gate(); try { localStorage.removeItem('pad.device'); } catch (e) {} $('#sheetInfo').textContent = '학습패드에서 뺐어요. 다시 번호로 들어오면 학습패드로 쓰여요.'; };
+  $('#shClose').onclick = function () { $('#sheet').hidden = true; };
+})();
+/* ── 설치 ── */
+(function () {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  var d = null; addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); d = e; $('#inst').hidden = false; });
+  $('#inst').onclick = function () { if (d) { d.prompt(); d.userChoice.then(function () { d = null; $('#inst').hidden = true; }); } };
+  addEventListener('appinstalled', function () { $('#inst').hidden = true; });
+})();
+me = sget('pad.me'); if (me && me.name) menu(); else gate();
+</script>
+</body>
+</html>
