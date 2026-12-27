@@ -242,9 +242,8 @@ details.more .opt{margin-top:10px}
         <div class="opt"><span>범위</span><div class="seg" id="oUnit"></div></div>
         <div class="opt" id="ansOpt"><span>정답</span><div class="seg" id="oAns"></div></div>
         <div class="opt" id="viewOpt"><span>카드 보기</span><div class="seg" id="oView"></div></div>
-        <details class="more"><summary>선생님 설정 (생각 시간 · 카드 순서)</summary>
+        <details class="more"><summary>선생님 설정 (생각 시간)</summary>
           <div class="opt"><span>생각 시간 (대답이 없을 때 최대)</span><div class="seg" id="oThink"></div></div>
-          <div class="opt"><span>카드 순서</span><div class="seg" id="oOrder"></div></div>
         </details>
         <button class="go" id="goBtn">▶ 서바이벌 시작<small>시작하면 전체화면으로 바뀝니다 · 스페이스바 멈춤 · ← → 이전/다음</small></button>
       </div>
@@ -283,7 +282,7 @@ var LS = { get: function (k, d) { try { var v = localStorage.getItem('phs.' + k)
            set: function (k, v) { try { localStorage.setItem('phs.' + k, JSON.stringify(v)); } catch (e) {} } };
 var THINK_DEF = { 'Phonics': 3 };
 var sel = { lv: 'Phonics', vol: 1 };
-var opt = { unit: 0, think: LS.get('think', 0), ans: LS.get('ans', 'show'), order: LS.get('order', 'seq'), mode: LS.get('mode', 'practice'), cam: 'top', view: LS.get('view', 'both') };
+var opt = { unit: 0, think: LS.get('think', 0), ans: LS.get('ans', 'show'), order: 'seq' /* 파닉스 인쇄 카드와 같은 순서(교재 순서)로만 진행 */, mode: LS.get('mode', 'practice'), cam: 'top', view: LS.get('view', 'both') };
 function ansMode() { return opt.mode === 'real' ? 'hide' : opt.ans; }  // 실전 녹화는 정답을 보여 주지 않고 바로 다음 카드로
 function viewMode() { return opt.mode === 'real' ? 'both' : opt.view; } // 녹화 영상은 항상 그림 + 영어 단어
 var me = null; // { name, code } — 학습패드를 여러 아이가 함께 쓰므로 열 때마다 4자리로 들어옵니다
@@ -332,7 +331,6 @@ function renderHome() {
   seg('#oUnit', [[0, 'Vol 전체'], [1, 'Unit 1'], [2, 'Unit 2'], [3, 'Unit 3'], [4, 'Unit 4']], 'unit', renderPanel);
   seg('#oThink', [[0, '레벨 기본(' + THINK_DEF[sel.lv] + '초)'], [3, '3초'], [5, '5초'], [8, '8초']], 'think', renderPanel);
   seg('#oAns', [['show', '보여 주고 읽어 주기'], ['hide', '숨기기 (실전)']], 'ans', renderPanel);
-  seg('#oOrder', [['seq', '교재 순서'], ['rand', '섞기']], 'order');
   seg('#oView', [['both', '그림 + 단어'], ['pic', '그림만'], ['word', '단어만']], 'view');
   seg('#oMode', [['practice', '연습'], ['real', '🎥 실전 녹화']], 'mode', function () { renderMode(); renderPanel(); });
   renderMode(); renderMe();
