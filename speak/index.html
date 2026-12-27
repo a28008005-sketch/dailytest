@@ -41,6 +41,7 @@ body{background:#bfe6fb;color:var(--ink);font-family:var(--f-b);word-break:keep-
 body:before{content:"";position:fixed;inset:0;z-index:-2;background:url(img/bg-sea-hd.webp) center bottom/cover no-repeat,#bfe6fb}
 body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.18) 60%,rgba(255,255,255,.35) 100%)}
 .bubbles{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+body.study .bubbles{display:none}body.study .card,body.study .lbar{backdrop-filter:none;-webkit-backdrop-filter:none}body.study .lbar{background:rgba(214,240,253,.97)} /* 공부하는 동안은 화면 꾸미기를 쉬어 휴대폰이 버벅이지 않게 */
 .bubbles i{position:absolute;bottom:-30px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.9),rgba(255,255,255,.15) 45%,rgba(255,255,255,.05));animation:rise linear infinite}
 @keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx,20px),-110vh);opacity:0}}
 button,input,select{font:inherit;color:inherit}
@@ -818,6 +819,7 @@ function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false;
 function todayStr() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 function show(id) {
   if (id === 'vCard' && typeof phoneScorerStop === 'function') phoneScorerStop(); // 꾸미기 화면은 그림이 많아 채점기를 내려 둔다
+  document.body.classList.toggle('study', id === 'vRead' || id === 'vTalk');
   ['vLogin', 'vHome', 'vMake', 'vRead', 'vTalk', 'vDone', 'vCard'].forEach(function (v) { $('#' + v).hidden = v !== id; }); window.scrollTo(0, 0);
   $$('#' + id + ' [data-me]').forEach(function (el) { setWhale(el, el.dataset.st || el.getAttribute('data-whaley')); }); // 꾸민 캐릭터가 바로 보이게
 }
@@ -1090,6 +1092,14 @@ function phoneScorerStop() {
   try { PS.w.terminate(); } catch (e) {}
   PS.w = null; PS.ready = false; PS.p = 0;
 }
+// 채점기가 죽거나 멈추면 바로 내리고, 기다리던 문장도 모두 곧장 서버로 보낸다 (문장마다 25초씩 기다리지 않게)
+function phoneScorerDead(why) {
+  PS.failed = true; PS.ready = false; PS.err = why;
+  try { PS.w.terminate(); } catch (e) {}
+  PS.w = null; var cb = PS.cb; PS.cb = {};
+  Object.keys(cb).forEach(function (k) { cb[k]({ success: false, error: 'local-dead' }); });
+  phoneNote();
+}
 function phoneScorerStart() {
   if (PS.w || PS.failed || !window.Worker || !window.WebAssembly || !phoneScorerOk()) return;
   // 채점기가 아직 휴대폰에 없는데 모바일 데이터(LTE)면 120MB를 받지 않고 서버로 채점한다 (데이터 요금·느림)
@@ -1103,7 +1113,7 @@ function phoneScorerStart() {
     else if (m.type === 'fail') { PS.failed = true; PS.ready = false; PS.err = m.error; phoneNote(); }
     else if (m.type === 'result' && PS.cb[m.id]) { var f = PS.cb[m.id]; delete PS.cb[m.id]; f(m.r); }
   };
-  PS.w.onerror = function (ev) { PS.failed = true; PS.ready = false; PS.err = 'worker: ' + (ev && (ev.message || ev.filename) || ''); phoneNote(); };
+  PS.w.onerror = function (ev) { phoneScorerDead('worker: ' + (ev && (ev.message || ev.filename) || '')); };
   PS.w.postMessage({ type: 'load' }); phoneNote();
 }
 function wavToFloat(buf) { // encodeWav 가 만든 16kHz 16비트 WAV (머리 44바이트)
@@ -1111,25 +1121,24 @@ function wavToFloat(buf) { // encodeWav 가 만든 16kHz 16비트 WAV (머리 44
   for (var i = 0; i < n; i++) out[i] = v.getInt16(44 + i * 2, true) / 32768;
   return out;
 }
-function kidBusy() {
-  return Rec.on || (player && !player.paused) || !!(S && S.res && S.res.some(function (r) { return r.listening; }));
-}
 var PSQ = Promise.resolve();
 function phoneAssess(wavBlob, ref) {
   var job = PSQ.then(async function () {
-    var t0 = Date.now(); while (kidBusy() && Date.now() - t0 < 8000) await sleep(150); // 녹음·듣기가 끝날 때까지 (최대 8초)
+    var t0 = Date.now(); while (Rec.on && Date.now() - t0 < 8000) await sleep(100); // 녹음 중에만 비켜 준다 (예전에는 다음 문장 듣기까지 기다려서 점수가 8초씩 늦었다)
     return phoneAssess1(wavBlob, ref);
   });
-  PSQ = job.then(function () { return sleep(250); }, function () {});
+  PSQ = job.then(function () { return sleep(50); }, function () {});
   return job;
 }
 function phoneAssess1(wavBlob, ref) {
+  if (!PS.w) return Promise.resolve({ success: false, error: 'local-dead' });
   return wavBlob.arrayBuffer().then(function (buf) {
     return new Promise(function (resolve) {
+      if (!PS.w) return resolve({ success: false, error: 'local-dead' });
       var id = ++PS.n, wave = wavToFloat(buf);
       PS.cb[id] = resolve;
       PS.w.postMessage({ type: 'assess', id: id, wave: wave, ref: ref }, [wave.buffer]);
-      setTimeout(function () { if (PS.cb[id]) { delete PS.cb[id]; resolve({ success: false, error: 'timeout' }); } }, 25000);
+      setTimeout(function () { if (PS.cb[id]) { delete PS.cb[id]; resolve({ success: false, error: 'timeout' }); phoneScorerDead('timeout'); } }, 25000);
     });
   });
 }
@@ -1267,23 +1276,34 @@ var Rec = {
     var self = this;
     if (!this.ctx || this.ctx.state === 'closed') this.prepare();
     var src = this.src = this.ctx.createMediaStreamSource(this.stream); // 붙잡아 두지 않으면 휴대폰이 중간에 연결을 치워 버린다
-    this.proc = this.ctx.createScriptProcessor(2048, 1, 1);
+    var wk = await this.worklet();
+    this.proc = wk || this.ctx.createScriptProcessor(2048, 1, 1);
     // 100Hz 아래(차 소리·에어컨·책상 울림)는 말소리가 아니라서 걸러 낸다
     var hp = this.hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = 0.7;
-    this.proc.onaudioprocess = function (e) {
-      var d = e.inputBuffer.getChannelData(0), s = 0;
+    var feed = function (d) {
+      var s = 0;
       for (var i = 0; i < d.length; i += 2) s += d[i] * d[i];
       var lv = self.level = Math.sqrt(s / (d.length / 2)); self.tick = Date.now(); if (lv > 1e-6) self.alive = Date.now();
-      if (self.on) { self.pcm.push(new Float32Array(d)); if (lv > self.peak) self.peak = lv; }
+      if (self.on) { self.pcm.push(d); if (lv > self.peak) self.peak = lv; }
       else if (lv > 1e-6) {
         // 녹음하지 않는 동안 주변 소음 크기를 계속 잰다 (조용해지면 빨리, 시끄러워지면 천천히 따라간다)
         self.noise = lv < self.noise ? self.noise * 0.85 + lv * 0.15 : self.noise * 0.98 + lv * 0.02;
         if (self.noise < 0.002) self.noise = 0.002;
       }
     };
+    if (wk) wk.port.onmessage = function (e) { if (self.proc === wk) feed(e.data); };
+    else this.proc.onaudioprocess = function (e) { feed(new Float32Array(e.inputBuffer.getChannelData(0))); };
     src.connect(hp); hp.connect(this.proc); this.proc.connect(this.ctx.destination);
     this.wired = true;
     await this.resumeCtx();
+  },
+  // 소리 전용 줄(AudioWorklet)에서 녹음한다. 못 쓰는 휴대폰이거나 1.5초 안에 준비가 안 되면 null → 예전 방식
+  worklet: async function () {
+    var c = this.ctx; if (this.noWk || !c.audioWorklet || !window.AudioWorkletNode) return null;
+    try {
+      if (!c.whaleRec) await Promise.race([c.audioWorklet.addModule('rec-worklet.js').then(function () { c.whaleRec = 1; }), sleep(1500)]);
+      return c.whaleRec ? new AudioWorkletNode(c, 'whale-rec', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] }) : null;
+    } catch (e) { this.noWk = true; return null; }
   },
   // 소리 장치 켜기를 기다리되, 아이폰에서 영영 대답이 없을 수 있어 1초까지만 기다린다
   resumeCtx: async function () {
@@ -1295,7 +1315,7 @@ var Rec = {
   ready: async function () {
     await this.init();
     if (await this.warm(1500)) return true;
-    this.reset = true; await this.init();   // 1.5초 넘게 소리 처리가 멈춰 있으면 그때 새로 연결
+    this.noWk = true; this.reset = true; await this.init();   // (새 녹음 방식이 안 맞는 휴대폰일 수 있으니 예전 방식으로) 1.5초 넘게 소리 처리가 멈춰 있으면 그때 새로 연결
     return await this.warm(2000);
   },
   // 마이크에서 실제 소리(아주 작은 잡음이라도)가 들어올 때까지 기다린다
@@ -1449,8 +1469,8 @@ function deadMic(take) {
 }
 function recordOnce(btn, lab, eq, pulse, whale, maxSec, talk) {
   return new Promise(function (resolve) {
-    // 대화는 아이가 생각하며 쉬어도 끊지 않는다 (1.6초), 읽기는 0.7~0.9초
-    var heard = false, quietSince = 0, speechAt = 0, stopped = false, t0 = Date.now(), bars = [], quietMs = talk ? 1600 : maxSec <= 6 ? 700 : 900, loudN = 0, vpk = 0, noisyMsg = false;
+    // 대화는 아이가 생각하며 쉬어도 끊지 않는다 (1.6초), 읽기는 0.6~0.9초
+    var heard = false, quietSince = 0, speechAt = 0, stopped = false, t0 = Date.now(), bars = [], quietMs = talk ? 1600 : maxSec <= 6 ? 600 : 900, loudN = 0, vpk = 0, noisyMsg = false;
     eq.innerHTML = ''; for (var b = 0; b < 13; b++) { var i = document.createElement('i'); eq.appendChild(i); bars.push(i); }
     eq.hidden = false; btn.disabled = false; btn.classList.add('on'); lab.textContent = '🎤 잠깐만요…';
     if (whale) setWhale(whale, 'listen');
@@ -1713,6 +1733,7 @@ function openItem(i) {
   $('#coachSay').textContent = r.tries ? '한 번 더 하면 더 좋아질 거예요!' : COACH_FIRST[i % COACH_FIRST.length];
   setWhale('#coachW', 'happy');
   renderTarget(it, r.last);
+  var nx = S.items[i + 1], nu = nx && nativeClip(nx.en); if (nu) setTimeout(function () { fetch(nu).catch(function () {}); }, 1200); // 다음 문장 소리를 미리 받아 둔다
   if (r.last) renderResult(r.last, false); else $('#resBox').hidden = true;
   micIdle();
   if (!r.tries && (r.heard || 0) < needHear()) setTimeout(function () { if (S && S.idx === i && !S.res[i].listening) listenTwice(i); }, 380);
@@ -1878,6 +1899,7 @@ async function readTake() {
   if (!matchMedia('(min-width:900px) and (orientation:landscape)').matches) setTimeout(function () { $('#resBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
 
   var p = (async function () {
+    var j = null, local = (async function () {
     var j = null;
     // 채점기가 휴대폰에 있고 켜지는 중이면 조금 기다린다 (서버보다 훨씬 빠르다)
     if (!PS.ready && PS.w && !PS.failed && PS.cached) await waitPhoneReady(20000);
@@ -1886,13 +1908,20 @@ async function readTake() {
       if (!(j && (j.success || j.error === 'no-speech'))) j = null; // 사전에 없는 단어 등 → 서버로
       else if (j.error === 'no-speech' && take.peak > 0.05) j = null; // 크게 말했는데 못 알아들으면 서버에도 물어본다
     }
-    for (var t = 0; t < 3 && !(j && (j.success || j.error === 'no-speech')); t++) {
-      if (t) await sleep(t * 4000); // 채점 서버가 자고 있으면 깨어나는 데 시간이 걸린다
-      try {
-        var r = await fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code) + '&ref=' + encodeURIComponent(it.en), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav });
-        j = await r.json();
-      } catch (e) { j = null; }
+    return j;
+    })().catch(function () { return null; });
+    // 휴대폰 채점이 9초 안에 안 끝나면 서버에도 함께 물어보고 먼저 온 점수를 쓴다
+    var got = null; local.then(function (x) { got = x; });
+    j = await Promise.race([local, sleep(9000).then(function () { return null; })]);
+    for (var t = 0; t < 3 && !(j && (j.success || j.error === 'no-speech')); t++) { // 채점 서버가 자고 있으면 깨어나는 데 시간이 걸린다
+      if (t) await Promise.race([sleep(t * 4000), local.then(function (x) { return x || sleep(t * 4000); })]);
+      if (got) { j = got; break; }
+      var web = fetch(API + '/api/speak/assess?code=' + encodeURIComponent(me.code) + '&ref=' + encodeURIComponent(it.en), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav })
+        .then(function (r) { return r.json(); }).catch(function () { return null; });
+      j = await Promise.race([web, local.then(function (x) { return x || web; })]);
+      if (got && !(j && j.success)) j = got;
     }
+    if (!(j && (j.success || j.error === 'no-speech'))) j = (await local) || j;
     res.pending--;
     var latest = seq === res.seq, before = res.best;
     if (j && j.success) {

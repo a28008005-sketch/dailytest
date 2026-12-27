@@ -6,10 +6,10 @@
  * - 그림·아이콘·글꼴은 보관본을 먼저 쓴다.
  * - 학원 서버(로그인·채점·녹음 전송)는 절대 보관하지 않는다.
  */
-var VERSION = 'speak-2026-12-27c';
+var VERSION = 'speak-2026-12-27d';
 var SHELL = [
   './', './index.html', './report.html', './install.html', './manifest.webmanifest',
-  './audio-map.js', './free-sets.js', './avatar.js', './stress-pat.js', './prosody.js', './sound-split.js', './mouth.js', './mouth/faces.jpg', './whale-scorer.js', './scorer-worker.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
+  './audio-map.js', './free-sets.js', './avatar.js', './stress-pat.js', './prosody.js', './sound-split.js', './mouth.js', './mouth/faces.jpg', './whale-scorer.js', './scorer-worker.js', './vad-worker.js', './rec-worklet.js', './model/vocab.json', './model/scorer.json', './model/lexicon-ipa.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   'img/bg-sea-hd.webp',
   '../arcade/img/whale.webp', '../arcade/img/whale_happy.webp', '../arcade/img/whale_sad.webp',
@@ -24,7 +24,7 @@ var KEEP = 'whale-static-v1';
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(VERSION).then(function (cache) {
-    return Promise.all(SHELL.map(function (u) { return cache.add(u).catch(function () {}); }));
+    return Promise.all(SHELL.map(function (u) { return cache.add(new Request(u, { cache: 'no-cache' })).catch(function () {}); }));
   }).then(function () { return self.skipWaiting(); }));
 });
 

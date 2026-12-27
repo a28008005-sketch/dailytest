@@ -7,7 +7,7 @@ self.onmessage = async function (e) {
   if (m.type === 'load') {
     if (!loading) {
       loading = WhaleScorer.load({ ort: self.ort, wasmPaths: ORT, onProgress: function (p) { self.postMessage({ type: 'progress', p: p }); } })
-        .then(function (s) { scorer = s; self.postMessage({ type: 'ready' }); })
+        .then(function (s) { scorer = s; self.postMessage({ type: 'ready' }); return s.warm(); })
         .catch(function (err) { loading = null; self.postMessage({ type: 'fail', error: String(err && err.message || err) }); });
     }
     return;

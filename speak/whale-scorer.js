@@ -226,6 +226,8 @@
     function phonesOf(word) { return lex[word] || null; }
     return {
       knows: function (text) { return textToWords(text).every(function (w) { return !!phonesOf(w); }); },
+      // 켜자마자 한 번 헛돌려 둔다 → 아이의 첫 단어 점수도 늦지 않게
+      warm: function () { return session.run({ wave: new ort.Tensor('float32', new Float32Array(16000).fill(0.001), [1, 16000]) }).then(function () {}, function () {}); },
       assess: async function (wave, ref) {
         var words = textToWords(ref).map(function (w) { return [w, phonesOf(w)]; });
         if (words.some(function (w) { return !w[1]; })) return { success: false, error: 'unknown-word' };
@@ -263,22 +265,28 @@
 
   // ── 브라우저: 모델 내려받기(처음 한 번, 기기에 보관) ──
   // 모델(122MB)은 우리 사이트에 두 조각으로 올려 두었다 (한 파일 100MB 제한). 받아서 이어 붙인다.
-  var MODEL_PARTS = ['model/model.int8.onnx.part0', 'model/model.int8.onnx.part1'];
+  var MODEL_PARTS = ['model/model.int8.onnx.part0', 'model/model.int8.onnx.part1'], PART_SIZE = 60987835; // 모델을 바꾸면 조각 크기도 함께 고친다
   var CACHE = 'whale-scorer-v1';
-  async function cachedFetch(url, onBytes) {
-    var cache = null;
-    try { cache = await caches.open(CACHE); var hit = await cache.match(url); if (hit) { var hb = new Uint8Array(await hit.arrayBuffer()); onBytes(hb.length, hb.length); return hb; } } catch (e) { cache = null; }
-    var res = await fetch(url);
-    if (!res.ok) throw new Error('download ' + res.status + ' ' + url);
-    var total = Number(res.headers.get('content-length')) || 0, got = 0, chunks = [];
+  // 조각을 한 덩어리(out)의 제자리에 바로 써 넣는다 — 예전에는 조각·합본을 따로 들고 있어서 메모리를 두 배로 썼다
+  async function pull(res, out, at, onBytes) {
+    var got = 0, total = Number(res.headers.get('content-length')) || 0;
     if (res.body && res.body.getReader) {
       var rd = res.body.getReader();
-      for (;;) { var r = await rd.read(); if (r.done) break; chunks.push(r.value); got += r.value.length; onBytes(got, total); }
-    } else { var whole = new Uint8Array(await res.arrayBuffer()); chunks.push(whole); got = whole.length; onBytes(got, got); }
-    var buf = new Uint8Array(got), o = 0;
-    chunks.forEach(function (c) { buf.set(c, o); o += c.length; });
-    if (cache) { try { await cache.put(url, new Response(buf, { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) { /* 저장 공간 부족: 다음에 다시 받음 */ } }
-    return buf;
+      for (;;) { var r = await rd.read(); if (r.done) break; out.set(r.value, at + got); got += r.value.length; onBytes(got, total); }
+    } else { var whole = new Uint8Array(await res.arrayBuffer()); out.set(whole, at); got = whole.length; onBytes(got, got); }
+    return got;
+  }
+  async function cachedFetch(url, out, at, size, onBytes) {
+    var cache = null;
+    try {
+      cache = await caches.open(CACHE); var hit = await cache.match(url);
+      if (hit && await pull(hit, out, at, onBytes) === size) return;
+      if (hit) await cache.delete(url); // 받다가 끊긴 조각이 보관돼 있으면 버리고 다시 받는다
+    } catch (e) { cache = null; }
+    var res = await fetch(url);
+    if (!res.ok) throw new Error('download ' + res.status + ' ' + url);
+    if (await pull(res, out, at, onBytes) !== size) throw new Error('download-cut ' + url);
+    if (cache) { try { await cache.put(url, new Response(out.subarray(at, at + size), { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) { /* 저장 공간 부족: 다음에 다시 받음 */ } }
   }
   async function load(opts) {
     opts = opts || {};
@@ -298,12 +306,13 @@
       var g = 0, t = 0; prog.forEach(function (x) { g += x[0]; t += x[1] || 61000000; });
       opts.onProgress(Math.min(1, g / t));
     };
-    var pieces = await Promise.all(parts.map(function (u, k) {
-      return cachedFetch(base + u, function (got, total) { prog[k] = [got, total]; report(); });
+    var size = opts.partSize || PART_SIZE, bytes = new Uint8Array(size * parts.length);
+    await Promise.all(parts.map(function (u, k) {
+      return cachedFetch(base + u, bytes, k * size, size, function (got, total) { prog[k] = [got, total]; report(); });
     }));
-    var size = pieces.reduce(function (s, p) { return s + p.length; }, 0), bytes = new Uint8Array(size), off = 0;
-    pieces.forEach(function (p) { bytes.set(p, off); off += p.length; });
     var session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    try { if (bytes.buffer.transfer) bytes.buffer.transfer(0); } catch (e) { /* 옛 브라우저는 알아서 치운다 */ } // 엔진이 복사해 갔으니 원본 122MB 는 바로 비운다
+    bytes = null;
     return create({ ort: ort, session: session, vocab: meta[0], scorer: meta[1], lexicon: meta[2] });
   }
 

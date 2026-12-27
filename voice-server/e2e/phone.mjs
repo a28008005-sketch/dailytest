@@ -11,10 +11,13 @@ await p.route('https://hello-world.a28008005.workers.dev/**', r => {
   return r.fulfill({ status: 404, body: '' });
 });
 await p.goto(base + '/speak/?sample=1');
+// 채점기는 앱을 열 때가 아니라 '출발'을 누를 때 켜진다 (홈 화면을 가볍게)
+await p.waitForFunction(() => { const b = document.querySelector('#bStart'); return b && !b.disabled && !document.querySelector('#vHome').hidden; }, null, { timeout: 30000 });
 const t0 = Date.now();
-await p.waitForFunction(() => /준비 완료|쓸 수 없어서/.test(document.querySelector('#phoneNote').textContent), null, { timeout: 300000 });
-console.log('phone scorer:', await p.textContent('#phoneNote'), 'in', Date.now() - t0, 'ms', '| err:', await p.getAttribute('#phoneNote', 'title'));
 await p.click('#bStart');
+await p.waitForFunction(() => PS.ready || PS.failed, null, { timeout: 120000 });
+console.log('phone scorer:', await p.textContent('#phoneNote'), 'in', Date.now() - t0, 'ms', '| err:', await p.evaluate(() => PS.err || ''));
+if (!await p.evaluate(() => PS.ready)) { await b.close(); process.exit(1); }
 for (let i = 0; i < 5; i++) {
   await p.waitForFunction(() => { const b = document.querySelector('#micBtn'); return b && !b.disabled && b.className === 'micbtn' && !document.querySelector('#vRead').hidden; }, null, { timeout: 30000 });
   await p.click('#micBtn');
