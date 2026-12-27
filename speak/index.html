@@ -585,7 +585,6 @@ details.pick summary::-webkit-details-marker{display:none}
     <section class="card read">
       <div class="top"><span class="kind" id="rKind"></span><span class="try" id="rTry"></span></div>
       <div class="target" id="rTarget"></div>
-      <div class="snds" id="snds" hidden></div>
       <p class="ko" id="rKo"></p>
       <div class="plg" id="rLeg"></div>
       <div class="lis"><button class="b3 soft sm" type="button" id="bListen">🔊 듣기</button><button class="b3 soft sm" type="button" id="bSlow">🐢 천천히</button><button class="b3 soft sm rhy" type="button" id="bRhy" aria-pressed="true">🎵 리듬</button></div>
@@ -1739,7 +1738,6 @@ async function listenTwice(i) {
 function renderTarget(it, att) {
   var el = $('#rTarget'); el.className = 'target' + (it.kind === 'word' ? ' word' : '');
   var vw = att && att.words && att.words.length ? vis(att.words) : null;
-  renderSounds(it, att);
   if (rhythmOn() && window.Prosody) {
     var toks = it.en.trim().split(/\s+/), grades = vw && vw.length === toks.length ? vw.map(function (w) { return w.err === 'Omission' ? 'o' : grade(w.acc); }) : null;
     if (!vw || grades) {
@@ -1756,25 +1754,24 @@ function renderTarget(it, att) {
   }).join(' ');
   $$('#rTarget .w').forEach(function (s) { s.onclick = function () { showPhon(att, +s.dataset.k); }; });
 }
-/* 입모양 보기: 낱말의 소리 방울 → 누르면 입모양과 혀 자리 (sound-split.js · mouth.js) */
+/* 입모양 보기: 점수 칸(#phon)에서 틀린 소리(80점 미만)만 방울로 보여 주고, 누르면 입모양이 열린다 (sound-split.js · mouth.js) */
 var SND = null;
-function renderSounds(it, att, k) {
-  var el = $('#snds'), my = SND = { it: it, att: att };
-  if (!window.Mouth || !window.SoundSplit) { el.hidden = true; return; }
+function renderSounds(att, k) {
+  var el = $('#snds'), my = SND = {}, words = vis(att.words), wd = words[k];
+  if (!el || !wd || !window.Mouth || !window.SoundSplit) return;
   Mouth.css();
-  if (k == null) k = it.kind === 'word' ? 0 : -1;
-  if (k < 0) { el.hidden = false; el.innerHTML = '<div class="lb">👄 단어를 누르면 입모양을 볼 수 있어요</div>'; return; }
   loadLex().then(function (lex) {
     if (SND !== my) return;
-    var toks = it.en.trim().split(/\s+/), w = audNorm(toks[k] || ''), units = SoundSplit.split(w, lex[w]);
-    if (!units) { el.hidden = toks.length < 2; el.innerHTML = '<div class="lb">이 단어는 입모양이 아직 없어요 · 다른 단어를 눌러 봐요</div>'; return; }
-    // 채점한 뒤에는 소리마다 색을 입힌다 (사전 소리 수와 채점 소리 수가 같을 때만)
-    var vw = att && !att.pending && att.words ? vis(att.words) : null, g = vw && vw.length === toks.length && vw[k] && vw[k].err !== 'Omission' ? vw[k].ph || [] : [], j = 0;
-    var n = units.reduce(function (a, u) { return a + u.p.length; }, 0);
-    var grades = g.length === n ? units.map(function (u) { var m = null; u.p.forEach(function () { var a = g[j++].acc; if (typeof a === 'number' && (m === null || a < m)) m = a; }); return m === null ? '' : grade(m); }) : [];
+    var w = audNorm(wd.w), units = SoundSplit.split(w, lex[w]); if (!units) return;
+    // 사전 소리 수와 채점 소리 수가 같으면 소리마다 점수를 붙이고, 다르면(또는 빠뜨린 단어면) 단어 점수로 정한다
+    var miss = wd.err === 'Omission', g = miss ? [] : wd.ph || [], j = 0, n = units.reduce(function (a, u) { return a + u.p.length; }, 0), same = g.length === n;
+    var grades = units.map(function (u) { var m = null; if (same) u.p.forEach(function () { var a = g[j++].acc; if (typeof a === 'number' && (m === null || a < m)) m = a; }); return m === null ? '' : grade(m); });
+    var all = miss || (!same && typeof wd.acc === 'number' && wd.acc < 80);
+    var show = units.map(function (u, i) { return i; }).filter(function (i) { return units[i].p.length && (all || grades[i] === 'm' || grades[i] === 'l'); });
+    if (!show.length) return;
     my.units = units; my.grades = grades; my.w = w;
+    el.innerHTML = '<div class="lb">👄 ' + (all ? '소리를' : '틀린 소리를') + ' 누르면 입모양을 볼 수 있어요</div>' + show.map(function (i) { return Mouth.bubble(units[i], i, grades[i]); }).join('');
     el.hidden = false;
-    el.innerHTML = '<div class="lb">👄 ' + (toks.length > 1 ? '<b>' + esc(toks[k].replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '')) + '</b> · ' : '') + '소리를 누르면 입모양이 보여요</div>' + units.map(function (u, i) { return Mouth.bubble(u, i, grades[i]); }).join('');
   });
 }
 function openMouth(i) {
@@ -1783,8 +1780,7 @@ function openMouth(i) {
   stopAudio(); if (r) micIdle();
   Mouth.open(m.units, i, { text: m.w, say: function (t, slow) { return speak(t, { slow: slow }); }, grades: m.grades, tips: TIPS, word: function () { return speak(m.w, { slow: true }); }, player: function () { return player; }, stop: stopAudio });
 }
-$('#snds').addEventListener('click', function (e) { var b = e.target.closest('.sbub'); if (b) openMouth(+b.dataset.u); });
-$('#rTarget').addEventListener('click', function (e) { var w = e.target.closest('.w'); if (w && !Rec.on && SND) renderSounds(SND.it, SND.att, +w.dataset.k); });
+$('#phon').addEventListener('click', function (e) { var b = e.target.closest('.sbub'); if (b) openMouth(+b.dataset.u); });
 function rhythmOn() { return LS.get('rhythm', true) !== false; }
 $('#bRhy').onclick = function () {
   LS.set('rhythm', !rhythmOn()); this.setAttribute('aria-pressed', String(rhythmOn()));
@@ -2008,8 +2004,8 @@ function showPhon(att, k) {
   if (w.err === 'Omission') tip = '<div class="tip">이 단어를 <b>빠뜨렸어요</b>. 천천히 한 단어씩 또박또박 읽어 봐요.</div>';
   else if (weak && weak.acc < 80) tip = '<div class="tip">💡 <b>/' + esc(weak.p) + '/</b> 소리를 연습해요. ' + esc(TIPS[weak.p] || TIPS[String(weak.p).replace(/ː/g, '')] || '원어민 소리를 천천히 듣고 그 부분만 따라 해 봐요.') + '</div>';
   else if (ph.length) tip = '<div class="tip" style="color:var(--greenink)">✨ 모든 소리를 잘 냈어요!</div>';
-  box.innerHTML = head + chips + tip;
-  if (SND) renderSounds(SND.it, SND.att, k);
+  box.innerHTML = head + chips + tip + '<div class="snds" id="snds" hidden></div>';
+  renderSounds(att, k);
   $('#bWord').onclick = function () { speak(w.w); };
   $('#bWordSlow').onclick = function () { speak(w.w, { slow: true }); };
 }
