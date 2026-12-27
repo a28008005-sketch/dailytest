@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   // 지금 영상은 제미나이로 만든 가상의 사람(AI)이다. 선생님이 찍은 영상으로 바꾸면 값을 2로 적는다 (AI 표시가 사라진다).
-  var CLIPS = { r: 1, m: 1, p: 1, b: 1, s: 1, z: 1, sh: 1, aa: 1, iy: 1, uw: 1, ow: 1 };
+  var CLIPS = { r: 1, m: 1, p: 1, b: 1, s: 1, z: 1, sh: 1, aa: 1, iy: 1, uw: 1, ow: 1, l: 1, f: 1, v: 1, t: 1, d: 1, n: 1, th: 1, dh: 1, k: 1, g: 1, ae: 1, ih: 1, eh: 1 };
   var NAME = { 'æ': 'ae', 'ɛ': 'eh', 'ɪ': 'ih', 'i': 'iy', 'ɑ': 'aa', 'ʌ': 'uh', 'ə': 'ax', 'ɔ': 'ao', 'ʊ': 'oo', 'u': 'uw', 'eɪ': 'ey', 'aɪ': 'ay', 'oʊ': 'ow', 'aʊ': 'aw', 'ɔɪ': 'oy', 'ɝ': 'er', 'ɚ': 'axr', 'θ': 'th', 'ð': 'dh', 'ʃ': 'sh', 'ʒ': 'zh', 'ŋ': 'ng', 'ɹ': 'r', 'ɡ': 'g', 'tʃ': 'ch', 'dʒ': 'jh', 'j': 'y' };
   function name(ph) { return ph.map(function (p) { return NAME[p] || p; }).join('-'); }
 
@@ -47,7 +47,7 @@
     'ɛ ɹ': '“에” 하다가 혀를 말아요', 'ɪ ɹ': '“이” 하다가 혀를 말아요', 'ʊ ɹ': '“우” 하다가 혀를 말아요', 'aɪ ɚ': '“아이” 하다가 혀를 말아요', 'aʊ ɚ': '“아우” 하다가 혀를 말아요' };
 
   // 따로 떼어 낸 소리가 또렷하지 않은 것은 그 소리가 든 짧은 낱말로 들려준다 ('' = 지금 낱말)
-  var VIA = { 'ʊ': 'book', 'ə': 'about', 'ɔ': 'dog', 'ɚ': 'teacher', 'θ': 'think', v: 'very', h: 'hat', 'ʒ': 'television', 'ŋ': 'sing', 'æ': 'cat', 'ɝ': 'bird', 'j ə': '', 'j ɚ': '', 'j ʊ': '', 'ʊ ɹ': '', 'ə l': '', 'w ɑ': '' };
+  var VIA = { 'ʊ': 'book', 'ə': 'about', 'ɔ': 'dog', 'ɚ': 'teacher', 'θ': 'think', v: 'vest', h: 'hat', 'ʒ': 'television', 'ŋ': 'sing', 'æ': 'cat', 'ɝ': 'bird', 'j ə': '', 'j ɚ': '', 'j ʊ': '', 'ʊ ɹ': '', 'ə l': '', 'w ɑ': '' };
 
   function ease(k) { return k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k); }
   function mix(a, b, k) { var o = {}; for (var x in a) o[x] = a[x] + (b[x] - a[x]) * k; return o; }
