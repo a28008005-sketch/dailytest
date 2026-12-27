@@ -1216,7 +1216,14 @@ function speak(text, opt) {
     if (clip && opt.slow) { a.playbackRate = 0.7; a.preservesPitch = true; a.mozPreservesPitch = true; a.webkitPreservesPitch = true; }
     if (opt.voice && opt.voice !== 1) { a.playbackRate = opt.voice; a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; } // 바다 친구 목소리
     player = a; a.onended = end;
-    var fallback = function () { if (my !== speakRun) return end(); deviceSay(text, opt).then(end); };
+    // 휴대폰이 재생을 막았거나 다른 소리로 넘어간 것이면 조용히 끝낸다 (예전에는 이때 갑자기 기계음이 나왔다). 통신 문제는 한 번 더 받아 보고 그래도 안 되면 기기 음성.
+    var tried = false, busy = false;
+    var fallback = function (e) {
+      if (my !== speakRun || (e && (e.name === 'AbortError' || e.name === 'NotAllowedError'))) return end();
+      if (busy || fin) return; busy = true;
+      if (!tried) { tried = true; setTimeout(function () { busy = false; if (my !== speakRun) return end(); a.load(); a.play().catch(fallback); }, 350); return; }
+      deviceSay(text, opt).then(end);
+    };
     a.onerror = fallback; a.play().catch(fallback);
     setTimeout(end, 5000 + text.length * 160);
   });

@@ -9,7 +9,13 @@
   'use strict';
   // 지금 영상은 제미나이로 만든 가상의 사람(AI)이다. 선생님이 찍은 영상으로 바꾸면 값을 2로 적는다 (AI 표시가 사라진다).
   var CLIPS = { r: 1, m: 1, p: 1, b: 1, s: 1, z: 1, sh: 1, aa: 1, iy: 1, uw: 1, ow: 1, l: 1, f: 1, v: 1, t: 1, d: 1, n: 1, th: 1, dh: 1, k: 1, g: 1, ae: 1, ih: 1, eh: 1 };
+  // 영상에서 소리가 나는 때(초). '천천히' 는 영상만 느리게 하고 소리는 이때 원래 빠르기로 낸다 (늘이면 기계음이 난다)
+  var AT = {l: 1.15, f: 1.1, v: 1.1, n: 1.25, th: 1.05, dh: 1.05, k: 1.25, g: 1.25, ae: 0.7, ih: 0.45, eh: 1.0, aa: 0.45, b: 1.14, iy: 0.6, m: 0.42, ow: 0.34, p: 1.13, r: 0.91, s: 0.65, sh: 0.71, uw: 0.68, z: 0.69, t: 1.04, d: 1.04};
+  // 단어 전체에서 쓰는 사람 입모양 사진 (mouth/faces.jpg, 4칸씩) — 그림 입모양 이름 → 사진
+  var FACES = ['m', 'f', 'th', 's', 'sh', 't', 'n', 'l', 'k', 'r', 'iy', 'ih', 'eh', 'ae', 'aa', 'ow', 'uw'];
+  var FACE = { rest: 'm', shut: 'm', hum: 'm', open: 'eh', lipbite: 'f', teeth: 'th', s: 's', sh: 'sh', ridge: 't', ridgeN: 'n', el: 'l', back: 'k', backN: 'k', r: 'r', er: 'r', ee: 'iy', ih: 'ih', eh: 'eh', ae: 'ae', ah: 'aa', uh: 'eh', ax: 'ih', aw: 'ow', oh: 'ow', oo: 'uw', uw: 'uw', h: 'eh' };
   var NAME = { 'æ': 'ae', 'ɛ': 'eh', 'ɪ': 'ih', 'i': 'iy', 'ɑ': 'aa', 'ʌ': 'uh', 'ə': 'ax', 'ɔ': 'ao', 'ʊ': 'oo', 'u': 'uw', 'eɪ': 'ey', 'aɪ': 'ay', 'oʊ': 'ow', 'aʊ': 'aw', 'ɔɪ': 'oy', 'ɝ': 'er', 'ɚ': 'axr', 'θ': 'th', 'ð': 'dh', 'ʃ': 'sh', 'ʒ': 'zh', 'ŋ': 'ng', 'ɹ': 'r', 'ɡ': 'g', 'tʃ': 'ch', 'dʒ': 'jh', 'j': 'y' };
+  var V = '?v=2'; // 영상·소리를 바꾸면 올린다 (휴대폰에 남은 예전 파일을 쓰지 않게)
   function name(ph) { return ph.map(function (p) { return NAME[p] || p; }).join('-'); }
 
   /* 입모양 숫자: w 입 너비, o 벌림, r 동그랗게 내밀기, t 윗니, l 아랫니, g 혀 보임, tip 혀끝 물기, bite 아랫입술 물기,
@@ -47,7 +53,7 @@
     'ɛ ɹ': '“에” 하다가 혀를 말아요', 'ɪ ɹ': '“이” 하다가 혀를 말아요', 'ʊ ɹ': '“우” 하다가 혀를 말아요', 'aɪ ɚ': '“아이” 하다가 혀를 말아요', 'aʊ ɚ': '“아우” 하다가 혀를 말아요' };
 
   // 따로 떼어 낸 소리가 또렷하지 않은 것은 그 소리가 든 짧은 낱말로 들려준다 ('' = 지금 낱말)
-  var VIA = { 'ʊ': 'book', 'ə': 'about', 'ɔ': 'dog', 'ɚ': 'teacher', 'θ': 'think', v: 'vest', h: 'hat', 'ʒ': 'television', 'ŋ': 'sing', 'æ': 'cat', 'ɝ': 'bird', 'j ə': '', 'j ɚ': '', 'j ʊ': '', 'ʊ ɹ': '', 'ə l': '', 'w ɑ': '' };
+  var VIA = { 'ʒ': 'television', 'j ə': '', 'j ɚ': '', 'j ʊ': '', 'ʊ ɹ': '', 'ə l': '', 'w ɑ': '' };
 
   function ease(k) { return k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k); }
   function mix(a, b, k) { var o = {}; for (var x in a) o[x] = a[x] + (b[x] - a[x]) * k; return o; }
@@ -124,7 +130,7 @@
       '.mth .hd{display:flex;align-items:center;gap:10px}.mth .hd b{flex:1;font-family:var(--f-e);font-weight:900;font-size:34px;line-height:1.15;color:#b3bacb;overflow-wrap:anywhere}.mth .hd b i{font-style:normal;color:#003c70;box-shadow:inset 0 -.28em #ffd84d}.mth .cl{border:0;background:#eef2f7;width:46px;height:46px;border-radius:50%;font-size:20px;font-weight:900;color:#4b5274;flex:none}' +
       '.mth .bd{display:flex;gap:14px;margin-top:10px;align-items:stretch}.mth .lf{flex:none;width:78px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:54dvh;padding:6px 6px 8px}.mth .lf .sbub{width:100%;flex:none;padding:4px}' +
       '.mth .rt{flex:1;min-width:0}.mth .tb{display:flex;gap:6px;background:#eef6fc;border-radius:16px;padding:5px;margin-bottom:8px}.mth .tb button{flex:1;border:0;background:none;border-radius:12px;min-height:40px;font-family:var(--f-t);font-size:16px;color:#4b5274;padding:4px}.mth .tb button.on{background:#003c70;color:#fff}' +
-      '.mth .vw{display:flex;gap:10px}.mth .vw>*{flex:1;min-width:0;width:100%;border-radius:20px;display:block;background:#e6f5fd}.mth video{aspect-ratio:4/3;object-fit:cover}.mth .fc{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.mth .fc span{border-radius:999px;padding:4px 11px;font-weight:800;font-size:13px;background:#eef2f7;color:#4b5274}.mth .fc .vo{background:#fff0dc;color:#a35300}.mth .fc .ai{background:#e2f2ff;color:#0b5f9e}' +
+      '.mth .vw{display:flex;gap:10px}.mth .vw>*{flex:1;min-width:0;width:100%;border-radius:20px;display:block;background:#e6f5fd}.mth video,.mth canvas{aspect-ratio:4/3;object-fit:cover;height:auto}.mth .fc{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.mth .fc span{border-radius:999px;padding:4px 11px;font-weight:800;font-size:13px;background:#eef2f7;color:#4b5274}.mth .fc .vo{background:#fff0dc;color:#a35300}.mth .fc .ai{background:#e2f2ff;color:#0b5f9e}' +
       '.mth .tp{font-weight:700;font-size:16px;line-height:1.55;color:#1b2347;margin:9px 0 0}.mth .ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.mth .ac .b3{flex:1 1 auto;padding-left:12px;padding-right:12px;white-space:nowrap}' +
       '@media(min-width:740px){.mth{align-items:center}.mth .pan{border-radius:28px;padding:20px 24px 24px}.mth .lf{width:104px}.mth .hd b{font-size:44px}}';
     document.head.appendChild(el);
@@ -134,12 +140,19 @@
 
   var box = null, st = null, raf = 0, au = null, SVG = function (v, l, c) { return '<svg viewBox="' + v + '" role="img" aria-label="' + l + '" class="' + c + '"></svg>'; };
   function draw(s, air, voice, nasal) { st.now = s; if (st.f) st.f.innerHTML = front(s); if (st.s) st.s.innerHTML = side(s, air || 0, voice || 0, nasal); }
-  function halt() { cancelAnimationFrame(raf); raf = 0; if (au) { au.onended = null; au.pause(); au = null; } }
+  function halt() { cancelAnimationFrame(raf); raf = 0; var v = box && box.querySelector('video'); if (v) v.pause(); if (au) { au.onended = null; au.pause(); au = null; } }
   function playUnit(slow) {
     halt(); var u = st.units[st.i]; if (st.opt.stop) st.opt.stop(); if (!u.p.length) { draw(SH.rest); return; }
-    var vid = box.querySelector('video'); if (vid) { vid.currentTime = 0; vid.playbackRate = slow ? .5 : 1; vid.play().catch(function () {}); return; }
+    var vid = box.querySelector('video'); if (box.querySelector('canvas')) { stage(); vid = box.querySelector('video'); } // 단어 전체를 보고 돌아왔을 때
+    if (vid) {
+      var nm = name(u.p), run = ++st.run, go = function () { try { vid.currentTime = 0; } catch (e) {} vid.playbackRate = slow ? .5 : 1; vid.muted = !!slow; vid.play().catch(function () {}); };
+      go(); if (!slow) return;
+      var b = au = new Audio('mouth/snd/' + nm + '.mp3' + V), hit = false; b.muted = true; b.play().then(function () { if (!hit) { b.pause(); b.currentTime = 0; } }).catch(function () {});
+      (function w() { if (!st || run !== st.run || au !== b) return; if (vid.currentTime >= AT[nm] - .03) { hit = true; b.muted = false; b.currentTime = 0; b.play().catch(function () {}); return; } raf = requestAnimationFrame(w); })();
+      return;
+    }
     var tl = line(u.p), from = st.now || SH.rest, dur = (slow ? 2200 : 1200) + (u.p.length - 1) * 300, t0 = 0, rung = false, me = ++st.run, via = VIA[u.p.join(' ')];
-    var a = au = via == null ? new Audio('mouth/snd/' + name(u.p) + '.mp3') : null; if (a) { a.preload = 'auto'; a.playbackRate = slow ? .6 : 1; }
+    var a = au = via == null ? new Audio('mouth/snd/' + name(u.p) + '.mp3' + V) : null; if (a) { a.preload = 'auto'; }
     // 터지는 소리는 입이 열리는 순간에, 나머지는 입모양이 만들어진 뒤에 소리가 난다
     var lead = /^(shut|ridge|back)$/.test((PH[u.p[0]] || [''])[0]) && PH[u.p[0]].length > 2 ? tl[0][2] / tl.len : .2;
     if (a) { a.muted = true; a.play().then(function () { if (!rung) { a.pause(); a.currentTime = 0; } }).catch(function () {}); } // 누른 순간에 소리를 풀어 둔다 (아이폰)
@@ -154,14 +167,47 @@
   // 낱말 전체: 원어민 소리가 나가는 동안 입모양을 이어서 보여 준다
   function playWord() {
     halt(); var ph = [], me = ++st.run; st.units.forEach(function (u) { ph = ph.concat(u.p); });
-    if (st.tab === 'clip') { st.tab = 'front'; stage(); }
-    var tl = [], t = 0; ph.forEach(function (p) { var q = line([p]), z = (VOWEL.test(p) ? 1.7 : 1) / q.len; q.forEach(function (x) { tl.push([x[0], t + x[1] * z * 3, t + x[2] * z * 3]); }); t += z * q.len * 3; }); tl.len = t;
-    var done = false; st.opt.word().then(function () { done = true; });
+    var cu = st.units[st.i], human = st.tab === 'clip' || !cu.p.length || !CLIPS[name(cu.p)], ctx = null;
+    if (human) { // 사람 입모양: 소리마다 사진을 부드럽게 바꿔 가며 한 낱말로 잇는다
+      box.querySelector('.vw').innerHTML = '<canvas width="640" height="480" role="img" aria-label="단어 전체를 말하는 사람 입모양"></canvas>'; ctx = box.querySelector('canvas').getContext('2d');
+    }
+    var tl = [], t = 0; ph.forEach(function (p, n) {
+      var q = PH[p] || ['ax', 4], z = VOWEL.test(p) ? 1.7 : 1, len = 0, k;
+      if (q.length === 4 && q[2] === 'open' && n < ph.length - 1) q = [q[0], 1]; // 낱말 속에서는 다음 소리로 바로 이어진다
+      for (k = 1; k < q.length; k += 2) len += q[k];
+      for (k = 0; k < q.length; k += 2) { var d = q[k + 1] * z * 3 / len; tl.push([SH[q[k]], t, t + d, FACE[q[k]]]); t += d; }
+    }); tl.len = t;
+    var done = false, span = null, end = 0, talk = 0; st.opt.word().then(function () { done = true; });
+    var w = st.opt.player && st.opt.player(); if (w && w.src) edges(w.src, function (x) { span = x; });
     (function f() {
-      if (!st || me !== st.run) return; var a = st.opt.player(), d = a && a.duration, k = a && d && isFinite(d) ? a.currentTime / d : 0;
-      draw(at(tl, Math.min(1, k * 1.05)));
-      if (!done) raf = requestAnimationFrame(f); else draw(SH.rest);
+      if (!st || me !== st.run) return; var a = st.opt.player(), d = a && a.duration, c = a ? a.currentTime : 0, ok = d && isFinite(d);
+      var s0 = span ? span[0] : ok ? d * .14 : 0, s1 = span ? span[1] : ok ? d * .8 : 1, k = ok ? Math.max(0, Math.min(1, (c - s0 + .05) / Math.max(.1, s1 - s0 + .05))) : 0, on = ok && c >= s0 - .12;
+      // 기기 음성으로 넘어갔을 때는 길이를 알 수 없으니 말하기 시작한 때부터 시간으로 맞춘다
+      if (!on && !c && root.speechSynthesis && root.speechSynthesis.speaking) { talk = talk || performance.now(); k = Math.min(1, (performance.now() - talk) / (ph.length * 170)); on = true; }
+      if (done && !end) end = performance.now();
+      if (ctx) faces(ctx, tl, on && !end ? k : end ? 2 : -1, end ? (performance.now() - end) / 350 : 0); else draw(on ? at(tl, k) : SH.rest);
+      if (!end || performance.now() - end < 360) raf = requestAnimationFrame(f); else if (!ctx) draw(SH.rest);
     })();
+  }
+  // 낱말 녹음 앞뒤의 조용한 부분을 빼고 진짜 소리가 나는 때를 찾는다 (입모양을 소리에 맞추려고)
+  var EDGE = {}, AC = null;
+  function edges(src, cb) {
+    if (EDGE[src]) return cb(EDGE[src]); if (!root.fetch) return;
+    try { AC = AC || new (root.OfflineAudioContext || root.webkitOfflineAudioContext)(1, 1, 22050); } catch (e) { return; }
+    fetch(src).then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject(); }).then(function (b) { return new Promise(function (y, n) { var q = AC.decodeAudioData(b, y, n); if (q && q.catch) q.catch(function () {}); }); }).then(function (b) {
+      var x = b.getChannelData(0), n = Math.round(b.sampleRate * .01), e = [], mx = 0, i, j, v; for (i = 0; i + n <= x.length; i += n) { v = 0; for (j = i; j < i + n; j++) v += x[j] * x[j]; e.push(v); if (v > mx) mx = v; }
+      var a = 0, z = e.length - 1; while (a < z && e[a] < mx * .002) a++; while (z > a && e[z] < mx * .002) z--; EDGE[src] = [a * .01, (z + 1) * .01]; cb(EDGE[src]);
+    }).catch(function () {});
+  }
+  var sheet = null;
+  function face(c, n, al) { var i = Math.max(0, FACES.indexOf(n)); c.globalAlpha = al; c.drawImage(sheet, (i % 4) * 480 + 20, Math.floor(i / 4) * 360 + 30, 440, 330, 0, 0, 640, 480); c.globalAlpha = 1; }
+  function loadFaces() { if (!sheet) { sheet = new Image(); sheet.src = 'mouth/faces.jpg' + V; } return sheet.complete && sheet.naturalWidth; }
+  function faces(c, tl, u, out) {
+    if (!loadFaces()) return; var x = u * tl.len, i = 0, m = .9;
+    if (u < 0) return face(c, 'm', 1);
+    if (u > 1) { face(c, tl[tl.length - 1][3], 1); return face(c, 'm', Math.min(1, out)); }
+    while (i < tl.length - 1 && x >= tl[i + 1][1]) i++;
+    face(c, i ? tl[i - 1][3] : 'm', 1); face(c, tl[i][3], ease((x - tl[i][1]) / m));
   }
   function stage() {
     var u = st.units[st.i], clip = u.p.length && CLIPS[name(u.p)], wide = root.matchMedia('(min-width:740px)').matches;
@@ -170,7 +216,7 @@
     if (wide && st.tab === 'side') st.tab = 'front';
     var tb = box.querySelector('.tb'); tb.hidden = tabs.length < 2;
     tb.innerHTML = tabs.map(function (x) { return '<button type="button" data-t="' + x[0] + '" class="' + (x[0] === st.tab ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
-    box.querySelector('.vw').innerHTML = st.tab === 'clip' ? '<video playsinline preload="auto" src="mouth/clip/' + name(u.p) + '.mp4"></video>' :
+    box.querySelector('.vw').innerHTML = st.tab === 'clip' ? '<video playsinline preload="auto" src="mouth/clip/' + name(u.p) + '.mp4' + V + '"></video>' :
       (wide || st.tab === 'front' ? SVG('50 38 220 165', '앞에서 본 입모양', 'mf') : '') + (wide || st.tab === 'side' ? SVG('26 30 260 195', '옆에서 본 혀 자리', 'ms') : '');
     st.f = box.querySelector('.mf'); st.s = box.querySelector('.ms'); if (st.tab !== 'clip') draw(st.now || SH.rest);
   }
@@ -203,8 +249,8 @@
       if (b.dataset.u) pick(+b.dataset.u); else if (b.dataset.t) { st.tab = b.dataset.t; stage(); playUnit(); }
       else if (b.dataset.a === 'one') playUnit(); else if (b.dataset.a === 'slow') playUnit(true); else if (b.dataset.a === 'word') playWord();
     };
-    pick(i); box.querySelector('.cl').focus({ preventScroll: true });
+    loadFaces(); pick(i); box.querySelector('.cl').focus({ preventScroll: true });
   }
-  root.Mouth = { open: open, close: close, bubble: bubble, css: css, name: name, _SH: SH, _PH: PH, _front: front, _side: side };
+  root.Mouth = { open: open, close: close, bubble: bubble, css: css, name: name, _SH: SH, _PH: PH, _CLIPS: CLIPS, _VIA: VIA, _front: front, _side: side };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Mouth;
 })(typeof window !== 'undefined' ? window : globalThis);
