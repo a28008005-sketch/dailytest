@@ -132,6 +132,9 @@ button{cursor:pointer}
 .node.n4 .o{background:#fff4cf;border-color:#ffe08a;box-shadow:0 5px 0 #ffd35c;animation:gift 2.2s ease-in-out infinite}
 @keyframes gift{0%,100%{transform:rotate(0)}10%{transform:rotate(-10deg)}20%{transform:rotate(9deg)}30%{transform:rotate(0)}}
 details.pick{margin-top:14px}
+.pgrid{display:grid;gap:8px;margin-top:10px}.pgrid .pu{display:flex;align-items:center;gap:10px}.pgrid .pu>b{flex:none;width:58px;font-size:14px;color:var(--ink2)}
+.pgrid .pu>div{display:flex;gap:6px;flex:1}.pgrid button{flex:1;min-width:0;height:42px;border:2px solid #d6e4f5;background:#fff;border-radius:12px;font-weight:800;font-size:15px;color:var(--ink2);cursor:pointer}
+.pgrid button.ok{background:#e6f8ee;border-color:#9fdcb7;color:#1d8a4f}.pgrid button.on{border-color:#1d58d8;background:#1d58d8;color:#fff}
 details.pick summary{list-style:none;text-align:center;font-weight:800;color:var(--muted);font-size:14px;cursor:pointer}
 details.pick summary::-webkit-details-marker{display:none}
 .selrow{display:flex;gap:8px;margin-top:10px}
@@ -526,7 +529,8 @@ details.pick summary::-webkit-details-marker{display:none}
         <div class="node n4"><div class="o">🎁</div><b>완료</b><span id="mEnd">선생님께</span></div>
       </div>
       <button class="b3 gold wide" type="button" id="bStart">출발! 🚀</button>
-      <details class="pick" id="pickBox"><summary>다른 날짜 고르기 ▾</summary>
+      <details class="pick" id="pickBox"><summary id="pickSum">다른 날짜 고르기 ▾</summary>
+        <div class="pgrid" id="pickGrid" hidden></div>
         <div class="selrow"><select id="selLv" aria-label="레벨"></select><select id="selDay" aria-label="날짜"></select></div>
       </details>
       <p class="note" id="micNote"></p>
@@ -783,6 +787,8 @@ var SAMPLE = new URLSearchParams(location.search).get('sample') === '1'; // 체�
 var SAMPLE_DAY = 'lv240-V1U1D1';
 var me = SAMPLE ? { name: '체험', code: 'SAMPLE' } : readMe();
 var DB = null, dayId = null, hist = null, vocaDay = null, S = null;
+// 원생관리 학습 현황판의 지금 교재 { L: 'lv240', vol: 2, name } — 이 권의 Day 만 보여 주고, 마친 Day 다음을 연다
+var BOOK = null, HWDONE = {};
 var DIMS = [['pron', '발음'], ['accuracy', '정확도'], ['fluency', '유창성'], ['completeness', '완성도'], ['prosody', '운율']];
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -929,14 +935,39 @@ function chooseDay() {
   if (SAMPLE) { dayFrom = ''; return SAMPLE_DAY; }
   var q = new URLSearchParams(location.search).get('d');
   if (q && DB.days[q]) { dayFrom = '선생님이 보낸 숙제 Day'; return q; }
-  var last = LS.get('pick', null);
-  if (last && last.date === todayStr() && DB.days[last.id]) { dayFrom = '오늘 직접 고른 Day'; return last.id; }
-  if (vocaDay && DB.days[vocaDay]) { dayFrom = '📘 웨일리 보카 진도에 맞춘 Day'; return vocaDay; }
-  if (last && DB.days[last.id]) { dayFrom = '지난번에 한 Day'; return last.id; }
+  var last = LS.get('pick', null), ids = bookDays();
+  // 오늘 직접 고른 Day — 아직 안 끝냈고 내 교재 안이면 그대로
+  if (last && last.date === todayStr() && DB.days[last.id] && !HWDONE[last.id] && (!ids || ids.indexOf(last.id) >= 0)) { dayFrom = '오늘 직접 고른 Day'; return last.id; }
+  if (ids) { var nx = nextOf(ids); dayFrom = nx.all ? '🎉 이 권의 숙제를 모두 마쳤어요! 복습해 봐요' : nx.done ? '✅ 지난번 숙제를 마쳤어요 → 오늘은 다음 Day' : '📘 ' + BOOK.name + ' 숙제'; return nx.id; }
+  if (vocaDay && DB.days[vocaDay] && !HWDONE[vocaDay]) { dayFrom = '📘 웨일리 보카 진도에 맞춘 Day'; return vocaDay; }
+  if (last && DB.days[last.id]) {
+    if (!HWDONE[last.id]) { dayFrom = '지난번에 하던 Day'; return last.id; }
+    var nx2 = nextOf(dayIds(DB.days[last.id].L)); dayFrom = '✅ 지난번 숙제를 마쳤어요 → 오늘은 다음 Day'; return nx2.id;
+  }
   dayFrom = '';
   return dayIds('lv240')[0] || Object.keys(DB.days)[0];
 }
-function pickDay(id) { dayId = id; LS.set('pick', { id: id, date: todayStr() }); renderMission(); renderPick(); }
+// 내 교재(권)의 Day 목록 — 원생관리에 교재가 없으면 null (그때는 모든 레벨을 고를 수 있다)
+var LV_OF = { 'Phonics': 'phonics', '240': 'lv240', '520': 'lv520', '860': 'lv860', '1240': 'lv1240', '1680': 'lv1680' };
+function bookDays() {
+  if (!BOOK || !DB) return null;
+  var pre = BOOK.L + '-V' + BOOK.vol + 'U', ids = dayIds(BOOK.L).filter(function (id) { return id.indexOf(pre) === 0; });
+  return ids.length ? ids : null;
+}
+// 마친 Day 중 가장 뒤의 다음 Day (그 뒤를 다 마쳤으면 앞쪽에 남은 Day, 모두 마쳤으면 마지막 Day)
+function nextOf(ids) {
+  var lastI = -1; ids.forEach(function (id, i) { if (HWDONE[id]) lastI = i; });
+  if (lastI < 0) return { id: ids[0], done: false };
+  if (lastI >= ids.length - 1) { var und = ids.filter(function (id) { return !HWDONE[id]; })[0]; return und ? { id: und, done: true } : { id: ids[ids.length - 1], all: true }; }
+  return { id: ids[lastI + 1], done: true };
+}
+function setBook(b) {
+  var L = b && LV_OF[String(b.level)], v = b && +b.vol;
+  BOOK = L && v >= 1 && v <= 6 ? { L: L, vol: v, name: (L === 'phonics' ? 'Phonics' : DB && DB.levels[L] ? DB.levels[L].short : b.level) + ' Vol.' + v } : null;
+  LS.set('book', BOOK);
+}
+function markDone(id) { if (!id) return; HWDONE[id] = 1; LS.set('hwDone', Object.keys(HWDONE).slice(-400)); }
+function pickDay(id) { dayId = id; dayFrom = HWDONE[id] ? '✅ 이미 마친 Day — 복습해요' : '오늘 직접 고른 Day'; LS.set('pick', { id: id, date: todayStr() }); renderMission(); renderPick(); }
 function lvName(L) { var l = DB.levels[L]; return l ? l.short : L; }
 // AI 대화: 아이 문장 수 파닉스 1 · 240 2 · 520 3 · 860 4 · 1240 5 · 1680 6 (줄 수는 그 두 배: 묻고-답하기)
 var DIALOG_LINES = { phonics: 2, lv240: 4, lv520: 6, lv860: 8, lv1240: 10, lv1680: 12 };
@@ -1004,18 +1035,23 @@ function goHome() {
   }
   var h = new Date().getHours();
   $('#hello').innerHTML = esc(me.name) + ', ' + (h < 12 ? '좋은 아침!' : h < 18 ? '반가워요!' : '오늘도 수고했어요!') + '<small>오늘 배운 단어랑 문장, 소리 내어 읽어 볼까요?</small>';
+  BOOK = LS.get('book', null); (LS.get('hwDone', []) || []).forEach(function (id) { HWDONE[id] = 1; });
   dayId = chooseDay(); renderMission(); renderPick(); renderFree(); renderMyCard();
   loadAvatar().then(function (a) { if (a && !a.look && LS.get('cardSkip', '') !== todayStr() && $('#vHome').hidden === false) openCard(true); });
   $('#micNote').textContent = canRecord() ? '처음 한 번 마이크 사용을 허용해 주세요 · 조용한 곳에서 또박또박!' : '이 기기에서는 녹음이 안 돼요. 안드로이드 크롬이나 최신 아이패드·아이폰 사파리로 열어 주세요.';
   post('/api/speak/history', { code: me.code }).then(function (j) {
     if (!j || !j.success) return;
     hist = j.stats; var s = hist;
+    // 서버에 적힌 교재·마친 Day 로 오늘 Day 를 다시 고른다 (숙제를 시작하기 전일 때만)
+    if (j.book !== undefined) setBook(j.book);
+    (s.hw || []).forEach(function (id) { HWDONE[id] = 1; }); LS.set('hwDone', Object.keys(HWDONE).slice(-400));
+    if (!S && !$('#vHome').hidden) { var nd = chooseDay(); if (nd !== dayId) { dayId = nd; FILTER = null; renderFree(); } renderMission(); renderPick(); }
     $('#stStreak').innerHTML = s.streak + '<small>일</small>';
     $('#stToday').innerHTML = s.today + '<small>회</small>';
     $('#stAvg').textContent = s.avg30 == null ? '-' : r0(s.avg30);
     $('#stBest').textContent = s.best30 == null ? '-' : r0(s.best30);
     var rec = s.recent || [];
-    $('#mDone').hidden = !rec.some(function (r) { return r.date === todayStr() && r.dayLabel === day().label; });
+    $('#mDone').hidden = !HWDONE[dayId] && !rec.some(function (r) { return r.date === todayStr() && r.dayLabel === day().label; });
     $('#recentBox').hidden = !rec.length;
     $('#recent').innerHTML = rec.slice(0, 5).map(function (r) {
       var g = grade(r.total), bg = { g: 'var(--green)', m: 'var(--yellow)', l: 'var(--red)', na: '#8a90ad' }[g];
@@ -1035,6 +1071,20 @@ function renderMission() {
   $('#bStart').disabled = !canRecord();
 }
 function renderPick() {
+  var ids = bookDays(), g = $('#pickGrid');
+  if (ids) { // 내 교재 한 권만: Unit 별 Day 단추 (마친 Day 는 ✓)
+    $('#pickSum').textContent = '📘 ' + BOOK.name + ' · 다른 Day 고르기 ▾';
+    $('.selrow').hidden = true; g.hidden = false;
+    var units = {}; ids.forEach(function (id) { var m = /U(\d+)D(\d+)$/.exec(id); (units[m[1]] = units[m[1]] || []).push([id, m[2]]); });
+    g.innerHTML = Object.keys(units).map(function (u) {
+      return '<div class="pu"><b>Unit ' + u + '</b><div>' + units[u].map(function (x) {
+        return '<button type="button" data-id="' + x[0] + '" class="' + (x[0] === dayId ? 'on ' : '') + (HWDONE[x[0]] ? 'ok' : '') + '" aria-label="Unit ' + u + ' Day ' + x[1] + (HWDONE[x[0]] ? ' 마침' : '') + '">' + (HWDONE[x[0]] ? '✓' + x[1] : 'D' + x[1]) + '</button>';
+      }).join('') + '</div></div>';
+    }).join('');
+    $$('#pickGrid button').forEach(function (b) { b.onclick = function () { pickDay(b.dataset.id); $('#pickBox').open = false; }; });
+    return;
+  }
+  $('#pickSum').textContent = '다른 날짜 고르기 ▾'; $('.selrow').hidden = false; g.hidden = true;
   var L = day().L, sl = $('#selLv'), sd = $('#selDay');
   sl.innerHTML = Object.keys(DB.levels).map(function (k) { return '<option value="' + k + '"' + (k === L ? ' selected' : '') + '>' + esc(DB.levels[k].title) + '</option>'; }).join('');
   sd.innerHTML = dayIds(L).map(function (id) { return '<option value="' + id + '"' + (id === dayId ? ' selected' : '') + '>' + esc(DB.days[id].label) + '</option>'; }).join('');
@@ -1165,6 +1215,7 @@ function renderFree() {
   if (box.hidden) return;
   if (FILTER == null) FILTER = dayId && DB.days[dayId] ? lvShortOf(DB.days[dayId].L) : '전체';
   var opts = ['전체', '내 문장', '파닉스', '240', '520', '860', '1240', '1680'];
+  if (BOOK) { opts = [lvShortOf(BOOK.L), '내 문장']; if (opts.indexOf(FILTER) < 0) FILTER = opts[0]; } // 내 레벨 문장만
   $('#fChips').innerHTML = opts.map(function (o) { return '<button type="button" aria-pressed="' + (o === FILTER) + '" data-f="' + o + '">' + o + '</button>'; }).join('');
   $$('#fChips button').forEach(function (b) { b.onclick = function () { FILTER = b.dataset.f; SHOW_N = 6; renderFree(); }; });
   var list = allSets().filter(function (x) { return FILTER === '전체' || (FILTER === '내 문장' ? x.mine : x.level === FILTER); });
@@ -1530,7 +1581,7 @@ async function startSession(freeSet) {
   if (!st || !st.success) { alert((st && st.error) || '인터넷 연결을 확인해 주세요.'); return; }
   sfx('start');
   var sess = { id: st.id, items: items, idx: 0, res: items.map(function () { return { tries: 0, best: null, last: null, clipN: null, sent: false }; }),
-    talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true, sample: SAMPLE, free: freeSet || null };
+    talk: [], qs: null, tIdx: 0, t0: Date.now(), uploads: [], azure: true, sample: SAMPLE, free: freeSet || null, dayId: freeSet ? '' : dayId };
   S = sess;
   if (SAMPLE || freeSet) { openItem(0); return; }
   sess.dlgP = dayCards(d.L, dayId).then(function (cards) {
@@ -2301,7 +2352,7 @@ function wavOf(f32, rate) {
   return new Blob([b], { type: 'audio/wav' });
 }
 var MIX_N = 80;
-function markHwDone() { PS.hwDone = true; } // 대화 음성은 80번 조각으로 올린다
+function markHwDone() { PS.hwDone = true; if (S && !S.free && !S.sample) { markDone(S.dayId || dayId); LS.set('pick', null); } } // 대화 음성은 80번 조각으로 올린다
 
 /* ═══ 내 학생증 · 캐릭터 꾸미기 · 진주 상점 ═══ */
 var AV = LS.get('avatar', null); // { look, owned, nick, pearls, madeAt }

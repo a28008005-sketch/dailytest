@@ -3508,6 +3508,8 @@ function speakStats(rows, today) {
     best30: totals.length ? Math.max.apply(null, totals) : null,
     dims30: avg,
     recent: done.slice(0, 8).map(r => ({ id: r.id, date: r.date, dayLabel: r.dayLabel, level: r.level, total: r.summary ? r.summary.total : null })),
+    // 끝까지 마친 숙제 Day — 앱이 다음 로그인 때 그다음 Day 를 연다
+    hw: [...new Set(rows.filter(r => r.status === 'done' && r.kind !== 'free' && r.dayId).map(r => r.dayId))].slice(0, 400),
   };
 }
 
@@ -3516,8 +3518,11 @@ async function speakHistory(env, payload) {
     const student = await tutorStudent(env, payload && payload.code);
     if (student.error) return { success: false, error: student.error };
     if (!speakCloud(env)) return { success: true, stats: speakStats([], seoulToday()) };
-    const rows = await speakRows(env, '&data->>code=eq.' + encodeURIComponent(student.code));
-    return { success: true, name: student.name, stats: speakStats(rows, seoulToday()) };
+    const [rows, book] = await Promise.all([
+      speakRows(env, '&data->>code=eq.' + encodeURIComponent(student.code)),
+      svBookOf(env, student.name).catch(() => null), // 원생관리 학습 현황판의 지금 교재 (레벨·권)
+    ]);
+    return { success: true, name: student.name, stats: speakStats(rows, seoulToday()), book };
   } catch (error) {
     return { success: false, error: error.message };
   }
