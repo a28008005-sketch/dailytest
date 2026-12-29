@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0A3A63">
 <title>웨일리 아일랜드 — 단어로 짓는 나의 섬</title>
-<meta name="claude:search" content="고래 캐릭터 바다 친구들과 함께하는 어린이 영어 단어 게임 시범판입니다. 책과 유닛별 항해 지도에서 판을 골라 단어·문장 퀴즈를 풀고, 받은 진주로 캡슐을 뽑아 친구를 모으고, 블록으로 아이소메트릭 섬을 짓습니다. 같은 책을 마친 친구들끼리 배틀하고 명예의 전당에 오릅니다.">
+<meta name="claude:search" content="고래 캐릭터 바다 친구들과 함께하는 어린이 영어 단어 게임 시범판입니다. 책과 유닛별 항해 지도에서 판을 골라 러너, 리듬, 슈팅, 타워 디펜스, 낚시 같은 학습게임 12종과 단어 퀴즈를 하고, 진주로 캡슐을 뽑고 몬스터 카드를 모읍니다. 카드는 등급별 마켓 달러 가치가 있어 인쇄해 쓸 수 있고, 블록으로 섬을 짓고 친구와 배틀합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <script src="config.js"></script>
@@ -355,6 +355,13 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
 .game.new{background:linear-gradient(#fff6d6,#ffe594);box-shadow:0 5px 0 #d6a300}
 .game .tg{position:absolute;right:8px;top:-8px;font-size:12px;background:#ff3d6e;color:#fff;border-radius:10px;padding:2px 8px}
 .game .tg.old{background:#36b4f5}
+.gsec{margin:14px 0 8px;font-weight:400;font-size:20px;color:var(--navy)}.gsec small{font-size:14px;color:#5c7a96}
+.arcade{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.ag{position:relative;height:132px;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;color:#fff;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.35),transparent 60%),var(--gc);box-shadow:0 6px 0 rgba(6,40,67,.3);transition:transform .1s}
+.ag:active{transform:translateY(4px)}
+.ag img{position:absolute;top:8px;height:64px;max-width:80%;object-fit:contain;filter:drop-shadow(0 4px 0 rgba(0,0,0,.2));transition:transform .2s}
+.ag:hover img{transform:scale(1.1) rotate(-5deg)}
+.ag b{font-weight:400;font-size:18px;text-shadow:0 2px 0 rgba(0,0,0,.3)}.ag small{font-size:12px;opacity:.95;background:rgba(0,0,0,.2);border-radius:8px;padding:1px 8px}
 
 /* ── 배틀 ── */
 #battle{gap:14px}
@@ -561,7 +568,7 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
 </div>
 
 <!-- 판 고르기 (게임 선택) -->
-<div class="modal" id="pickModal"><div class="mbox panel" style="width:min(760px,100%)" id="pickBox"></div></div>
+<div class="modal" id="pickModal"><div class="mbox panel" style="width:min(980px,100%);overflow:auto" id="pickBox"></div></div>
 
 <!-- 친구 자세히 -->
 <div class="modal" id="frModal"><div class="mbox panel" style="width:min(420px,100%);text-align:center" id="frBox"></div></div>
@@ -796,13 +803,14 @@ let cur = 'home';
 function show(id) {
   cur = id;
   $$('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
-  $$('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === id || (id === 'quiz' && b.dataset.go === 'craft')));
+  $$('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === id));
   document.body.classList.toggle('inquiz', id === 'quiz');
   if (id === 'home') renderHome();
   if (id === 'gacha') renderGacha();
   if (id === 'island') { renderPalette(); isleStart(); } else isleStop();
   if (id === 'dex') renderDex();
   if (id === 'journey') renderJourney();
+  if (id === 'cards' && window.__cardsRender) window.__cardsRender();
   if (id === 'battle') renderBattle();
   playMusic(); hud();
 }
@@ -939,8 +947,13 @@ function openStage(li, stg) {
     const legacy = legacyGames(li).map((g) => `<button class="game" data-url="${g.url}" data-k="${g.k}"><span class="tg old">지금 있는 게임</span><img src="${A(g.img)}" alt=""><span><h4>${g.name}</h4><p>${g.p}</p></span></button>`).join('');
     $('#pickBox').innerHTML = `<h2>${bname(li, stg.vol)}권 · Unit ${stg.u} · Day ${stg.d}<button id="pkX">✕</button></h2>
       <div class="ginfo">단어 ${d[1].length}개${d[2].length ? ` · 문장 ${d[2].length}개` : ''} · ${p ? `최고 ${p}점 ${'★'.repeat(sN)}` : '아직 안 한 판'} · 어떤 게임으로 공부할까요?</div>
-      <div class="games"><button class="game new" id="goCraft"><span class="tg">NEW</span><img src="${A('arcade/img/whale_happy.webp')}" alt=""><span><h4>단어 크래프트</h4><p>판 점수와 별이 기록되고 진주·블록을 받아요</p></span></button>${legacy}</div>`;
+      <h3 class="gsec">⭐ 판 점수 기록 (별 받기)</h3>
+      <div class="games"><button class="game new" id="goCraft"><span class="tg">별</span><img src="${A('arcade/img/whale_happy.webp')}" alt=""><span><h4>단어 크래프트</h4><p>판 점수와 별이 기록되고 진주·블록을 받아요</p></span></button></div>
+      <h3 class="gsec">🎮 학습게임 ${window.WGAMES ? WGAMES.list.length : 0}종 <small>진주·블록·몬스터 카드를 받아요</small></h3>
+      <div class="arcade">${(window.WGAMES ? WGAMES.list : []).map((g) => `<button class="ag" data-g="${g.id}" style="--gc:${g.color}"><img src="${A(g.img)}" alt=""><b>${g.name}</b><small>${g.genre}${S.gbest && S.gbest[g.id] ? ` · 최고 ${S.gbest[g.id]}` : ''}</small></button>`).join('')}</div>
+      ${legacy ? `<h3 class="gsec">🕹️ 지금 있는 게임</h3><div class="games">${legacy}</div>` : ''}`;
     $('#goCraft').onclick = () => { $('#pickModal').classList.remove('on'); startRound({ li, vol: stg.vol, u: stg.u, d: stg.d, i: stg.i }); };
+    $$('#pickBox .ag').forEach((b) => b.onclick = () => { sfx('click'); $('#pickModal').classList.remove('on'); S.lv = li; S.day = stg.i; save(); WGAMES.start(b.dataset.g, { li, vol: stg.vol, u: stg.u, d: stg.d, i: stg.i, stg }); });
     $$('#pickBox .game[data-url]').forEach((b) => b.onclick = () => {
       if (!CFG.legacy) { toast('지금 있는 게임은 학원 앱(웨일리 보카) 안에서 같은 Day로 바로 열려요. 이 시범판에는 새 게임만 들어 있어요'); return; }
       const u = b.dataset.url; location.href = A(u) + (u.includes('?') ? '&' : '?') + 'd=' + encodeURIComponent(dayId) + '&from=island';
@@ -1111,10 +1124,12 @@ function finishRound() {
       extra = `<div class="goalmsg">${GOAL}점까지 <b>${GOAL - score}점</b> 남았어요. Day 판을 복습하고 다시 도전해요!</div>`;
     }
   }
+  let gotCard = '';
+  if (window.giveCard && score >= 80) { const g = giveCard(1, T.boss && score >= GOAL ? 'SR' : null)[0]; gotCard = `<div class="goalmsg" style="background:#efe6ff;color:#4a2a9a">🎴 몬스터 카드 <b>${esc(g.c.name)}</b> (${WCARDS.RAR[g.c.rar].name}${g.isNew ? ', 새 카드' : ''})를 얻었어요!</div>`; }
   save(); hud();
   $('#resBox').innerHTML = `<img class="m" src="${A('arcade/img/whale_' + (celebrate >= 2 ? 'happy' : celebrate ? 'swim' : 'sad') + '.webp')}" alt="">
     <h2>${head}</h2><div style="color:#4b6b88;font-size:18px">${sub} · 최고 콤보 ${R.maxC}</div>
-    <div class="stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="animation-delay:${0.2 + i * 0.25}s">★</span>`).join('')}</div>${extra}
+    <div class="stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="animation-delay:${0.2 + i * 0.25}s">★</span>`).join('')}</div>${extra}${gotCard}
     <div class="gain"><div><svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>+${R.pe} 진주</div><div><svg viewBox="0 0 24 24"><use href="#iBlock"/></svg>+${R.bl} 블록</div></div>
     <div class="row"><button class="b3 blue" id="rNext">▶ 다음 판</button><button class="b3 ghost" id="rAgain" style="color:#0A3A63;background:#e3eef8">다시 하기</button><button class="b3 gold" id="rGacha">🎁 뽑기 (${Math.floor(S.pearls / 10)}번)</button><button class="b3" id="rMap">🗺️ 지도</button></div>`;
   show('result');
@@ -1152,6 +1167,7 @@ function roll() {
   const had = S.friends[f.id];
   if (had) { had.n++; had.st = Math.min(5, had.st + 1); S.blocks += 5 + t * 5; } else S.friends[f.id] = { n: 1, st: 1, w: null };
   S.friends[f.id].w = [w[0], w[1], w[3] || ''];
+  if (S.cards) { S.cards[f.id] = (S.cards[f.id] || 0) + 1; S.cardWord = S.cardWord || {}; S.cardWord[f.id] = [w[0], w[1]]; }
   return { f, t, isNew: !had };
 }
 let busy = false;
@@ -1563,5 +1579,7 @@ for (let i = 0; i < 16; i++) { const b = document.createElement('i'); const s = 
 show('home');
 if (S.gift) { S.gift = false; save(); setTimeout(() => toast('체험용으로 <b>진주 30개</b>와 <b>블록 40개</b>를 넣어 두었어요. 캡슐부터 한 번 뽑아 보세요!'), 600); }
 </script>
+<script src="games.js"></script>
+<script src="cards.js"></script>
 </body>
 </html>

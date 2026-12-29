@@ -1,0 +1,390 @@
+/* ════════════════════════════════════════════════════════════════
+   웨일리 몬스터 카드 — 모은 몬스터·바다 친구를 카드로 모으고, 마켓데이에 인쇄해 마켓 달러로 써요.
+   앞부분(카드 목록·그리기)은 브라우저와 인쇄용 PDF 만들기(노드)에서 함께 씁니다.
+   ════════════════════════════════════════════════════════════════ */
+(function (root) {
+'use strict';
+const RAR = {
+  N: { name: '노멀', val: 1, col: '#8fa7bf', col2: '#c9d6e3', stars: 1 },
+  R: { name: '레어', val: 2, col: '#2f7cf0', col2: '#8cc0ff', stars: 2 },
+  SR: { name: '슈퍼레어', val: 5, col: '#8a4dff', col2: '#d2b8ff', stars: 3 },
+  UR: { name: '울트라레어', val: 10, col: '#e8a400', col2: '#ffe27a', stars: 4 },
+  LR: { name: '레전드', val: 20, col: '#ff4f8b', col2: '#ffd1e3', stars: 5 },
+  SEC: { name: '시크릿', val: 50, col: '#1b1530', col2: '#ffd75e', stars: 6 },
+};
+const ORDER = ['N', 'R', 'SR', 'UR', 'LR', 'SEC'];
+const TYPES = {
+  '물': '#2f9be8', '불': '#ff6a3d', '풀': '#43b552', '번개': '#f2b705', '바람': '#36c2b4', '땅': '#b07a45',
+  '얼음': '#5cc8f0', '빛': '#f5b731', '어둠': '#6a4fb0', '강철': '#7f8fa3', '꿈': '#ff7fbf', '우주': '#3b2a9a',
+};
+// [아이디, 이름, 종류, 타입, 등급, 그림, 대표 단어(영어·뜻), 한 줄 소개]
+const RAW = [
+  // 바다 친구 (캡슐 뽑기)
+  ['whale', '웨일리', '꼬마 고래', '물', 'N', 'arcade/img/whale_happy.webp', 'whale', '고래', '고래영어 바다의 첫 친구. 웃으면 물줄기가 퐁!'],
+  ['clown', '방울이', '흰동가리', '물', 'N', 'arcade/img/clown.webp', 'fish', '물고기', '말미잘 집을 지키는 씩씩한 막내'],
+  ['crab', '집게', '빨간 게', '땅', 'N', 'arcade/img/crab.webp', 'crab', '게', '옆으로 걸어도 길은 절대 안 잃어요'],
+  ['jelly', '해파링', '아기 해파리', '꿈', 'N', 'arcade/img/jelly.webp', 'jellyfish', '해파리', '둥둥 떠다니며 노래를 불러요'],
+  ['puffer', '뽀글이', '복어', '물', 'N', 'arcade/img/puffer.webp', 'balloon', '풍선', '놀라면 풍선처럼 빵빵!'],
+  ['seahorse', '해마루', '해마', '바람', 'N', 'arcade/img/seahorse.webp', 'horse', '말', '꼬리로 해초를 꼭 잡고 쉬어요'],
+  ['squid', '오징', '오징어', '물', 'N', 'arcade/img/squid.webp', 'ink', '잉크', '먹물로 그림 그리기가 취미'],
+  ['star', '별이', '불가사리', '빛', 'N', 'arcade/img/star.webp', 'star', '별', '밤이면 하늘 별과 이야기해요'],
+  ['penguin', '펭펭', '펭귄', '얼음', 'N', 'arcade/img/penguin.webp', 'ice', '얼음', '얼음 미끄럼틀의 챔피언'],
+  ['octo', '문문', '문어', '물', 'R', 'arcade/img/octo.webp', 'octopus', '문어', '여덟 팔로 책 여덟 권을 동시에!'],
+  ['turtle', '거북돌이', '바다거북', '땅', 'R', 'arcade/img/turtle.webp', 'slow', '느린', '느려도 끝까지 가는 바다 여행가'],
+  ['seal', '몽실', '아기 물범', '얼음', 'R', 'arcade/img/seal.webp', 'soft', '부드러운', '하얀 털이 구름처럼 몽실몽실'],
+  ['otter', '달수', '수달', '물', 'R', 'arcade/img/otter.webp', 'shell', '조개', '배 위에서 조개를 똑똑 깨요'],
+  ['shark', '샤키', '아기 상어', '물', 'R', 'arcade/img/shark.webp', 'fast', '빠른', '바다에서 제일 빠른 지느러미'],
+  ['sq_octo', '책 읽는 문문 공주', '문어 공주', '꿈', 'SR', 'expedition/img/sq_octo.webp', 'princess', '공주', '해저 도서관의 책을 다 읽었대요'],
+  ['sq_seal', '방패 기사 몽실', '물범 기사', '강철', 'SR', 'expedition/img/sq_seal.webp', 'shield', '방패', '닻 방패로 친구들을 지켜요'],
+  ['sq_turtle', '등불 거북', '등불 거북', '빛', 'SR', 'expedition/img/sq_turtle.webp', 'lantern', '등불', '깊은 바다 길을 밝혀 주는 안내자'],
+  ['hero_nav', '별자리 항해사 웨일리', '항해사 고래', '우주', 'SR', 'expedition/img/hero_nav.webp', 'compass', '나침반', '별을 읽고 길을 찾는 항해사'],
+  ['hero_smith', '발명가 웨일리', '발명가 고래', '강철', 'SR', 'expedition/img/hero_smith.webp', 'invent', '발명하다', '망치 하나로 무엇이든 뚝딱'],
+  ['hero', '물빛 기사 웨일리', '기사 고래', '물', 'UR', 'expedition/img/hero.webp', 'brave', '용감한', '해저 왕국을 지키는 물빛 기사'],
+  ['hero_captain', '캡틴 웨일리', '선장 고래', '바람', 'UR', 'expedition/img/hero_captain.webp', 'captain', '선장', '일곱 바다를 누빈 전설의 선장'],
+  ['sub', '황금 잠수함', '보물 잠수함', '강철', 'UR', 'expedition/img/sub.webp', 'treasure', '보물', '가장 깊은 바다의 보물을 찾아요'],
+  // 몬스터 (몬스터 잡기·카드 팩)
+  ['fire_pup', '파이로', '불꽃 강아지', '불', 'N', 'game/mon/fire_pup.webp', 'puppy', '강아지', '꼬리를 흔들면 불꽃이 반짝'],
+  ['water_bun', '퐁퐁', '물방울 토끼', '물', 'N', 'game/mon/water_bun.webp', 'rabbit', '토끼', '깡총 뛸 때마다 물방울이 퐁퐁'],
+  ['leaf_ham', '초롱', '새싹 햄스터', '풀', 'N', 'game/mon/leaf_ham.webp', 'seed', '씨앗', '볼 주머니에 씨앗을 가득 모아요'],
+  ['ice_cat', '프로스티', '얼음 고양이', '얼음', 'N', 'game/mon/ice_cat.webp', 'cold', '차가운', '발바닥이 닿는 곳마다 눈꽃이 피어요'],
+  ['cloud_sheep', '뭉게', '구름 양', '바람', 'N', 'game/mon/cloud_sheep.webp', 'cloud', '구름', '낮잠을 자면 하늘로 둥실'],
+  ['flower_kit', '플로라', '꽃 고양이', '풀', 'N', 'game/mon/flower_kit.webp', 'flower', '꽃', '머리 위 꽃에서 달콤한 향기가 나요'],
+  ['jelly_pup', '몽글', '젤리 강아지', '꿈', 'N', 'game/mon/jelly_pup.webp', 'jelly', '젤리', '말랑말랑 안기면 기분이 좋아져요'],
+  ['mush_frog', '머쉬', '버섯 개구리', '풀', 'N', 'game/mon/mush_frog.webp', 'frog', '개구리', '비 오는 날 버섯 모자로 노래해요'],
+  ['ghost_mallow', '부기', '마시멜로 유령', '어둠', 'N', 'game/mon/ghost_mallow.webp', 'ghost', '유령', '무섭지 않은 유령, 사실 겁이 많아요'],
+  ['rock_bear', '록키', '바위 곰', '땅', 'R', 'game/mon/rock_bear.webp', 'strong', '힘센', '바위를 번쩍! 하지만 꿀을 제일 좋아해요'],
+  ['star_bat', '미르', '별 박쥐', '어둠', 'R', 'game/mon/star_bat.webp', 'night', '밤', '밤하늘에 별을 하나씩 달아요'],
+  ['thunder_hog', '스파키', '찌릿 고슴도치', '번개', 'R', 'game/mon/thunder_hog.webp', 'electric', '전기의', '가시마다 찌릿찌릿 전기가 흘러요'],
+  ['lava_lizard', '라바리', '용암 도마뱀', '불', 'R', 'game/mon/lava_lizard.webp', 'hot', '뜨거운', '뜨거운 돌 위에서 낮잠을 자요'],
+  ['moon_owl', '루나', '달빛 부엉이', '빛', 'R', 'game/mon/moon_owl.webp', 'moon', '달', '보름달이 뜨면 지혜가 두 배'],
+  ['crystal_fawn', '루미', '수정 아기사슴', '빛', 'R', 'game/mon/crystal_fawn.webp', 'shiny', '반짝이는', '뿔에서 무지개 빛이 흘러요'],
+  ['rainbow_snail', '레니', '무지개 달팽이', '꿈', 'R', 'game/mon/rainbow_snail.webp', 'rainbow', '무지개', '지나간 길에 무지개가 남아요'],
+  ['blue_wolf', '블루팡', '푸른 늑대', '물', 'R', 'game/mon/blue_wolf.webp', 'wolf', '늑대', '파도처럼 빠르게 달리는 바다 늑대'],
+  ['ice_fox', '스노리', '눈꽃 여우', '얼음', 'R', 'game/mon/ice_fox.webp', 'snow', '눈', '꼬리를 흔들면 첫눈이 내려요'],
+  ['candy_dragon', '캔디롱', '사탕 아기용', '꿈', 'SR', 'game/mon/candy_dragon.webp', 'sweet', '달콤한', '불 대신 사탕을 뿜는 아기용'],
+  ['crow_knight', '카락', '까마귀 기사', '어둠', 'SR', 'game/mon/crow_knight.webp', 'knight', '기사', '검은 날개로 밤의 숲을 지켜요'],
+  ['forest_stag', '엘크린', '숲의 사슴왕', '풀', 'SR', 'game/mon/forest_stag.webp', 'forest', '숲', '발걸음마다 새싹이 돋아요'],
+  ['magma_turtle', '마그모', '화산 거북', '불', 'SR', 'game/mon/magma_turtle.webp', 'volcano', '화산', '등껍질 위에 작은 화산이 있어요'],
+  ['mecha_beetle', '볼트', '기계 장수풍뎅이', '강철', 'SR', 'game/mon/mecha_beetle.webp', 'robot', '로봇', '날개를 펴면 제트 엔진이 부웅'],
+  ['ninja_panther', '쉐도', '그림자 표범', '어둠', 'SR', 'game/mon/ninja_panther.webp', 'shadow', '그림자', '그림자 속을 소리 없이 달려요'],
+  ['wind_falcon', '윈디', '바람 매', '바람', 'SR', 'game/mon/wind_falcon.webp', 'wind', '바람', '태풍보다 빠른 날갯짓'],
+  ['storm_shark', '썬더핀', '폭풍 상어', '물', 'SR', 'game/mon/storm_shark.webp', 'storm', '폭풍', '지느러미에 번개 구름을 달고 다녀요'],
+  ['lava_rhino', '볼카노', '용암 코뿔소', '불', 'SR', 'game/mon/lava_rhino.webp', 'horn', '뿔', '용암 뿔로 바위벽도 쾅!'],
+  ['thunder_tiger', '라이가', '천둥 호랑이', '번개', 'UR', 'game/mon/thunder_tiger.webp', 'thunder', '천둥', '포효 한 번에 하늘이 번쩍'],
+  ['solar_lion', '레오솔', '태양 사자', '빛', 'UR', 'game/mon/solar_lion.webp', 'sun', '태양', '갈기가 아침 해처럼 빛나요'],
+  ['thunder_eagle', '볼테온', '번개 독수리', '번개', 'UR', 'game/mon/thunder_eagle.webp', 'eagle', '독수리', '구름 위에서 번개를 부르는 왕'],
+  ['sea_serpent', '세렌', '파도 바다용', '물', 'UR', 'game/mon/sea_serpent.webp', 'wave', '파도', '바다의 파도를 노래로 다스려요'],
+  ['rune_golem', '룬가드', '룬 골렘', '땅', 'UR', 'game/mon/rune_golem.webp', 'ancient', '고대의', '천 년 동안 유적을 지킨 수호자'],
+  ['crystal_dragon', '크리스타', '수정 드래곤', '얼음', 'UR', 'game/mon/crystal_dragon.webp', 'crystal', '수정', '비늘 하나하나가 보석이에요'],
+  ['galaxy_dragon', '갤럭시온', '은하 드래곤', '우주', 'LR', 'game/mon/galaxy_dragon.webp', 'galaxy', '은하', '날개 안에 별이 가득한 우주의 용'],
+  ['phoenix', '솔라피닉', '태양 불사조', '불', 'LR', 'game/mon/phoenix.webp', 'phoenix', '불사조', '쓰러져도 다시 날아오르는 불꽃새'],
+  // 시크릿 (정말 구하기 힘든 카드)
+  ['sec_whale', '무지개 웨일리', '시크릿 · 무지개 고래', '꿈', 'SEC', 'arcade/img/whale_wow.webp', 'dream', '꿈', '모든 바다 친구가 꿈꾸는 전설의 무지개 고래'],
+  ['sec_galaxy', '황금 갤럭시온', '시크릿 · 황금 은하룡', '우주', 'SEC', 'game/mon/galaxy_dragon.webp', 'gold', '금', '천 번에 한 번, 황금빛으로 나타나는 은하룡'],
+  ['sec_phoenix', '새벽빛 솔라피닉', '시크릿 · 새벽 불사조', '빛', 'SEC', 'game/mon/phoenix.webp', 'dawn', '새벽', '새벽이 올 때만 보이는 불사조'],
+];
+const CARDS = RAW.map((r, i) => ({ id: r[0], no: i + 1, name: r[1], kind: r[2], type: r[3], rar: r[4], img: r[5], en: r[6], ko: r[7], lore: r[8], sea: i < 22, mon: i >= 22 && i < 57, sec: r[4] === 'SEC' }));
+const BY = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+const POWER = { N: 40, R: 70, SR: 110, UR: 160, LR: 220, SEC: 300 };
+
+/* ── 카드 한 장 그리기 (w × h, 비율 63:88) ── */
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function hx(hex, k) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+function fit(c, text, max, size, font) { let s = size; c.font = `${s}px ${font}`; while (c.measureText(text).width > max && s > 8) { s -= 1; c.font = `${s}px ${font}`; } return s; }
+function starPath(c, x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); }
+function rainbow(c, x0, y0, x1, y1, a = 1) { const g = c.createLinearGradient(x0, y0, x1, y1); ['#ff5f6d', '#ffb347', '#ffe66d', '#7cf29c', '#5cc6ff', '#a78bfa', '#ff7fbf'].forEach((col, i, arr) => g.addColorStop(i / (arr.length - 1), col)); return g; }
+function seeded(n) { let a = n * 9301 + 49297; return () => { a = (a * 9301 + 49297) % 233280; return a / 233280; }; }
+/* o: { word:[en,ko], owner, serial, date, print, font, getImg } */
+function drawCard(c, card, W, H, o = {}) {
+  const R = RAR[card.rar], T = TYPES[card.type] || '#5cc6ff', u = W / 630, font = o.font || "Jua, 'Apple SD Gothic Neo', sans-serif", F = (px) => `${Math.round(px * u)}px ${font}`;
+  const getImg = o.getImg; const im = getImg && getImg(card.img);
+  c.save(); c.textBaseline = 'middle'; c.textAlign = 'left';
+  // 바깥 테두리
+  const rad = 34 * u; let border;
+  if (card.rar === 'LR') border = rainbow(c, 0, 0, W, H);
+  else if (card.rar === 'SEC') { border = c.createLinearGradient(0, 0, W, H); border.addColorStop(0, '#2a1f4d'); border.addColorStop(0.5, '#120c24'); border.addColorStop(1, '#3a2a10'); }
+  else { border = c.createLinearGradient(0, 0, W, H); border.addColorStop(0, R.col2); border.addColorStop(0.45, R.col); border.addColorStop(1, hx(R.col, 0.72)); }
+  c.fillStyle = border; rr(c, 0, 0, W, H, rad); c.fill();
+  if (card.rar === 'UR' || card.rar === 'SEC') { // 금박 테
+    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.3, '#e0a400'); g.addColorStop(0.55, '#fff6c8'); g.addColorStop(0.8, '#b98100'); g.addColorStop(1, '#ffe27a');
+    c.lineWidth = 10 * u; c.strokeStyle = g; rr(c, 7 * u, 7 * u, W - 14 * u, H - 14 * u, rad - 6 * u); c.stroke();
+  }
+  // 안쪽 판
+  const ix = 26 * u, iy = 26 * u, iw = W - 52 * u, ih = H - 52 * u;
+  const inner = c.createLinearGradient(0, iy, 0, iy + ih);
+  if (card.rar === 'SEC') { inner.addColorStop(0, '#2b2150'); inner.addColorStop(1, '#151030'); } else { inner.addColorStop(0, '#fffdf6'); inner.addColorStop(1, '#eef5fb'); }
+  c.fillStyle = inner; rr(c, ix, iy, iw, ih, 22 * u); c.fill();
+  const ink = card.rar === 'SEC' ? '#ffe9a6' : '#0A3A63', sub = card.rar === 'SEC' ? '#d9c98a' : '#4b6b88';
+  // 윗줄: 타입 구슬 + 이름 + 등급
+  const ty = iy + 46 * u;
+  c.fillStyle = T; c.beginPath(); c.arc(ix + 42 * u, ty, 26 * u, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(ix + 35 * u, ty - 8 * u, 8 * u, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = F(card.type.length > 1 ? 15 : 22); c.fillText(card.type, ix + 42 * u, ty + 3 * u);
+  c.textAlign = 'left'; c.fillStyle = ink; const ns = fit(c, card.name, iw - 230 * u, 50 * u, font); c.fillText(card.name, ix + 82 * u, ty + 3 * u);
+  // 등급 배지
+  const bw = 112 * u, bx = ix + iw - bw - 10 * u; c.fillStyle = card.rar === 'LR' ? rainbow(c, bx, 0, bx + bw, 0) : card.rar === 'SEC' ? '#ffd75e' : R.col; rr(c, bx, ty - 24 * u, bw, 48 * u, 24 * u); c.fill();
+  c.fillStyle = card.rar === 'SEC' ? '#1b1530' : '#fff'; c.textAlign = 'center'; c.font = F(card.rar.length > 2 ? 26 : 30); c.fillText(card.rar, bx + bw / 2, ty + 2 * u);
+  // 그림 창
+  const ax = ix + 18 * u, ay = iy + 88 * u, aw = iw - 36 * u, ah = (o.print ? 400 : 440) * u;
+  c.save(); rr(c, ax, ay, aw, ah, 20 * u); c.clip();
+  const bg = c.createRadialGradient(ax + aw / 2, ay + ah * 0.45, 10 * u, ax + aw / 2, ay + ah / 2, aw * 0.75);
+  if (card.rar === 'SEC') { bg.addColorStop(0, card.id === 'sec_galaxy' ? '#ffe27a' : '#fff6d6'); bg.addColorStop(0.5, card.id === 'sec_galaxy' ? '#b98100' : '#ff9cd2'); bg.addColorStop(1, '#2b1650'); }
+  else { bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.45, hx(T, 1.25)); bg.addColorStop(1, hx(T, 0.75)); }
+  c.fillStyle = bg; c.fillRect(ax, ay, aw, ah);
+  // 빛줄기
+  c.globalAlpha = card.rar === 'N' ? 0.12 : 0.22; c.fillStyle = '#fff'; const cxp = ax + aw / 2, cyp = ay + ah * 0.55;
+  for (let i = 0; i < 16; i++) { const a0 = (i / 16) * Math.PI * 2, a1 = a0 + Math.PI / 32; c.beginPath(); c.moveTo(cxp, cyp); c.lineTo(cxp + Math.cos(a0) * aw, cyp + Math.sin(a0) * aw); c.lineTo(cxp + Math.cos(a1) * aw, cyp + Math.sin(a1) * aw); c.fill(); }
+  c.globalAlpha = 1;
+  // 홀로그램 (레어 이상)
+  if (ORDER.indexOf(card.rar) >= 2) { c.globalAlpha = card.rar === 'SR' ? 0.18 : 0.3; c.fillStyle = rainbow(c, ax, ay, ax + aw, ay + ah); for (let i = -4; i < 10; i++) { c.beginPath(); c.moveTo(ax + i * 90 * u, ay); c.lineTo(ax + i * 90 * u + 40 * u, ay); c.lineTo(ax + i * 90 * u - 160 * u, ay + ah); c.lineTo(ax + i * 90 * u - 200 * u, ay + ah); c.fill(); } c.globalAlpha = 1; }
+  // 반짝이
+  const rnd = seeded(card.no); const nsp = [3, 5, 10, 16, 22, 30][ORDER.indexOf(card.rar)];
+  for (let i = 0; i < nsp; i++) { c.fillStyle = card.rar === 'SEC' || card.rar === 'UR' ? '#fff3b0' : '#ffffff'; c.globalAlpha = 0.5 + rnd() * 0.5; starPath(c, ax + rnd() * aw, ay + rnd() * ah, (4 + rnd() * 10) * u); c.fill(); }
+  c.globalAlpha = 1;
+  // 바닥 그림자 + 캐릭터
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(cxp, ay + ah - 46 * u, aw * 0.3, 18 * u, 0, 0, Math.PI * 2); c.fill();
+  if (im && (im.naturalWidth || im.width)) {
+    const iw0 = im.naturalWidth || im.width, ih0 = im.naturalHeight || im.height; const s = Math.min((aw * 0.86) / iw0, (ah * 0.86) / ih0);
+    const dw = iw0 * s, dh = ih0 * s;
+    if (card.id === 'sec_galaxy' && c.filter !== undefined) c.filter = 'sepia(1) saturate(3) hue-rotate(5deg) brightness(1.08)';
+    if (card.id === 'sec_phoenix' && c.filter !== undefined) c.filter = 'hue-rotate(-25deg) saturate(1.4) brightness(1.1)';
+    if (card.id === 'sec_whale' && c.filter !== undefined) c.filter = 'saturate(1.5) brightness(1.08)';
+    c.drawImage(im, cxp - dw / 2, ay + ah - 40 * u - dh, dw, dh); c.filter = 'none';
+    if (card.id === 'sec_whale') { c.globalAlpha = 0.28; c.globalCompositeOperation = 'color'; c.fillStyle = rainbow(c, cxp - dw / 2, 0, cxp + dw / 2, 0); c.fillRect(cxp - dw / 2, ay + ah - 40 * u - dh, dw, dh); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+  }
+  c.restore();
+  c.lineWidth = 5 * u; c.strokeStyle = card.rar === 'SEC' ? '#ffd75e' : 'rgba(255,255,255,.9)'; rr(c, ax, ay, aw, ah, 20 * u); c.stroke();
+  // 번호·종류
+  const ly = ay + ah + 30 * u; c.textAlign = 'left'; c.fillStyle = sub; c.font = F(22); c.fillText(`No.${String(card.no).padStart(3, '0')} · ${card.kind}`, ax + 4 * u, ly);
+  c.textAlign = 'right'; c.fillStyle = card.rar === 'SEC' ? '#ffd75e' : '#ffb800'; c.font = F(24); c.fillText('★'.repeat(R.stars > 5 ? 5 : R.stars) + (R.stars > 5 ? '✦' : ''), ax + aw - 4 * u, ly);
+  // 워드 파워 상자
+  const wy = ly + 26 * u, wh = o.print ? 112 * u : 128 * u; c.fillStyle = card.rar === 'SEC' ? 'rgba(255,215,94,.12)' : hx(T, 1.0); c.globalAlpha = card.rar === 'SEC' ? 1 : 0.12; rr(c, ax, wy, aw, wh, 18 * u); c.fill(); c.globalAlpha = 1;
+  c.lineWidth = 3 * u; c.strokeStyle = card.rar === 'SEC' ? '#ffd75e' : hx(T, 0.9); rr(c, ax, wy, aw, wh, 18 * u); c.stroke();
+  const word = o.word || [card.en, card.ko];
+  c.textAlign = 'left'; c.fillStyle = sub; c.font = F(20); c.fillText('워드 파워', ax + 18 * u, wy + 26 * u);
+  c.textAlign = 'right'; c.fillStyle = card.rar === 'SEC' ? '#ffd75e' : hx(T, 0.8); c.font = F(26); c.fillText(`파워 ${POWER[card.rar]}`, ax + aw - 18 * u, wy + 26 * u);
+  c.textAlign = 'left'; c.fillStyle = ink; const ws = fit(c, word[0], aw * 0.55, 44 * u, font); c.fillText(word[0], ax + 18 * u, wy + 72 * u);
+  const wx = ax + 18 * u + c.measureText(word[0]).width + 14 * u; c.fillStyle = sub; fit(c, word[1], ax + aw - 18 * u - wx, 26 * u, font); c.fillText(word[1], wx, wy + 74 * u);
+  if (!o.print) { c.fillStyle = sub; c.font = F(19); fit(c, card.lore, aw - 36 * u, 19 * u, font); c.fillText(card.lore, ax + 18 * u, wy + 108 * u); }
+  // 아래: 마켓 달러 동전 + 브랜드
+  const by = iy + ih - 44 * u; const coinX = ix + iw - 66 * u;
+  const cg = c.createRadialGradient(coinX - 10 * u, by - 12 * u, 4 * u, coinX, by, 46 * u); cg.addColorStop(0, '#fff6c8'); cg.addColorStop(0.6, '#ffc531'); cg.addColorStop(1, '#c98a00');
+  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.arc(coinX, by + 4 * u, 46 * u, 0, Math.PI * 2); c.fill();
+  c.fillStyle = cg; c.beginPath(); c.arc(coinX, by, 46 * u, 0, Math.PI * 2); c.fill(); c.lineWidth = 4 * u; c.strokeStyle = '#a86f00'; c.stroke();
+  c.fillStyle = '#7a4a00'; c.textAlign = 'center'; c.font = F(R.val >= 10 ? 34 : 38); c.fillText('$' + R.val, coinX, by + 8 * u);
+  c.font = F(11); c.fillText('MARKET', coinX, by - 24 * u);
+  c.textAlign = 'left'; c.fillStyle = sub; c.font = F(20); c.fillText(`${R.name} · 마켓데이 ${R.val}달러`, ix + 18 * u, by - 12 * u);
+  c.font = F(17); c.fillText('Gorae English · Whaley Cards', ix + 18 * u, by + 16 * u);
+  if (o.print) { // 인쇄용: 이름·발행일·일련번호
+    const py = wy + wh + 10 * u; c.fillStyle = card.rar === 'SEC' ? 'rgba(255,255,255,.08)' : '#fff'; rr(c, ax, py, aw, 50 * u, 12 * u); c.fill(); c.strokeStyle = sub; c.lineWidth = 2 * u; c.setLineDash([6 * u, 5 * u]); rr(c, ax, py, aw, 50 * u, 12 * u); c.stroke(); c.setLineDash([]);
+    c.fillStyle = ink; c.font = F(20); c.textAlign = 'left'; c.fillText(`이름 ${o.owner || '__________'}`, ax + 14 * u, py + 25 * u);
+    c.textAlign = 'right'; c.font = F(16); c.fillText(`${o.date || ''}  No.${o.serial || '________'}`, ax + aw - 14 * u, py + 25 * u);
+  }
+  c.restore();
+}
+function drawBack(c, W, H, o = {}) {
+  const u = W / 630, font = o.font || "Jua, sans-serif"; c.save();
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0d4f86'); g.addColorStop(1, '#062843'); c.fillStyle = g; rr(c, 0, 0, W, H, 34 * u); c.fill();
+  c.lineWidth = 10 * u; c.strokeStyle = '#ffc531'; rr(c, 14 * u, 14 * u, W - 28 * u, H - 28 * u, 26 * u); c.stroke();
+  c.globalAlpha = 0.12; c.fillStyle = '#fff'; for (let y = 0; y < 9; y++) for (let x = 0; x < 6; x++) { c.beginPath(); c.arc(60 * u + x * 105 * u + (y % 2) * 52 * u, 60 * u + y * 100 * u, 16 * u, 0, Math.PI * 2); c.fill(); } c.globalAlpha = 1;
+  const im = o.getImg && o.getImg('arcade/img/whale_happy.webp'); if (im && (im.naturalWidth || im.width)) { const s = (300 * u) / (im.naturalHeight || im.height); c.drawImage(im, W / 2 - ((im.naturalWidth || im.width) * s) / 2, H / 2 - 220 * u, (im.naturalWidth || im.width) * s, 300 * u); }
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffc531'; c.font = `${Math.round(64 * u)}px ${font}`; c.fillText('WHALEY CARDS', W / 2, H / 2 + 140 * u);
+  c.fillStyle = '#fff'; c.font = `${Math.round(26 * u)}px ${font}`; c.fillText('고래영어학원 마켓데이 카드', W / 2, H / 2 + 200 * u);
+  c.font = `${Math.round(20 * u)}px ${font}`; c.globalAlpha = 0.85; c.fillText('한 장은 한 번만 쓸 수 있어요', W / 2, H / 2 + 240 * u); c.restore();
+}
+const W_API = { RAR, ORDER, TYPES, CARDS, BY, POWER, drawCard, drawBack };
+if (typeof module !== 'undefined' && module.exports) module.exports = W_API;
+root.WCARDS = W_API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ════════════ 화면 (브라우저에서만) ════════════ */
+(function () {
+if (typeof document === 'undefined' || !document.getElementById('app')) return;
+const { RAR, ORDER, CARDS, BY, drawCard, drawBack } = window.WCARDS;
+S.cards = S.cards || {}; S.cardWord = S.cardWord || {}; S.printed = S.printed || {};
+// 시범판: 처음 열면 예시로 카드 몇 장을 넣어 둬요 (학원 앱에서는 몬스터 잡기에서 모은 몬스터를 가져와요)
+if (!S.cardsSeeded) { S.cardsSeeded = true; Object.keys(S.friends || {}).forEach((id) => BY[id] && (S.cards[id] = (S.cards[id] || 0) + 1)); if (!CFG.legacy) ['fire_pup', 'water_bun', 'blue_wolf', 'moon_owl', 'candy_dragon', 'fire_pup'].forEach((id) => (S.cards[id] = (S.cards[id] || 0) + 1)); save(); }
+
+const getImg = (p) => { const i = IMG[p] || img(p); return i && i.complete && i.naturalWidth ? i : null; };
+CARDS.forEach((c) => img(c.img));
+// 카드 그림은 한 번만 그려 두고 다시 써요 (화면이 버벅이지 않게)
+const THUMB = {};
+function thumb(card, done) {
+  const key = card.id + '|' + (S.cardWord[card.id] ? S.cardWord[card.id][0] : '');
+  if (THUMB[key]) return done(THUMB[key]);
+  const im = IMG[card.img] || img(card.img);
+  const go = () => { const cv = document.createElement('canvas'); cv.width = 315; cv.height = 440; drawCard(cv.getContext('2d'), card, 315, 440, { getImg, word: S.cardWord[card.id] }); try { THUMB[key] = cv.toDataURL('image/png'); } catch (e) { THUMB[key] = backURL || ''; } done(THUMB[key]); };
+  if (im.complete && im.naturalWidth) go(); else { im.addEventListener('load', go, { once: true }); im.addEventListener('error', go, { once: true }); }
+}
+const BACK = (() => { const cv = document.createElement('canvas'); cv.width = 315; cv.height = 440; drawBack(cv.getContext('2d'), 315, 440, { getImg }); return cv.toDataURL(); });
+let backURL = null;
+
+/* ── 화면 틀 ── */
+const sec = document.createElement('section'); sec.className = 'screen'; sec.id = 'cards';
+sec.innerHTML = `<div class="chead"><div><h2>몬스터 카드</h2><p id="cSum"></p></div>
+  <div class="cbtns"><button class="b3 pink" id="cPack">🎴 카드 팩 열기 <small>진주 20</small></button><button class="b3 gold" id="cPrint">🖨️ 마켓데이 인쇄</button><button class="b3 ghost" id="cImport" style="display:none">몬스터 잡기에서 가져오기</button></div></div>
+  <div class="cfil" id="cFil"></div><div class="cgrid" id="cGrid"></div>`;
+document.querySelector('main').appendChild(sec);
+const det = document.createElement('div'); det.className = 'modal'; det.id = 'cardModal'; det.innerHTML = '<div class="cdet" id="cDet"></div>'; document.body.appendChild(det);
+const pk = document.createElement('div'); pk.className = 'overlay'; pk.id = 'packOv'; pk.innerHTML = '<div class="pack" id="pack"><div class="pk-top"></div><div class="pk-body"><img alt=""><b>WHALEY<br>CARDS</b><small>몬스터 카드 3장</small></div></div><div class="pcards" id="pCards"></div><p class="phint" id="pHint">팩을 눌러 열어요!</p><button class="b3 gold" id="pDone" style="display:none">좋아요!</button>';
+document.body.appendChild(pk);
+const pr = document.createElement('div'); pr.className = 'modal'; pr.id = 'printModal'; pr.innerHTML = '<div class="mbox panel" id="prBox" style="width:min(1000px,100%);overflow:auto"></div>'; document.body.appendChild(pr);
+const sheet = document.createElement('div'); sheet.id = 'printSheet'; document.body.appendChild(sheet);
+const st = document.createElement('style');
+st.textContent = `#cards{flex-direction:column;gap:10px}
+.chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.chead h2{margin:0;font-size:30px;font-weight:400;text-shadow:0 3px 0 #0A3A63}.chead p{margin:2px 0 0;font-size:16px}
+.cbtns{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}.cbtns .b3{font-size:18px;padding:10px 16px}.cbtns small{font-size:13px;opacity:.85}
+.cfil{display:flex;gap:6px;flex-wrap:wrap}.cfil button{padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.18);font-size:15px}.cfil button.on{background:#fff;color:#0A3A63}
+.cgrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;padding:4px 2px 14px;align-content:start}
+.cc{position:relative;aspect-ratio:63/88;border-radius:12px;background:#0d4f86 center/cover;box-shadow:0 6px 14px rgba(0,0,0,.25);padding:0;overflow:hidden}
+.cc img{width:100%;height:100%;display:block}
+.cc.no img{filter:grayscale(1) brightness(.35) contrast(.8)}
+.cc.no::after{content:'?';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:rgba(255,255,255,.7)}
+.cc .n{position:absolute;right:6px;top:6px;background:#ff3d6e;color:#fff;border-radius:10px;padding:1px 8px;font-size:14px}
+.cc .rl{position:absolute;left:6px;bottom:6px;background:rgba(6,40,67,.75);color:#fff;border-radius:8px;padding:1px 6px;font-size:12px}
+.cc.SR,.cc.UR,.cc.LR,.cc.SEC{box-shadow:0 0 0 2px rgba(255,255,255,.5),0 6px 18px rgba(0,0,0,.3)}
+.cdet{position:relative;display:flex;gap:22px;align-items:center;max-width:960px;width:100%;max-height:100%}
+.cbig{position:relative;flex:none;width:min(400px,42vh,80vw);aspect-ratio:63/88;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.cbig img{width:100%;height:100%;display:block}
+.shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,rgba(255,180,255,.25) 50%,rgba(150,230,255,.3) 55%,transparent 70%);background-size:260% 100%;mix-blend-mode:overlay;animation:shinemove 3.2s linear infinite}
+@keyframes shinemove{from{background-position:120% 0}to{background-position:-120% 0}}
+.cinfo{flex:1;min-width:0;color:#fff}.cinfo h2{margin:0;font-size:34px;font-weight:400}.cinfo p{font-size:17px;line-height:1.5;margin:8px 0}
+.cinfo .vv{display:inline-flex;align-items:center;gap:8px;background:#ffc531;color:#0A3A63;border-radius:14px;padding:6px 14px;font-size:20px}
+.pack{position:relative;width:min(240px,50vw);aspect-ratio:3/4.2;cursor:pointer;animation:packbob 1.6s ease-in-out infinite}
+.pack .pk-top{position:absolute;left:0;right:0;top:0;height:16%;border-radius:18px 18px 4px 4px;background:repeating-linear-gradient(90deg,#ffd75e 0 10px,#ffb800 10px 20px);transition:transform .5s,opacity .5s}
+.pack .pk-body{position:absolute;left:0;right:0;top:14%;bottom:0;border-radius:6px 6px 22px 22px;background:linear-gradient(135deg,#ff5f93,#8a4dff 55%,#2f7cf0);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;box-shadow:inset 0 0 0 6px rgba(255,255,255,.35),0 18px 40px rgba(0,0,0,.4);overflow:hidden}
+.pack .pk-body::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);background-size:250% 100%;animation:shinemove 2.4s linear infinite}
+.pack img{width:56%;filter:drop-shadow(0 6px 0 rgba(0,0,0,.2))}.pack b{font-weight:400;font-size:28px;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.25)}.pack small{font-size:14px;margin-top:6px}
+.pack.shake{animation:capsh .4s 3}.pack.open .pk-top{transform:translate(40px,-80px) rotate(30deg);opacity:0}.pack.gone{transform:translateY(60vh);opacity:0;transition:transform .5s,opacity .5s;animation:none}
+@keyframes packbob{50%{transform:translateY(-10px) rotate(-2deg)}}
+.pcards{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:min(24px,3vw);pointer-events:none}.pcards.on{display:flex;pointer-events:auto}
+.pc{position:relative;width:min(230px,28vw,34vh);aspect-ratio:63/88;border-radius:14px;cursor:pointer;transition:transform .25s ease;transform:translateY(40px);opacity:0}
+.pc.in{transform:none;opacity:1;transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+.pc img{width:100%;height:100%;border-radius:14px;display:block;box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.pc.flip{animation:flipx .42s ease}
+@keyframes flipx{50%{transform:scaleX(0)}}
+.pc.glow img{box-shadow:0 0 30px var(--gc),0 0 70px var(--gc)}
+.pc .nw{position:absolute;right:-8px;top:-10px;background:#ff3d6e;color:#fff;border-radius:12px;padding:3px 10px;font-size:16px;z-index:2}
+.phint{position:absolute;bottom:12%;color:#fff;font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+#pDone{position:absolute;bottom:6%}
+#printSheet{display:none}
+.prl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.pri{display:flex;gap:8px;align-items:center;background:#eef6ff;border-radius:14px;padding:8px;color:#0A3A63;font-size:15px}
+.pri img{width:52px;border-radius:6px}.pri input{width:52px;font-family:inherit;font-size:16px;padding:4px;border-radius:8px;border:2px solid #cfe2f2}
+.prprev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.prprev img{width:90px;border-radius:6px}
+@media print{body>*:not(#printSheet){display:none!important}#printSheet{display:block!important}#printSheet .pg{width:190mm;display:grid;grid-template-columns:repeat(3,63mm);grid-auto-rows:88mm;gap:0;page-break-after:always;margin:0 auto}#printSheet img{width:63mm;height:88mm;display:block}@page{size:A4;margin:8mm}}
+@media (orientation:portrait){.cdet{flex-direction:column;overflow:auto}.cbig{width:min(320px,70vw)}.cgrid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}}`;
+document.head.appendChild(st);
+// 탭: 도감 자리에 카드
+const tabDex = document.querySelector('.tabs button[data-go="dex"]'); if (tabDex) { tabDex.dataset.go = 'cards'; tabDex.innerHTML = '<i>🎴</i>카드'; }
+
+let filt = 'all';
+const total = () => CARDS.reduce((a, c) => a + (S.cards[c.id] || 0) * RAR[c.rar].val, 0);
+function render() {
+  const own = CARDS.filter((c) => S.cards[c.id]).length, copies = CARDS.reduce((a, c) => a + (S.cards[c.id] || 0), 0);
+  $('#cSum').innerHTML = `${own} / ${CARDS.length}종 · 카드 ${copies}장 · 모두 합쳐 <b style="color:#ffd75e">${total()} 마켓 달러</b>`;
+  $('#cFil').innerHTML = [['all', '전체'], ['mon', '몬스터'], ['sea', '바다 친구'], ...ORDER.map((r) => [r, RAR[r].name])].map(([k, n]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${n}</button>`).join('');
+  $$('#cFil button').forEach((b) => b.onclick = () => { filt = b.dataset.f; render(); });
+  const list = CARDS.filter((c) => filt === 'all' || (filt === 'mon' && (c.mon || c.sec)) || (filt === 'sea' && c.sea) || c.rar === filt);
+  backURL = backURL || BACK();
+  $('#cGrid').innerHTML = list.map((c) => { const n = S.cards[c.id] || 0; return `<button class="cc ${n ? '' : 'no'} ${c.rar}" data-id="${c.id}"><img data-id="${c.id}" src="${n ? backURL : backURL}" alt="">${n > 1 ? `<span class="n">×${n}</span>` : ''}${n ? '' : `<span class="rl">${RAR[c.rar].name}</span>`}</button>`; }).join('');
+  // 그림은 차례로 채워요
+  const imgs = [...$('#cGrid').querySelectorAll('img[data-id]')]; let k = 0;
+  const pump = () => { const t0 = performance.now(); while (k < imgs.length && performance.now() - t0 < 12) { const el = imgs[k++]; const c = BY[el.dataset.id]; thumb(c, (u) => (el.src = u)); } if (k < imgs.length) requestAnimationFrame(pump); };
+  requestAnimationFrame(pump);
+  $$('#cGrid .cc').forEach((b) => b.onclick = () => openCard(BY[b.dataset.id]));
+  $('#cImport').style.display = CFG.legacy ? '' : 'none';
+}
+function openCard(c) {
+  const n = S.cards[c.id] || 0; sfx('pop');
+  if (!n) { toast(`<b>${RAR[c.rar].name}</b> 카드예요. ${c.sea ? '캡슐 뽑기' : c.sec ? '카드 팩에서 아주 가끔' : '카드 팩이나 게임 보상'}으로 만날 수 있어요`); return; }
+  const cv = document.createElement('canvas'); cv.width = 630; cv.height = 880; drawCard(cv.getContext('2d'), c, 630, 880, { getImg, word: S.cardWord[c.id] });
+  const w = S.cardWord[c.id] || [c.en, c.ko];
+  let big = ''; try { big = cv.toDataURL(); } catch (e) {}
+  $('#cDet').innerHTML = `<div class="cbig"><img src="${big}" alt="">${ORDER.indexOf(c.rar) >= 2 ? '<div class="shine"></div>' : ''}</div>
+    <div class="cinfo"><h2>${esc(c.name)}</h2><p>${esc(c.kind)} · ${esc(c.type)} 타입 · ${RAR[c.rar].name}<br>${esc(c.lore)}</p>
+      <span class="vv">💰 마켓데이 ${RAR[c.rar].val}달러</span><p>가진 카드 ${n}장 · 인쇄한 카드 ${S.printed[c.id] || 0}장</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b3 blue" id="cSay">🔊 ${esc(w[0])} · ${esc(w[1])}</button><button class="b3 ghost" id="cClose">닫기</button></div></div>`;
+  det.classList.add('on'); $('#cSay').onclick = () => say(w[0]); $('#cClose').onclick = () => det.classList.remove('on');
+}
+det.onclick = (e) => { if (e.target === det) det.classList.remove('on'); };
+
+/* ── 카드 뽑기 (팩·게임 보상) ── */
+const RATE = [['N', 58], ['R', 28], ['SR', 10], ['UR', 3.2], ['LR', 0.6], ['SEC', 0.2]];
+function drawOne(minR) {
+  let x = Math.random() * 100, r = 'N'; for (const [k, p] of RATE) { if (x < p) { r = k; break; } x -= p; }
+  if (minR && ORDER.indexOf(r) < ORDER.indexOf(minR)) r = minR;
+  const pool = CARDS.filter((c) => c.rar === r && (c.mon || c.sec)); const c = pool[Math.floor(Math.random() * pool.length)];
+  const isNew = !S.cards[c.id]; S.cards[c.id] = (S.cards[c.id] || 0) + 1;
+  const L = LV[S.lv], d = L && L.days[S.day]; if (d && d[1].length) { const w = pick(d[1]); S.cardWord[c.id] = [w[0], w[1]]; }
+  return { c, isNew };
+}
+window.giveCard = function (n = 1, minR) { const out = []; for (let i = 0; i < n; i++) out.push(drawOne(i === n - 1 ? minR : null)); save(); return out; };
+
+async function openPack(cards) {
+  const pack = $('#pack'), pc = $('#pCards'); pack.className = 'pack'; pc.className = 'pcards'; pc.innerHTML = ''; $('#pDone').style.display = 'none'; $('#pHint').textContent = '팩을 눌러 열어요!';
+  pack.querySelector('img').src = A('arcade/img/whale_wow.webp'); pk.className = 'overlay on';
+  await new Promise((r) => (pack.onclick = r)); pack.onclick = null;
+  pack.classList.add('shake'); GS.roll(); await sleep(1100); pack.classList.add('open'); sfx('whoosh'); GS.open(0); flash('w'); await sleep(450); pack.classList.add('gone');
+  backURL = backURL || BACK();
+  pc.innerHTML = cards.map(({ c, isNew }, i) => `<div class="pc" data-i="${i}" style="--gc:${RAR[c.rar].col}"><img src="${backURL}" alt=""></div>`).join(''); pc.classList.add('on');
+  [...pc.children].forEach((el, i) => setTimeout(() => el.classList.add('in'), 120 + i * 160));
+  $('#pHint').textContent = '카드를 눌러 뒤집어요!'; let left = cards.length;
+  [...pc.children].forEach((el, i) => el.onclick = () => {
+    if (el.dataset.open) return; el.dataset.open = 1; const { c, isNew } = cards[i]; const t = ORDER.indexOf(c.rar);
+    el.classList.add('flip'); setTimeout(() => thumb(c, (u) => { el.querySelector('img').src = u; if (t >= 2) el.classList.add('glow'); if (isNew) el.insertAdjacentHTML('beforeend', '<span class="nw">NEW</span>'); }), 210);
+    const r = el.getBoundingClientRect(); setTimeout(() => { burst(r.left + r.width / 2, r.top + r.height / 2, t >= 3 ? ['#ffd75e', '#fff', '#ff7a00'] : t === 2 ? ['#b06bff', '#fff'] : ['#7fd8ff', '#fff'], 20 + t * 15, 6 + t); GS.open(Math.min(3, Math.max(0, t - 1))); if (t >= 4) { bigmsg(c.sec ? '시크릿 카드!!' : '레전드 카드!'); rain(['#ffd75e', '#fff', '#ff7fbf'], 160); } else if (t === 3) bigmsg('울트라레어!'); }, 230);
+    if (--left === 0) { $('#pHint').textContent = ''; $('#pDone').style.display = ''; }
+  });
+  await new Promise((r) => ($('#pDone').onclick = r)); pk.className = 'overlay'; render(); hud();
+}
+$('#cPack').onclick = () => { if (S.pearls < 20) { toast('진주가 20개 필요해요. 게임을 하면 진주가 모여요!'); sfx('bonk'); return; } S.pearls -= 20; hud(); openPack(giveCard(3, 'R')); };
+window.openCardPack = openPack;
+
+/* ── 몬스터 잡기에서 모은 몬스터 가져오기 (학원 앱 안에서만) ── */
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const MONS = ['fire_pup', 'water_bun', 'leaf_ham', 'ice_cat', 'rock_bear', 'cloud_sheep', 'star_bat', 'candy_dragon', 'thunder_hog', 'flower_kit', 'jelly_pup', 'lava_lizard', 'moon_owl', 'mush_frog', 'crystal_fawn', 'rainbow_snail', 'ghost_mallow', 'blue_wolf', 'thunder_eagle', 'crystal_dragon', 'lava_rhino', 'sea_serpent', 'ninja_panther', 'ice_fox', 'forest_stag', 'solar_lion', 'storm_shark', 'mecha_beetle', 'phoenix', 'galaxy_dragon', 'thunder_tiger', 'rune_golem', 'wind_falcon', 'crow_knight', 'magma_turtle'];
+const CUTE = MONS.slice(0, 17), COOL = MONS.slice(17);
+function speciesOf(en, shiny) { const R = rng(hashStr(en.toLowerCase())); const list = shiny ? COOL : CUTE; return list[Math.floor(R() * list.length)]; }
+window.speciesOf = speciesOf;
+$('#cImport').onclick = () => {
+  let dex = {};
+  try { const p = JSON.parse(localStorage.getItem('swv.profile') || 'null'); if (p && p.studentId) { const m = (JSON.parse(localStorage.getItem('swv.progress.' + p.studentId) || '{}').mon) || {}; for (const k in m) dex[k] = { n: m[k][0], shiny: !!m[k][1] }; } else dex = JSON.parse(localStorage.getItem('wmon.dex') || '{}') || {}; } catch (e) {}
+  S.imported = S.imported || {}; let n = 0;
+  for (const k in dex) { if (S.imported[k]) continue; const en = k.split('|')[0]; const sp = speciesOf(en, dex[k].shiny); if (!BY[sp]) continue; S.cards[sp] = (S.cards[sp] || 0) + 1; S.cardWord[sp] = [en, '']; S.imported[k] = 1; n++; }
+  save(); render(); toast(n ? `몬스터 잡기에서 잡은 몬스터 <b>${n}마리</b>가 카드가 되었어요!` : '새로 가져올 몬스터가 없어요');
+};
+
+/* ── 마켓데이 인쇄 ── */
+function printUI() {
+  const owned = CARDS.filter((c) => (S.cards[c.id] || 0) - (S.printed[c.id] || 0) > 0);
+  $('#prBox').innerHTML = `<h2>🖨️ 마켓데이 카드 인쇄<button id="prX">✕</button></h2>
+    <p style="color:#4b6b88;margin:0">인쇄한 카드는 마켓데이에 적힌 달러만큼 쓸 수 있어요. 한 장은 한 번만 인쇄할 수 있고, 인쇄하면 내 카드에서 빠져요. 이름과 일련번호가 찍혀 나와요.</p>
+    <div class="myname" style="margin-top:10px">카드 주인 이름 <input id="prName" maxlength="10" value="${esc(S.name || '')}"></div>
+    ${owned.length ? `<div class="prl">${owned.map((c) => `<label class="pri"><img data-id="${c.id}" alt=""><span style="flex:1">${esc(c.name)}<br><small>${RAR[c.rar].val}달러 · ${(S.cards[c.id] || 0) - (S.printed[c.id] || 0)}장</small></span><input type="number" min="0" max="${(S.cards[c.id] || 0) - (S.printed[c.id] || 0)}" value="0" data-id="${c.id}"></label>`).join('')}</div>` : '<p>인쇄할 수 있는 카드가 없어요.</p>'}
+    <div class="mfoot"><span id="prSum">0장 · 0달러</span><button class="b3 gold" id="prGo">인쇄하기</button></div><div class="prprev" id="prPrev"></div>`;
+  $$('#prBox img[data-id]').forEach((el) => thumb(BY[el.dataset.id], (u) => (el.src = u)));
+  const sum = () => { let n = 0, v = 0; $$('#prBox input[data-id]').forEach((i) => { const k = Math.max(0, Math.min(+i.max, +i.value || 0)); n += k; v += k * RAR[BY[i.dataset.id].rar].val; }); $('#prSum').textContent = `${n}장 · ${v}달러`; return n; };
+  $$('#prBox input[data-id]').forEach((i) => (i.oninput = sum));
+  $('#prX').onclick = () => pr.classList.remove('on');
+  $('#prGo').onclick = () => {
+    const name = ($('#prName').value || '').trim(); if (!name) { toast('카드 주인 이름을 써 주세요'); return; } S.name = name;
+    const pick_ = []; $$('#prBox input[data-id]').forEach((i) => { const k = Math.max(0, Math.min(+i.max, +i.value || 0)); for (let j = 0; j < k; j++) pick_.push(BY[i.dataset.id]); });
+    if (!pick_.length) { toast('인쇄할 카드 수를 골라 주세요'); return; }
+    const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    const urls = pick_.map((c) => { const cv = document.createElement('canvas'); cv.width = 744; cv.height = 1039; const serial = 'WE' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      drawCard(cv.getContext('2d'), c, 744, 1039, { getImg, print: true, owner: name, date, serial, word: S.cardWord[c.id] }); S.printed[c.id] = (S.printed[c.id] || 0) + 1; return cv.toDataURL('image/png'); });
+    save(); const pages = []; for (let i = 0; i < urls.length; i += 9) pages.push(urls.slice(i, i + 9));
+    sheet.innerHTML = pages.map((p) => `<div class="pg">${p.map((u) => `<img src="${u}" alt="">`).join('')}</div>`).join('');
+    $('#prPrev').innerHTML = urls.map((u) => `<img src="${u}" alt="">`).join('');
+    let ok = false; try { if (CFG.legacy) { window.print(); ok = true; } } catch (e) {}
+    toast(ok ? `${urls.length}장을 인쇄 창으로 보냈어요` : `${urls.length}장을 인쇄 준비했어요. 이 시범판에서는 인쇄 창이 막혀 있어서, 학원 앱에서 인쇄돼요`);
+    render();
+  };
+  pr.classList.add('on');
+}
+$('#cPrint').onclick = printUI;
+
+window.__cardsRender = render;
+})();
