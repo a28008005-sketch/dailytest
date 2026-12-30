@@ -128,9 +128,14 @@ const api = {
     if (o.say !== false && G.cur) say(G.cur[0], G.cur[3]);
     flashPrompt('ok'); hudG();
   },
+  // 틀리면 점수가 깎여요: 아무거나 눌러서는 점수가 오르지 않게 (모든 게임의 원칙)
   bad(x, y, right, o = {}) {
-    G.n++; G.combo = 0; if (!o.noLife) G.lives--; G.shake = 0.35; sfx('bad');
-    G.burst(x, y, ['#ff6b6b', '#ffb3b3', '#fff'], 14, 5); if (right) G.pop(x, y - 30, '정답: ' + right, '#ffe08a');
+    G.n++; G.miss++; G.combo = 0; if (!o.noLife) G.lives--; G.shake = 0.35; sfx('bad');
+    const pen = o.penalty != null ? o.penalty : (G.def.penalty || 80); const lost = Math.min(G.score, pen); G.score -= lost;
+    G.burst(x, y, ['#ff6b6b', '#ffb3b3', '#fff'], 14, 5); if (lost) G.pop(x, y + 10, '-' + lost, '#ff8a8a'); if (right) G.pop(x, y - 30, '정답: ' + right, '#ffe08a');
+    // 짧은 시간에 연달아 틀리면 잠깐 멈춰요 (마구 누르기 막기)
+    G.badT = (G.badT || []).filter((t) => G.t - t < 2.5); G.badT.push(G.t);
+    if (G.badT.length >= 3 && !G.over) { G.lock = 1.6; G.badT = []; G.hint('천천히 보고 골라요! 마구 누르면 점수가 깎여요'); }
     flashPrompt('bad'); hudG(); if (G.lives <= 0) G.end();
   },
   burst(x, y, cols, n = 18, pw = 7) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = pw * (0.4 + Math.random()) * 60; G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - pw * 20, life: 1, c: pick(cols), r: 3 + Math.random() * 5 }); } },
@@ -138,15 +143,17 @@ const api = {
   hint(t) { const h = $g('#gmHint'); h.textContent = t; h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => (h.style.opacity = 0), 4200); },
   end() {
     if (G.over) return; G.over = true; const g = G;
-    const pe = Math.min(60, g.ok * 2 + Math.floor(g.score / 500)), bl = Math.min(40, g.ok);
+    // 진주·블록·카드는 정확도에 따라: 70% 이상 다, 50% 이상 절반, 그 아래는 없음
+    const accR = g.n ? g.ok / g.n : 0, kR = accR >= 0.7 ? 1 : accR >= 0.5 ? 0.5 : 0;
+    const pe = Math.round(Math.min(60, g.ok * 2 + Math.floor(g.score / 500)) * kR), bl = Math.round(Math.min(40, g.ok) * kR);
     S.pearls += pe; S.blocks += bl; S.gbest = S.gbest || {}; const was = S.gbest[g.def.id] || 0; S.gbest[g.def.id] = Math.max(was, g.score);
     S.stats.ok += g.ok; S.stats.n += g.n;
-    const card = g.ok >= 5 && window.giveCard ? window.giveCard(1)[0] : null; save(); hud();
+    const card = g.ok >= 5 && accR >= 0.7 && window.giveCard ? window.giveCard(1)[0] : null; save(); hud();
     const acc = g.n ? Math.round((g.ok / g.n) * 100) : 0;
     $g('#gmEnd').innerHTML = `<div class="panel"><h2>${g.score > was && g.score > 0 ? '🏆 최고 기록!' : '게임 끝!'}</h2><div class="big">${g.score}</div>
       <div style="color:#4b6b88;font-size:17px">${esc(g.def.name)} · 정답 ${g.ok}개 · 정확도 ${acc}% · 최고 콤보 ${g.best}${was ? ` · 이전 최고 ${was}` : ''}</div>
       <div class="gain"><div><svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>+${pe} 진주</div><div><svg viewBox="0 0 24 24"><use href="#iBlock"/></svg>+${bl} 블록</div></div>
-      ${card ? `<div class="goalmsg" style="background:#efe6ff;color:#4a2a9a">🎴 몬스터 카드 <b>${esc(card.c.name)}</b> (${WCARDS.RAR[card.c.rar].name}${card.isNew ? ', 새 카드' : ''})를 얻었어요!</div>` : `<div class="goalmsg">정답 5개 이상이면 몬스터 카드를 받아요</div>`}
+      ${card ? `<div class="goalmsg" style="background:#efe6ff;color:#4a2a9a">🎴 몬스터 카드 <b>${esc(card.c.name)}</b> (${WCARDS.RAR[card.c.rar].name}${card.isNew ? ', 새 카드' : ''})를 얻었어요!</div>` : `<div class="goalmsg">${accR < 0.5 ? '정확도가 50%보다 낮으면 진주를 받을 수 없어요. 천천히 맞혀 봐요!' : accR < 0.7 ? '정확도 70%를 넘기면 진주를 다 받고 몬스터 카드도 받아요' : '정답 5개 이상이면 몬스터 카드를 받아요'}</div>`}
       <div class="row"><button class="b3 blue" id="gmAgain">다시 하기</button><button class="b3 gold" id="gmOther">다른 게임</button><button class="b3" id="gmOut">🗺️ 지도</button></div></div>`;
     $g('#gmEnd').classList.add('on'); sfx('win'); if (g.score > was && g.score > 0) rain(['#ffd75e', '#fff', '#7fd8ff'], 80);
     $g('#gmAgain').onclick = () => start(g.def.id, g.T); $g('#gmOther').onclick = () => { close(); openStage(g.T.li, g.T.stg || { vol: g.T.vol, u: g.T.u, d: g.T.d, i: g.T.i }); }; $g('#gmOut').onclick = () => { close(); S.view = [g.T.li, g.T.vol]; show('journey'); };
@@ -160,6 +167,7 @@ function frame(ts) {
 }
 // 한 장면을 dt 만큼 움직이고 그려요 (시험할 때도 이 함수를 그대로 씁니다)
 function step(g, dt, c) {
+  if (g.lock > 0) g.lock -= dt;
   if (!g.over) { g.t += dt; if (g.time != null) { g.time -= dt; if (g.time <= 0) { g.time = 0; g.end(); } } g.def.update(g, dt); }
   c.save(); if (g.shake > 0) { g.shake -= dt; const k = g.shake * 18; c.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); }
   g.def.draw(g, c);
@@ -173,7 +181,7 @@ function start(id, T) {
   const def = DEFS.find((d) => d.id === id); if (!def) return;
   cancelAnimationFrame(raf); $g('#gmEnd').classList.remove('on');
   const slow = LV[T.li].id === 'phonics' ? 0.72 : LV[T.li].id === 'lv240' ? 0.86 : 1;
-  G = Object.assign({ def, T, Q: QSrc(T), t: 0, score: 0, ok: 0, n: 0, combo: 0, best: 0, lives: def.lives || 3, maxLives: def.lives || 3, time: def.time === undefined ? 75 : def.time,
+  G = Object.assign({ def, T, Q: QSrc(T), t: 0, score: 0, ok: 0, n: 0, miss: 0, lock: 0, combo: 0, best: 0, lives: def.lives || 3, maxLives: def.lives || 3, time: def.time === undefined ? 75 : def.time,
     over: false, slow, parts: [], texts: [], shake: 0, ptr: { x: 0, y: 0, down: false }, W: innerWidth, H: innerHeight }, api);
   ov.classList.add('on'); [G.W, G.H] = size(); SND.music.stop(); [def.img, 'arcade/img/whale_swim.webp', 'arcade/img/whale_happy.webp', 'arcade/img/whale_sad.webp', 'arcade/img/whale_wow.webp', 'arcade/img/kidboat.webp', 'arcade/img/clown_happy.webp', 'arcade/img/bgLava.jpg', 'expedition/img/sub.webp'].forEach(img);
   def.init(G); hudG(); G.hint(def.how);
@@ -185,6 +193,7 @@ $g('#gmX').onclick = () => { if (!G) return; if (G.over) { close(); return; } G.
 let down = null, trail = [];
 cv.addEventListener('pointerdown', (e) => {
   if (!G || G.over) return; cv.setPointerCapture(e.pointerId);
+  if (G.lock > 0) { down = null; return; } // 마구 누르다 잠깐 멈춘 동안
   const x = e.clientX, y = e.clientY; down = { x, y, t: performance.now() }; G.ptr = { x, y, down: true }; trail = [{ x, y, t: G.t }]; G.trail = trail;
   G.def.tap && G.def.tap(G, x, y);
 });
@@ -197,7 +206,7 @@ cv.addEventListener('pointerup', (e) => {
 addEventListener('keydown', (e) => {
   if (!G || G.over || !ov.classList.contains('on')) return;
   const k = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', ' ': 'SP', a: 'L', d: 'R', w: 'U', s: 'D' }[e.key];
-  if (k) { e.preventDefault(); G.def.key && G.def.key(G, k); }
+  if (k) { e.preventDefault(); if (G.lock > 0) return; G.def.key && G.def.key(G, k); }
 });
 
 /* ════════════════ 게임 12종 ════════════════ */
@@ -242,11 +251,11 @@ const DEFS = [
   } },
 
 /* 2. 무한 계단 */
-{ id: 'tower', name: '무한 계단', genre: '계단 오르기', img: 'arcade/img/whale_happy.webp', color: '#ff8a3d', time: null, lives: 3, how: '정답 단어가 있는 쪽(왼쪽·오른쪽)을 눌러 한 칸씩 올라가요. 시간이 줄어들어요!',
+{ id: 'tower', name: '무한 계단', genre: '계단 오르기', img: 'arcade/img/whale_happy.webp', color: '#ff8a3d', time: null, lives: 3, penalty: 150, how: '정답 단어가 있는 쪽(왼쪽·오른쪽)을 눌러 한 칸씩 올라가요. 시간이 줄어들어요!',
   init(g) { g.steps = [{ x: 0 }]; g.k = 0; g.cam = 0; g.tl = 1; g.fall = 0; this.next(g); },
   next(g) { const w = g.Q.next(); g.ask(w); const dir = Math.random() < 0.5 ? -1 : 1; const last = g.steps[g.k].x; g.steps[g.k + 1] = { x: last + dir, w }; g.wrong = { x: last - dir, w: g.Q.others(w, 1)[0] }; },
   choose(g, dir) { if (g.fall > 0) return; const nx = g.steps[g.k + 1], ok = nx.x - g.steps[g.k].x === dir; const sx = g.W / 2 + dir * this.SW(g), sy = g.H * 0.6;
-    if (ok) { g.k++; g.tl = Math.min(1, g.tl + 0.32); sfx('jump'); g.good(sx, sy - 40, { pts: 60 }); this.next(g); } else { g.fall = 0.6; g.bad(sx, sy - 40, nx.w[0]); g.tl = Math.min(1, g.tl + 0.4); } },
+    if (ok) { g.k++; g.tl = Math.min(1, g.tl + 0.32); sfx('jump'); g.good(sx, sy - 40, { pts: 60 }); this.next(g); } else { g.fall = 0.6; g.bad(sx, sy - 40, nx.w[0]); this.next(g); } }, // 틀리면 같은 문제를 반대쪽으로 다시 찍어 맞히지 못하게 새 문제로
   SW(g) { return Math.min(g.W, g.H) * 0.12; },
   tap(g, x) { this.choose(g, x < g.W / 2 ? -1 : 1); }, key(g, k) { if (k === 'L') this.choose(g, -1); if (k === 'R') this.choose(g, 1); }, swipe(g, d) { this.key(g, d); },
   update(g, dt) { g.cam = lerp(g.cam, g.k, Math.min(1, dt * 10)); if (g.fall > 0) g.fall -= dt; const drain = (0.11 + Math.min(0.25, g.k * 0.004)) * g.slow; g.tl -= dt * drain; if (g.tl <= 0) { g.tl = 0.7; g.bad(g.W / 2, g.H * 0.5, g.steps[g.k + 1].w[0]); this.next(g); } },
@@ -333,11 +342,11 @@ const DEFS = [
     if (d == null) return { segs, tot }; let r = d * tot; for (const s of segs) { if (r <= s.l) return [lerp(s.a[0], s.b[0], r / s.l), lerp(s.a[1], s.b[1], r / s.l)]; r -= s.l; } return [pts[5][0] * W, pts[5][1] * H]; },
   btns(g) { const alive = g.en.filter((e) => !e.dead).sort((a, b) => b.d - a.d); const ws = []; for (const e of alive) if (!ws.some((w) => w[0] === e.w[0])) ws.push(e.w); const pool = ws.slice(0, 2); const fill = g.Q.others(pool[0] || g.Q.W[0], 4).filter((x) => !pool.some((p) => p[0] === x[0]));
     g.btn = shuffle(pool.concat(fill).slice(0, 4)); },
-  tap(g, x, y) { const bw = g.W / 4; if (y < g.H - 110) return; const i = Math.floor(x / bw), w = g.btn[i]; if (!w) return;
+  tap(g, x, y) { const bw = g.W / 4; if (y < g.H - 110) return; const i = Math.floor(x / bw), w = g.btn[i]; if (!w) return; if (g.cool > 0) return;
     const tgt = g.en.filter((e) => !e.dead && e.w[0] === w[0]).sort((a, b) => b.d - a.d)[0];
-    if (tgt) { tgt.dead = 0.01; const [ex, ey] = this.path(g, tgt.d); g.beams.push({ x: ex, y: ey, t: 0 }); g.cur = tgt.w; g.good(ex, ey); } else { g.cur = null; g.bad(i * bw + bw / 2, g.H - 120, null, { noLife: true }); }
+    if (tgt) { tgt.dead = 0.01; const [ex, ey] = this.path(g, tgt.d); g.beams.push({ x: ex, y: ey, t: 0 }); g.cur = tgt.w; g.good(ex, ey); } else { g.cur = null; g.cool = 0.5; g.bad(i * bw + bw / 2, g.H - 120, null); }
     this.btns(g); },
-  update(g, dt) { g.spawn -= dt; if (g.spawn <= 0) { const w = g.Q.next(); g.en.push({ d: 0, w, sp: (0.045 + g.t * 0.0006) * g.slow, art: pick(['arcade/img/jelly.webp', 'arcade/img/puffer.webp', 'arcade/img/squid.webp']) }); g.spawn = Math.max(1.6, 3.6 - g.t * 0.025) / g.slow; this.btns(g); }
+  update(g, dt) { if (g.cool > 0) g.cool -= dt; g.spawn -= dt; if (g.spawn <= 0) { const w = g.Q.next(); g.en.push({ d: 0, w, sp: (0.045 + g.t * 0.0006) * g.slow, art: pick(['arcade/img/jelly.webp', 'arcade/img/puffer.webp', 'arcade/img/squid.webp']) }); g.spawn = Math.max(1.6, 3.6 - g.t * 0.025) / g.slow; this.btns(g); }
     for (const e of g.en) { if (e.dead) { e.dead += dt; continue; } e.d += e.sp * dt; if (e.d >= 1) { e.dead = 0.01; const [x, y] = this.path(g, 1); g.cur = e.w; g.bad(x, y, e.w[0]); this.btns(g); } }
     g.en = g.en.filter((e) => !e.dead || e.dead < 0.4); for (const b of g.beams) b.t += dt; g.beams = g.beams.filter((b) => b.t < 0.35); if (!g.btn.length) this.btns(g); },
   draw(g, c) { const { W, H } = g; c.fillStyle = '#7fd8a8'; c.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(40,140,80,.25)'; c.beginPath(); c.arc((i * 173) % W, (i * 97) % H, 6 + (i % 5) * 3, 0, TAU); c.fill(); }
@@ -359,7 +368,7 @@ const DEFS = [
   tap(g, x) { this.hit(g, this.lane(g, x)); }, key(g, k) { const m = { L: 0, D: 1, U: 2, R: 3 }; if (k in m) this.hit(g, m[k]); },
   hit(g, ln) { const ly = g.H * 0.78; const cand = g.notes.filter((n) => n.lane === ln && !n.done).sort((a, b) => Math.abs(a.y - ly) - Math.abs(b.y - ly))[0];
     const lx = g.W * 0.1 + ln * g.W * 0.2 + g.W * 0.1; g.hits.push({ x: lx, t: 0 });
-    if (!cand || Math.abs(cand.y - ly) > g.H * 0.09) return;
+    if (!cand || Math.abs(cand.y - ly) > g.H * 0.09) { g.bad(lx, ly - 30, null, { noLife: true, penalty: 40 }); return; }
     cand.done = true; if (cand.w[0] === g.cur[0]) { const perf = Math.abs(cand.y - ly) < g.H * 0.035; g.good(lx, ly - 30, { pts: perf ? 150 : 100, say: false }); g.pop(lx, ly - 70, perf ? 'PERFECT' : 'GOOD', perf ? '#ffd75e' : '#9cf58d'); this.tick(g, 1); if (--g.need <= 0) { say(g.cur[0], g.cur[3]); g.need = 3; g.ask(g.Q.next()); g.opts = shuffle([g.cur, ...g.Q.others(g.cur, 3)]); } }
     else g.bad(lx, ly - 30, g.cur[0]); },
   tick(g, k) { const ac = SND.ctx && SND.ctx(); if (!ac || g.headless) return; GS.t(k ? 880 : 70, ac.currentTime, k ? 0.12 : 0.18, k ? 'triangle' : 'sine', k ? 0.1 : 0.35, k ? 1320 : 40); },

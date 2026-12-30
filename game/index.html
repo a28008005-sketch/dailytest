@@ -684,6 +684,8 @@ async function answer(ok) {
   const m = S.mons[S.cur];
   if (!ok) {
     m.miss = true; S.wrong++; SFX.bad();
+    // 틀리면 이번 게임에서 모은 코인이 2개 줄어요 (마구 눌러 코인 받기 막기)
+    if (S.coins >= 2) { S.coins -= 2; $('#coinN').textContent = S.coins; bankCoins(-2); }
     setTimeout(() => say(m.w), 400);
     if (S.wrong >= 2 && S.game && S.game.hint) S.game.hint();
     return;
@@ -696,7 +698,7 @@ async function answer(ok) {
     m.shiny = !m.miss && (S.course.bonus ? Math.random() < .7 : Math.random() < .35);
     S.pending.push(m);
   }
-  addCoins(S.wrong ? 5 : 10);
+  addCoins(S.wrong ? 2 : 10); // 한 번에 맞히면 10, 틀린 뒤 맞히면 2
   S.qDone++; renderDots();
   renderBar(S.cur);
   await sleep(650);

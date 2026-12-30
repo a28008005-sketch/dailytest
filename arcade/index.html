@@ -468,6 +468,7 @@ function StairsGame() {
   }
   function miss(btn) {
     g.combo = 0; UI.combo(0); g.hearts--; UI.hearts(g.hearts, g.maxH); SFX.bad(); E.oops();
+    if (typeof g.score === 'number') { g.score = Math.max(0, g.score - 2); UI.score(g.score); } // 틀리면 점수도 깎여요
     if (g.q && !g.wrong.find((w) => w.en === g.q.en)) g.wrong.push(g.q);
     if (btn) { btn.classList.add('bad'); const ok = $('#ctrl').querySelector(`[data-s="${g.side}"]`); if (ok) ok.classList.add('ok'); }
     g.locked = true;
@@ -523,7 +524,7 @@ function RunGame() {
       if (!gt.done && gt.x < px + 6) {
         gt.done = true; g.tries++;
         if (g.lane === gt.ans) { gt.res = 'ok'; g.correct++; g.combo++; g.passed++; g.score += 10 + Math.min(g.combo, 10); g.mood = 'happy'; g.moodT = .7; g.spout = 1; SFX.ok(); VOICE.say(gt.q.en, 1); burst(px + 30, laneY(g.lane) - 30, 14, CONF); if (g.combo % 5 === 0) UI.toast('🔥 ' + g.combo + ' 콤보!'); }
-        else { gt.res = 'bad'; g.combo = 0; g.hearts--; g.mood = 'sad'; g.moodT = .9; g.shake = .4; SFX.bad(); VOICE.say(gt.q.en, .85); if (!g.wrong.find((w) => w.en === gt.q.en)) g.wrong.push(gt.q); UI.hearts(g.hearts, g.maxH); }
+        else { gt.res = 'bad'; g.combo = 0; g.hearts--; g.score = Math.max(0, g.score - 10); g.mood = 'sad'; g.moodT = .9; g.shake = .4; SFX.bad(); VOICE.say(gt.q.en, .85); if (!g.wrong.find((w) => w.en === gt.q.en)) g.wrong.push(gt.q); UI.hearts(g.hearts, g.maxH); }
         UI.score(g.score); UI.combo(g.combo);
         if (g.hearts <= 0) { g.over = true; SFX.fall(); setTimeout(() => endGame(g), 1100); }
         else if (g.passed >= GOAL) { g.over = true; g.cleared = true; SFX.win(); burst(W / 2, H / 2, 60, CONF, 420); UI.toast('🏁 골인!'); setTimeout(() => endGame(g), 1500); }
@@ -624,7 +625,7 @@ function ObbyGame() {
         setTimeout(() => { if (g.si >= g.total) { g.over = true; g.cleared = true; endGame(g); } else newSentence(); }, 1700);
       } else setTimeout(ask, 260);
     } else {
-      btn.classList.add('bad'); g.combo = 0; UI.combo(0); SFX.bad();
+      btn.classList.add('bad'); g.combo = 0; UI.combo(0); SFX.bad(); g.score = Math.max(0, g.score - 5); UI.score(g.score);
       const s = sents[g.si]; if (!g.wrong.find((x) => x.en === s.en)) g.wrong.push(s);
       // 없는 발판으로 점프 → 용암 풍덩
       g.from = { x: last.x, y: last.y }; g.fx = last.x + GAP; g.falling = true; g.fallY = 0; g.fallV = -330; g.hop = 0; g.mood = 'fall';
