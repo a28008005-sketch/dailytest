@@ -2818,6 +2818,11 @@ a.sb-entry{text-decoration:none}
 
       <div className="spacer"></div>
       <button className="btn btn-primary" onClick=${function () { ac(); TTS.prime(); props.onStart(); }}>오늘 항해 시작 · ${day.label}</button>
+      <a className="sb-entry mg-entry" href=${'../island/?from=voca&d=' + encodeURIComponent(day.id)} style=${{ background: 'linear-gradient(135deg,#ffe9a8,#9fe3ff 55%,#c9b6ff)', borderColor: '#ffb800' }}>
+        <img className="mg-ic" src="../arcade/img/whale_swim.webp" alt="" style=${{ width: '72px', height: '64px', objectFit: 'contain' }}/>
+        <span><b>🏝️ 웨일리 아일랜드</b><small>${day.label} 단어로 학습게임 12종 · 몬스터 카드·앨범 · 같은 책 배틀</small></span>
+        <span className="mg-go">›</span>
+      </a>
       ${(lv.id === 'lv240' || lv.id === 'phonics') ? html`<a className="sb-entry mg-entry" href=${'../game/?from=voca&d=' + encodeURIComponent(day.id)}>
         <span className="mg-ic">👾</span>
         <span><b>몬스터 잡기 게임</b><small>${day.label} 단어로 버블팡·두더지·낚시 · 도감 ${Object.keys(prog.mon || {}).length}마리 · 코인이 여기 쌓여요</small></span>

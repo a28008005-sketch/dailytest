@@ -809,7 +809,8 @@ const QS = new URLSearchParams(location.search);
   if (m) { sel.lv = m[1]; sel.v = +m[2]; sel.u = +m[3]; sel.d = +m[4]; }
   else if (Voca.on && /^lv(520|860)$/.test(Voca.profile.levelId || '') && !QS.get('lv')) sel.lv = Voca.profile.levelId;
 })();
-$('#backVoca').hidden = $('#backVoca2').hidden = QS.get('from') !== 'voca';
+$('#backVoca').hidden = $('#backVoca2').hidden = !['voca', 'island'].includes(QS.get('from'));
+if (QS.get('from') === 'island') ['#backVoca', '#backVoca2'].forEach((q) => { const a = $(q); a.href = '../island/'; a.textContent = a.textContent.replace(/웨일리 보카|보카/, '웨일리 아일랜드'); });
 // 별 1개 = 10코인, 끝까지 하면 +5 (별 0개여도 끝까지 했으면 5코인)
 function rewardVoca(g, stars) {
   const coins = stars * 10 + 5;

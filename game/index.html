@@ -547,7 +547,8 @@ function renderHome() {
   const own = Voca.on && DATA.levels.some((l) => l.id === Voca.profile.levelId);
   $('#lvPanel').classList.toggle('hidden', DATA.levels.length < 2 || own);
   $('#subTitle').textContent = `${lvName[sel.lv] === '파닉스' ? 'Phonics' : 'Space Whale ' + lvName[sel.lv]} · 오늘 배울 단어 속에 숨은 몬스터를 모두 잡아라!`;
-  $('#backVoca').classList.toggle('hidden', QS.get('from') !== 'voca');
+  $('#backVoca').classList.toggle('hidden', !['voca', 'island'].includes(QS.get('from')));
+if (QS.get('from') === 'island') { $('#backVoca').href = '../island/'; $('#backVoca').textContent = '← 웨일리 아일랜드로 돌아가기'; }
   $('#lvChips').innerHTML = '';
   DATA.levels.forEach((L) => {
     const b = document.createElement('button');

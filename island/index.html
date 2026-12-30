@@ -467,6 +467,7 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
     <div class="pill" id="pearlPill"><svg viewBox="0 0 24 24"><use href="#iPearl"/></svg><span id="pearlN">0</span></div>
     <div class="pill" id="blockPill"><svg viewBox="0 0 24 24"><use href="#iBlock"/></svg><span id="blockN">0</span></div>
     <button class="iconbtn" id="musicBtn" title="배경음악">🎵</button>
+    <a class="iconbtn" id="backVoca" href="../voca/" title="웨일리 보카로" hidden style="text-decoration:none;display:flex;align-items:center;justify-content:center">📘</a>
   </header>
 
   <main>
@@ -662,7 +663,12 @@ const DECOR = {
 };
 
 /* ── 저장 ── */
-const N = 12, SKEY = 'whaley-island-v2';
+/* 학원 앱(CFG.legacy)에서는 웨일리 보카에 로그인한 학생마다 따로 저장해요 (태블릿을 여럿이 같이 써도 섞이지 않게) */
+const QS = new URLSearchParams(location.search);
+function rdj(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+const PROFILE = CFG.legacy ? rdj('swv.profile') : null;
+const SID = PROFILE && PROFILE.studentId ? String(PROFILE.studentId) : '';
+const N = 12, SKEY = 'whaley-island-v2' + (SID ? '.' + SID : ''), HKEY = 'whaley-island-hall';
 function makeIsland() {
   const c = [];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -675,7 +681,41 @@ function makeIsland() {
   }
   return c;
 }
+// 학생이 웨일리 보카에서 지금 공부하는 자리 (보카에서 넘어온 Day, 없으면 보카 진도)
+function studentPos() {
+  let li = -1, di = -1;
+  const m = /^([a-z0-9]+)-V(\d+)U(\d+)D(\d+)$/i.exec(QS.get('d') || '');
+  if (m) { li = LV.findIndex((l) => l.id === m[1]); if (li >= 0) di = (m[2] - 1) * 20 + (m[3] - 1) * 5 + (m[4] - 1); }
+  if (li < 0 && PROFILE) { li = LV.findIndex((l) => l.id === PROFILE.levelId); const p = SID ? rdj('swv.progress.' + SID) : null; if (li >= 0) di = (p && +p.dayIdx) || 0; }
+  if (li < 0) return null;
+  return { li, di: Math.max(0, Math.min(LV[li].days.length - 1, di)) };
+}
+// 보카에서 이미 지나온 판은 섬에서도 깬 것으로 쳐요 (앞으로만 채우고, 섬에서 받은 점수는 그대로 둬요)
+function applyBaseline(st, pos) {
+  if (!pos) return false;
+  const { li, di } = pos, L = LV[li], vol = Math.floor(di / 20) + 1, cu = Math.floor((di % 20) / 5) + 1, cd = (di % 5) + 1;
+  const ord = (a, v) => a * 100 + v; let ch = false;
+  const dk = (i) => L.id + '-' + L.days[i][0].replace(/ /g, '');
+  const addDone = (k) => { if (!st.done.includes(k)) { st.done.push(k); ch = true; } };
+  for (let a = 0; a < li; a++) for (let v = 1; v <= Math.ceil(LV[a].days.length / 20); v++) addDone(LV[a].id + '-V' + v);
+  for (let v = 1; v < vol; v++) addDone(L.id + '-V' + v);
+  for (let u = 1; u <= cu; u++) {
+    const upto = u < cu ? 5 : cd - 1;
+    for (let d = 1; d <= upto; d++) { const k = dk((vol - 1) * 20 + (u - 1) * 5 + (d - 1)); if ((st.prog[k] || 0) < 80) { st.prog[k] = 80; ch = true; } }
+    if (u < cu) { const k = L.id + '-V' + vol + 'U' + u; if ((st.boss[k] || 0) < 90) { st.boss[k] = 90; ch = true; } }
+  }
+  if (!st.cur || ord(li, vol) > ord(st.cur[0], st.cur[1])) { st.cur = [li, vol]; st.lv = li; st.day = di; ch = true; }
+  return ch;
+}
 function fresh() {
+  if (CFG.legacy) {
+    const pos = studentPos(), li = pos ? pos.li : 0;
+    const st = { v: 2, pearls: 30, blocks: 40, lv: li, day: pos ? pos.di : 0, friends: { whale: { n: 1, st: 1, w: null } },
+      pity: 0, pityL: 0, pulls: 0, cells: makeIsland(), items: { '5,5': { f: 'whale' }, '6,4': { d: 'palm' } }, rot: 0,
+      stats: { rounds: 0, ok: 0, n: 0 }, gift: true, name: (PROFILE && PROFILE.name) || '', cur: [li, 1], done: [], prog: {}, boss: {}, hall: {}, teacher: false };
+    applyBaseline(st, pos);
+    return st;
+  }
   const li = Math.max(0, LV.findIndex((l) => l.id === 'lv240'));
   const st = { v: 2, pearls: 30, blocks: 40, lv: li, day: 0, friends: { whale: { n: 1, st: 1, w: null } },
     pity: 0, pityL: 0, pulls: 0, cells: makeIsland(), items: { '5,5': { f: 'whale' }, '6,4': { d: 'palm' } }, rot: 0,
@@ -693,7 +733,15 @@ function fresh() {
 let S;
 try { S = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {}
 if (!S || S.v !== 2 || !Array.isArray(S.cells)) S = fresh();
-const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} };
+if (CFG.legacy) {
+  applyBaseline(S, studentPos());
+  if (!S.name && PROFILE && PROFILE.name) S.name = PROFILE.name;
+  if (!QS.has('teacher')) S.teacher = false;
+  // 명예의 전당은 이 태블릿을 쓰는 친구들이 함께 봐요
+  const H = rdj(HKEY) || {};
+  for (const k in H) { const a = (S.hall[k] || []).concat(H[k]); const seen = new Set(); S.hall[k] = a.filter((x) => { const id = x.n + '|' + x.s + '|' + x.d; if (seen.has(id)) return false; seen.add(id); return true; }).sort((x, y) => y.s - x.s).slice(0, 5); }
+}
+const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); if (CFG.legacy) localStorage.setItem(HKEY, JSON.stringify(S.hall || {})); } catch (e) {} };
 
 /* ── 그림 불러오기 ── */
 const IMG = {};
@@ -796,6 +844,7 @@ function hud() {
   $('#todayP').textContent = nx ? `${bname(...S.cur)}권 ${nx.boss ? `Unit ${nx.u} 마스터에 도전해요` : `Unit ${nx.u} Day ${nx.d}${reul(nx.d)} 할 차례예요`}` : '지금 책을 다 마쳤어요!';
   $('#musicBtn').style.opacity = SND.music.isOn() ? 1 : 0.45;
 }
+if (CFG.legacy) $('#backVoca').hidden = false;
 $('#musicBtn').onclick = () => { SND.music.toggle(); hud(); if (SND.music.isOn()) playMusic(); };
 
 /* ── 화면 이동 ── */
@@ -811,6 +860,7 @@ function show(id) {
   if (id === 'dex') renderDex();
   if (id === 'journey') renderJourney();
   if (id === 'cards' && window.__cardsRender) window.__cardsRender();
+  if (id === 'album' && window.__albumRender) window.__albumRender();
   if (id === 'battle') renderBattle();
   playMusic(); hud();
 }
@@ -918,11 +968,11 @@ function renderStageMap() {
   }).join('');
   const pct = Math.round((stars / 60) * 50 + (mast / 4) * 50);
   $('#stagemap').innerHTML = `<div class="smhead"><h2>📘 ${bname(li, vol)}권</h2><span class="sum">${L.zone} · 유닛 ${mast}/4 마스터 · 별 ${stars}/60</span>
-      <label><input type="checkbox" id="teacher" ${S.teacher ? 'checked' : ''}> 선생님 체험: 모든 판 열기</label></div>
+      ${!CFG.legacy || QS.has('teacher') ? `<label><input type="checkbox" id="teacher" ${S.teacher ? 'checked' : ''}> 선생님 체험: 모든 판 열기</label>` : ''}</div>
     <div class="bprog"><i style="width:${pct}%"></i></div>
     ${st === 'done' ? `<div class="bdone">🎉 이 책을 다 마쳤어요! 같은 책을 마친 친구들과 배틀할 수 있어요<button class="b3 pink" id="toBattle" style="font-size:17px;padding:8px 14px">⚔️ ${bname(li, vol)}권 배틀</button></div>` : ''}
     <div class="units">${units}</div>`;
-  $('#teacher').onchange = (e) => { S.teacher = e.target.checked; save(); renderJourney(); hud(); };
+  if ($('#teacher')) $('#teacher').onchange = (e) => { S.teacher = e.target.checked; save(); renderJourney(); hud(); };
   if ($('#toBattle')) $('#toBattle').onclick = () => { S.bsel = bkey(li, vol); show('battle'); };
   $$('#stagemap .dn').forEach((b) => b.onclick = () => {
     if (b.dataset.boss) { const u = +b.dataset.boss; if (!bossOpen(li, vol, u)) { sfx('bonk'); toast(unitOpen(li, vol, u) ? 'Day 5개를 모두 ★로 깨면 마스터 테스트가 열려요' : `Unit ${u - 1}${reul(u - 1)} 먼저 마스터해요`); return; } openStage(li, { vol, u, boss: true }); return; }
@@ -1581,5 +1631,6 @@ if (S.gift) { S.gift = false; save(); setTimeout(() => toast('체험용으로 <b
 </script>
 <script src="games.js"></script>
 <script src="cards.js"></script>
+<script src="album.js"></script>
 </body>
 </html>
