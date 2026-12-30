@@ -219,8 +219,8 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
 .card .new{position:absolute;right:-14px;top:-14px;background:#ff3d6e;color:#fff;border-radius:16px;padding:6px 12px;font-size:20px;transform:rotate(12deg);box-shadow:0 4px 0 #a51842;animation:pulse .5s infinite alternate}
 .card .wd{margin-top:10px;display:inline-flex;align-items:center;gap:8px;background:#eaf5ff;border-radius:16px;padding:8px 14px;font-size:19px;color:var(--navy)}
 .card .wd small{color:#5c7a96}
-#revealOk{position:relative;z-index:2;margin-top:22px;opacity:0;transition:opacity .3s}
-.overlay.done #revealOk{opacity:1}
+#revealOk{position:relative;z-index:2;margin-top:22px;opacity:0;transition:opacity .3s;pointer-events:none}
+.overlay.done #revealOk{opacity:1;pointer-events:auto}
 .sparkle{position:absolute;pointer-events:none;width:10px;height:10px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spark 1.2s ease-in-out infinite}
 @keyframes spark{50%{transform:scale(2.2) rotate(45deg);opacity:.5}}
 
@@ -1213,7 +1213,9 @@ function roll() {
   if (S.pityL >= 40) t = 3; else if (S.pity >= 10 && t < 1) t = 1;
   if (t >= 1) S.pity = 0; if (t === 3) S.pityL = 0;
   const f = pick(FR.filter((q) => q.r === t && !q.starter));
-  const L = LV[S.lv], w = pick(L.days[S.day][1]);
+  // 오늘 판 단어 중 하나를 친구가 배워요 (단어가 없는 판이면 가까운 판에서)
+  const L = LV[S.lv] || LV[0]; let di = Math.max(0, Math.min(L.days.length - 1, S.day | 0)); while (di > 0 && !L.days[di][1].length) di--;
+  const w = pick(L.days[di][1].length ? L.days[di][1] : L.days.find((d) => d[1].length)[1]);
   const had = S.friends[f.id];
   if (had) { had.n++; had.st = Math.min(5, had.st + 1); S.blocks += 5 + t * 5; } else S.friends[f.id] = { n: 1, st: 1, w: null };
   S.friends[f.id].w = [w[0], w[1], w[3] || ''];
@@ -1223,8 +1225,17 @@ function roll() {
 let busy = false;
 async function pull(n) {
   const cost = n === 1 ? 10 : 45; if (busy || S.pearls < cost) return;
-  busy = true; S.pearls -= cost; hud(); renderGacha();
-  const res = []; for (let i = 0; i < n; i++) res.push(roll()); save();
+  busy = true;
+  let res;
+  try { res = []; for (let i = 0; i < n; i++) res.push(roll()); } catch (e) { busy = false; toast('캡슐이 잠깐 걸렸어요. 진주는 그대로예요. 다시 눌러 주세요'); renderGacha(); return; }
+  S.pearls -= cost; save(); hud(); renderGacha();
+  try { await pullShow(res, n); } finally {
+    // 어떤 일이 있어도 기계가 멈춰 있지 않게
+    $('#reveal').className = 'overlay'; $('#revealOk').onclick = null; $('#dropcap').classList.remove('go', 'shake');
+    busy = false; hud(); renderGacha();
+  }
+}
+async function pullShow(res, n) {
   // 기계 돌리기
   $('#crank').classList.remove('spin'); void $('#crank').offsetWidth; $('#crank').classList.add('spin');
   $('#machine').classList.add('rolling'); GS.roll(); await sleep(850);
@@ -1232,13 +1243,14 @@ async function pull(n) {
   const dc = $('#dropcap'); dc.style.background = `linear-gradient(${RARE[Math.max(...res.map((r) => r.t)) >= 2 ? 0 : 0].cap} 0 50%,#fff 50%)`;
   dc.classList.remove('go'); void dc.offsetWidth; dc.classList.add('go'); sfx('pop'); await sleep(750);
   for (let i = 0; i < res.length; i++) await reveal(res[i], n > 1, i, n);
-  dc.classList.remove('go'); busy = false; hud(); renderGacha();
+  dc.classList.remove('go');
   if (n > 1) toast(`5번 뽑기 결과: ${res.map((r) => `<b style="color:${RARE[r.t].color}">${r.f.ko}</b>`).join(', ')}`);
 }
 $('#pull1').onclick = () => pull(1); $('#pull5').onclick = () => pull(5); $('#crank').onclick = () => pull(1);
 function reveal({ f, t, isNew }, fast, idx, total) {
   return new Promise(async (done) => {
     const ov = $('#reveal'), cap = $('#bigcap'), card = $('#rcard');
+    $('#revealOk').onclick = null; // 앞 캡슐의 「좋아요」가 남아서 눌리지 않게
     ov.className = 'overlay on'; ov.style.setProperty('--rc', RARE[t].color); card.className = 'card'; card.innerHTML = '';
     cap.className = 'bigcap'; cap.style.setProperty('--capc', RARE[0].cap); void cap.offsetWidth; cap.classList.add('in');
     sfx('whoosh'); await sleep(fast ? 380 : 650);
