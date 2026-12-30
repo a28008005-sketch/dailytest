@@ -34,7 +34,10 @@ LV.forEach((lv, li) => lv.days.forEach((d, di) => d[1].forEach((w) => {
   const k = String(w[0]).toLowerCase(); if (!WORD[k]) WORD[k] = { en: w[0], ko: w[1], aud: w[3], lv: lv.id, li, di, label: d[0] };
 })));
 const LVN = { phonics: 'Phonics', lv240: 'Level 240', lv520: 'Level 520', lv860: 'Level 860', lv1240: 'Level 1240', lv1680: 'Level 1680', etc: '그 밖의 몬스터' };
-const LVC = { phonics: '#ff8fb1', lv240: '#ffc531', lv520: '#7ee08a', lv860: '#ff8a4c', lv1240: '#5cc6ff', lv1680: '#b28cff', etc: '#c9d6e2' };
+const LVC = { phonics: '#ff8fb1', lv240: '#ffc531', lv520: '#7ee08a', lv860: '#ff8a4c', lv1240: '#5cc6ff', lv1680: '#b28cff', etc: '#c9d6e2', c_sea: '#2fb6d8', c_mon: '#ff7a59', c_spent: '#9a7b4f' };
+LVN.c_sea = '바다 친구 카드'; LVN.c_mon = '몬스터 카드'; LVN.c_spent = '마켓데이로 보낸 카드';
+const W_ = () => window.WCARDS;
+const haveN = (id) => (window.cardHave ? window.cardHave(id) : (S.cards && S.cards[id]) || 0);
 function bookOf(w) { if (!w || w.di == null) return ''; const v = Math.floor(w.di / 20) + 1; const u = Math.floor((w.di % 20) / 5) + 1; return `${LVN[w.lv].replace('Level ', '')}-${v}권 Unit ${u}`; }
 
 /* ── 기존 기록 옮겨 담기 ── */
@@ -137,6 +140,11 @@ st.textContent = `#album{flex-direction:column;gap:8px}
 .amd h2{margin:6px 0 0;font-weight:400;font-size:34px}.amd .w{font-size:24px;margin:4px 0}.amd .w button{background:#5cc6ff;color:#fff;border-radius:12px;padding:4px 12px;font-size:20px;margin-left:6px}
 .amd .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.amd .chips span{background:#eef6ff;border-radius:12px;padding:5px 12px;font-size:16px}
 .amd .note{font-size:15px;color:#5a6b7d;margin:6px 0 12px}
+.pk.cpk{background:linear-gradient(160deg,#eef3ff,#d9e4ff)}.pk.cpk.SR{background:linear-gradient(160deg,#f4ecff,#dccbff)}.pk.cpk.UR,.pk.cpk.LR{background:linear-gradient(160deg,#fff6d8,#ffd98a);box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #ffc531,0 3px 0 rgba(90,70,40,.2)}.pk.cpk.SEC{background:linear-gradient(160deg,#2b2250,#6b4fd8);color:#ffe9a0}
+.pk.cpk .mm img{width:auto;height:100%;max-width:92%;aspect-ratio:63/88;border-radius:6px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.pk.cpk.used .mm img{filter:grayscale(.6) opacity(.55)}.pk.cpk.used .cnt{background:#9a7b4f;font-size:11px}
+.splist{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}.sprow{display:grid;grid-template-columns:1fr auto;gap:0 10px;background:#fff;border-radius:12px;padding:6px 12px;box-shadow:0 2px 0 rgba(90,70,40,.12);color:#3b2f1c}.sprow b{font-weight:400;font-size:16px}.sprow span{color:#e07a00;font-size:16px}.sprow small{grid-column:1/3;font-size:12px;color:#8a7650}
+.sphelp{margin:6px 0 14px;font-size:13px;color:#8a7650;text-align:center}
 @keyframes abob{50%{transform:translateY(-6px)}}@keyframes twk{50%{opacity:.35;transform:scale(.8)}}@keyframes pulse{50%{transform:scale(1.12);opacity:.7}}
 @media (orientation:portrait){.anav.next{right:2px}.aidx{display:none}.book{max-width:calc(100% - 92px)}}`;
 document.head.appendChild(st);
@@ -155,6 +163,17 @@ function build() {
   list.forEach((e) => { const g = e.w ? e.w.lv : 'etc'; (groups[g] = groups[g] || []).push(e); });
   const order = ['phonics', 'lv240', 'lv520', 'lv860', 'lv1240', 'lv1680', 'etc'];
   order.forEach((g) => { const arr = groups[g]; if (!arr) return; for (let i = 0; i < arr.length; i += per) pages.push({ kind: 'mon', lv: g, items: arr.slice(i, i + per), first: i === 0, total: arr.length }); });
+  // 모은 카드 (캡슐 뽑기 바다 친구 · 몬스터 카드) — 모은 적 있는 카드는 다 써도 자리를 지켜요
+  const W = W_();
+  if (W) {
+    const got = W.CARDS.filter((c) => S.cards && S.cards[c.id] > 0);
+    const R = (c) => W.ORDER.indexOf(c.rar);
+    [['c_sea', got.filter((c) => c.sea).sort((a, b) => R(b) - R(a) || a.no - b.no)], ['c_mon', got.filter((c) => !c.sea).sort((a, b) => R(b) - R(a) || a.no - b.no)]].forEach(([g, arr]) => {
+      for (let i = 0; i < arr.length; i += per) pages.push({ kind: 'card', lv: g, items: arr.slice(i, i + per), first: i === 0, total: arr.length, of: W.CARDS.filter((c) => (g === 'c_sea' ? c.sea : !c.sea)).length });
+    });
+    const sp = (S.spent || []).slice().reverse();
+    for (let i = 0; i < sp.length; i += 8) pages.push({ kind: 'spent', lv: 'c_spent', items: sp.slice(i, i + 8), first: i === 0, total: sp.length });
+  }
   pages.push({ kind: 'end' });
   if (!one && pages.length % 2) pages.push({ kind: 'blank' });
   return list;
@@ -170,15 +189,27 @@ function pageHTML(p, i, side) {
     const list = entries(); const shiny = list.filter((e) => e.a.s).length; const lvs = [...new Set(list.map((e) => e.w ? e.w.lv : 'etc'))];
     const name = (S.name || '').trim();
     return `<div class="pg ${side}"><div class="ic"><img src="${A('arcade/img/whale_happy.webp')}" alt=""><h2>${name ? name + '의 ' : '나의 '}몬스터 앨범</h2>
-      <p>몬스터 잡기에서 단어를 맞혀 모은 친구들이<br>잡았던 모습 그대로 여기에 다 모여 있어요.</p>
-      <div class="istat"><div><b>${list.length}</b><span>모은 몬스터</span></div><div><b>${shiny}</b><span>반짝 몬스터</span></div><div><b>${list.reduce((s, e) => s + (e.a.n || 1), 0)}</b><span>잡은 횟수</span></div></div>
-      <div class="ilv">${lvs.map((g) => `<button data-jump="${g}" style="background:${LVC[g]}">${LVN[g]}</button>`).join('')}</div></div>${num}</div>`;
+      <p>몬스터 잡기에서 모은 몬스터와 캡슐·카드 팩에서 모은 카드가<br>여기에 다 모여 있어요.</p>
+      <div class="istat"><div><b>${list.length}</b><span>모은 몬스터</span></div><div><b>${shiny}</b><span>반짝 몬스터</span></div>${W_() ? `<div><b>${W_().CARDS.filter((c) => S.cards && S.cards[c.id] > 0).length}</b><span>모은 카드 종류</span></div><div><b>${W_().CARDS.reduce((a, c) => a + haveN(c.id) * W_().RAR[c.rar].val, 0)}</b><span>카드 마켓 달러</span></div>` : ''}</div>
+      <div class="ilv">${lvs.concat(chapters()).map((g) => `<button data-jump="${g}" style="background:${LVC[g]}">${LVN[g]}</button>`).join('')}</div></div>${num}</div>`;
   }
   if (p.kind === 'end') return `<div class="pg ${side}"><div class="ic"><img src="${A('arcade/img/whale_wow.webp')}" alt=""><h2>다음 친구를 기다려요</h2><p>몬스터 잡기에서 새 단어를 맞히면<br>새 몬스터가 이 앨범에 바로 들어와요.<br>실수 없이 잡으면 반짝 몬스터로 변신해요!</p></div>${num}</div>`;
   if (p.kind === 'blank') return `<div class="pg ${side}">${num}</div>`;
+  if (p.kind === 'card') {
+    const W = W_();
+    const pk = p.items.map((c) => { const n = haveN(c.id), v = W.RAR[c.rar].val; return `<button class="pk cpk ${c.rar}${n ? '' : ' used'}" data-card="${c.id}"><span class="mm"><img data-cid="${c.id}" alt="" draggable="false"></span><b>${c.name}</b><small>${W.RAR[c.rar].name} · ${v}달러${n > 1 ? ` · ${n}장` : ''}</small>${n ? '' : '<i class="cnt">마켓데이로 보냄</i>'}</button>`; }).join('') + Array.from({ length: 6 - p.items.length }, () => '<div class="pk empty">?</div>').join('');
+    return `<div class="pg ${side}"><div class="ph"><b style="background:${LVC[p.lv]}">${LVN[p.lv]}</b>${p.first ? `${p.total} / ${p.of}종` : ''}</div><div class="pockets">${pk}</div>${num}</div>`;
+  }
+  if (p.kind === 'spent') {
+    const W = W_();
+    const rows = p.items.map((x) => { const c = W.BY[x.id]; return `<div class="sprow"><b>${c ? c.name : x.id}</b><span>${x.v}달러</span><small>${x.date} · ${x.serial}</small></div>`; }).join('');
+    return `<div class="pg ${side}"><div class="ph"><b style="background:${LVC.c_spent}">${LVN.c_spent}</b>${p.first ? `${p.total}장 · ${(S.spent || []).reduce((a, x) => a + (x.v || 0), 0)}달러` : ''}</div><div class="splist">${rows}</div><p class="sphelp">인쇄한 카드를 마켓데이에 내면 적힌 달러만큼 쓸 수 있어요</p>${num}</div>`;
+  }
   const pk = p.items.map(pocket).join('') + Array.from({ length: 6 - p.items.length }, () => '<div class="pk empty">?</div>').join('');
   return `<div class="pg ${side}"><div class="ph"><b style="background:${LVC[p.lv]}">${LVN[p.lv]}</b>${p.first ? `${p.total}마리` : ''}</div><div class="pockets">${pk}</div>${num}</div>`;
 }
+function chapters() { return ['c_sea', 'c_mon', 'c_spent'].filter((g) => pages.some((p) => p.lv === g && p.kind !== 'mon')); }
+function fillThumbs(root) { if (!window.cardThumb) return; root.querySelectorAll('img[data-cid]').forEach((el) => { if (!el.getAttribute('src')) window.cardThumb(el.dataset.cid, (u) => (el.src = u)); }); }
 function spine() { return `<div class="spine">${[14, 32, 50, 68, 86].map((t) => `<i style="top:calc(${t}% - 6px)"></i>`).join('')}</div>`; }
 function viewHTML(k) {
   if (one) return pageHTML(pages[k], k, 'l');
@@ -189,13 +220,15 @@ function paint() {
   const B = $('#aBook'); B.classList.toggle('one', one); B.innerHTML = viewHTML(at);
   $('#aPrev').disabled = at <= 0; $('#aNext').disabled = at >= views() - 1;
   const n = views(); $('#aFoot').innerHTML = n <= 24 ? Array.from({ length: n }, (_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('') : `<span style="font-size:14px">${at + 1} / ${n}</span>`;
-  const curLv = (() => { const ps = one ? [pages[at]] : [pages[at * 2], pages[at * 2 + 1]]; const m = ps.find((p) => p && p.kind === 'mon'); return m ? m.lv : null; })();
+  const curLv = (() => { const ps = one ? [pages[at]] : [pages[at * 2], pages[at * 2 + 1]]; const m = ps.find((p) => p && p.lv); return m ? m.lv : null; })();
+  fillThumbs(B);
+  B.querySelectorAll('.pk[data-card]').forEach((b) => (b.onclick = () => { try { sfx('pop'); } catch (e) {} window.openCardDetail && window.openCardDetail(b.dataset.card); }));
   $$('#aIdx button').forEach((b) => b.classList.toggle('on', b.dataset.jump === curLv));
   B.querySelectorAll('.pk[data-en]').forEach((b) => (b.onclick = () => openMon(b.dataset.en)));
   B.querySelectorAll('[data-jump]').forEach((b) => (b.onclick = () => jump(b.dataset.jump)));
 }
 function viewOfPage(pi) { return one ? pi : Math.floor(pi / 2); }
-function jump(g) { const pi = pages.findIndex((p) => p.kind === 'mon' && p.lv === g); if (pi < 0) return; flipTo(viewOfPage(pi)); }
+function jump(g) { const pi = pages.findIndex((p) => p.lv === g); if (pi < 0) return; flipTo(viewOfPage(pi)); }
 
 /* 책장 넘기기 */
 function flipTo(k) {
@@ -227,7 +260,7 @@ function flipTo(k) {
   B.innerHTML = underHTML;
   leaf.style.transformOrigin = origin;
   leaf.innerHTML = `<div class="fc fr">${frontHTML}<span class="sh2"></span></div><div class="fc bk">${backHTML}<span class="sh2"></span></div>`;
-  B.appendChild(leaf);
+  B.appendChild(leaf); fillThumbs(B);
   const anim = leaf.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${to}deg)` }], { duration: 620, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' });
   const done = () => { at = k; busy = false; paint(); };
   anim.onfinish = done; setTimeout(() => { if (busy) done(); }, 900);
@@ -265,9 +298,11 @@ function render() {
   const st = $('#aStage'); one = st.clientWidth < st.clientHeight * 1.15;
   const list = build();
   const shiny = list.filter((e) => e.a.s).length;
-  $('#aSum').innerHTML = list.length ? `모은 몬스터 <b style="color:#ffd75e">${list.length}마리</b> · 반짝 ${shiny}마리 · 한 마리도 사라지지 않고 여기 보관돼요` : '아직 앨범이 비어 있어요. 몬스터 잡기에서 단어를 맞히면 여기에 모여요';
-  const lvs = [...new Set(list.map((e) => e.w ? e.w.lv : 'etc'))];
-  $('#aIdx').innerHTML = lvs.map((g) => `<button data-jump="${g}" style="background:${LVC[g]}">${g === 'phonics' ? '파닉스' : g === 'etc' ? '기타' : LVN[g].replace('Level ', '')}</button>`).join('');
+  const W = W_(); const ncard = W ? W.CARDS.filter((c) => S.cards && S.cards[c.id] > 0).length : 0;
+  $('#aSum').innerHTML = (list.length || ncard) ? `몬스터 <b style="color:#ffd75e">${list.length}마리</b> · 반짝 ${shiny}마리 · 카드 <b style="color:#ffd75e">${ncard}종</b> · 모두 여기 보관돼요` : '아직 앨범이 비어 있어요. 몬스터 잡기와 캡슐 뽑기로 채워 봐요';
+  const lvs = [...new Set(list.map((e) => e.w ? e.w.lv : 'etc'))].concat(chapters());
+  const short = { phonics: '파닉스', etc: '기타', c_sea: '바다 카드', c_mon: '몬스터 카드', c_spent: '보낸 카드' };
+  $('#aIdx').innerHTML = lvs.map((g) => `<button data-jump="${g}" style="background:${LVC[g]}">${short[g] || LVN[g].replace('Level ', '')}</button>`).join('');
   $$('#aIdx button').forEach((b) => (b.onclick = () => jump(b.dataset.jump)));
   at = Math.min(at, views() - 1);
   paint();

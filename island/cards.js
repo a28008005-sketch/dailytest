@@ -39,9 +39,9 @@ const RAW = [
   ['sq_turtle', '등불 거북', '등불 거북', '빛', 'SR', 'expedition/img/sq_turtle.webp', 'lantern', '등불', '깊은 바다 길을 밝혀 주는 안내자'],
   ['hero_nav', '별자리 항해사 웨일리', '항해사 고래', '우주', 'SR', 'expedition/img/hero_nav.webp', 'compass', '나침반', '별을 읽고 길을 찾는 항해사'],
   ['hero_smith', '발명가 웨일리', '발명가 고래', '강철', 'SR', 'expedition/img/hero_smith.webp', 'invent', '발명하다', '망치 하나로 무엇이든 뚝딱'],
-  ['hero', '물빛 기사 웨일리', '기사 고래', '물', 'UR', 'expedition/img/hero.webp', 'brave', '용감한', '해저 왕국을 지키는 물빛 기사'],
-  ['hero_captain', '캡틴 웨일리', '선장 고래', '바람', 'UR', 'expedition/img/hero_captain.webp', 'captain', '선장', '일곱 바다를 누빈 전설의 선장'],
-  ['sub', '황금 잠수함', '보물 잠수함', '강철', 'UR', 'expedition/img/sub.webp', 'treasure', '보물', '가장 깊은 바다의 보물을 찾아요'],
+  ['hero', '물빛 기사 웨일리', '기사 고래', '물', 'LR', 'expedition/img/hero.webp', 'brave', '용감한', '해저 왕국을 지키는 물빛 기사'],
+  ['hero_captain', '캡틴 웨일리', '선장 고래', '바람', 'LR', 'expedition/img/hero_captain.webp', 'captain', '선장', '일곱 바다를 누빈 전설의 선장'],
+  ['sub', '황금 잠수함', '보물 잠수함', '강철', 'LR', 'expedition/img/sub.webp', 'treasure', '보물', '가장 깊은 바다의 보물을 찾아요'],
   // 몬스터 (몬스터 잡기·카드 팩)
   ['fire_pup', '파이로', '불꽃 강아지', '불', 'N', 'game/mon/fire_pup.webp', 'puppy', '강아지', '꼬리를 흔들면 불꽃이 반짝'],
   ['water_bun', '퐁퐁', '물방울 토끼', '물', 'N', 'game/mon/water_bun.webp', 'rabbit', '토끼', '깡총 뛸 때마다 물방울이 퐁퐁'],
@@ -82,8 +82,29 @@ const RAW = [
   ['sec_whale', '무지개 웨일리', '시크릿 · 무지개 고래', '꿈', 'SEC', 'arcade/img/whale_wow.webp', 'dream', '꿈', '모든 바다 친구가 꿈꾸는 전설의 무지개 고래'],
   ['sec_galaxy', '황금 갤럭시온', '시크릿 · 황금 은하룡', '우주', 'SEC', 'game/mon/galaxy_dragon.webp', 'gold', '금', '천 번에 한 번, 황금빛으로 나타나는 은하룡'],
   ['sec_phoenix', '새벽빛 솔라피닉', '시크릿 · 새벽 불사조', '빛', 'SEC', 'game/mon/phoenix.webp', 'dawn', '새벽', '새벽이 올 때만 보이는 불사조'],
+  // 새 바다 친구 (2026.12.30 캡슐 뽑기 확장)
+  ['clown_happy', '방긋 방울이', '흰동가리', '물', 'N', 'arcade/img/clown_happy.webp', 'happy', '행복한', '웃음 소리가 산호초까지 울려요'],
+  ['clown_wow', '깜짝 방울이', '흰동가리', '물', 'N', 'arcade/img/clown_wow.webp', 'surprise', '놀라다', '새 단어를 보면 눈이 동그래져요'],
+  ['crab_happy', '신난 집게', '빨간 게', '땅', 'N', 'arcade/img/crab_happy.webp', 'dance', '춤추다', '집게를 딱딱 치며 춤을 춰요'],
+  ['crab_swim', '헤엄치는 집게', '빨간 게', '물', 'N', 'arcade/img/crab_swim.webp', 'swim', '헤엄치다', '걷는 것보다 헤엄이 더 빨라요'],
+  ['octo_happy', '방긋 문문', '아기 문어', '꿈', 'N', 'arcade/img/octo_happy.webp', 'smile', '미소', '여덟 팔로 동시에 손을 흔들어요'],
+  ['turtle_happy', '방긋 거북돌이', '아기 거북', '땅', 'N', 'arcade/img/turtle_happy.webp', 'friend', '친구', '등껍질에 친구를 태워 줘요'],
+  ['seal_happy', '방긋 몽실', '아기 물범', '얼음', 'N', 'arcade/img/seal_happy.webp', 'snow', '눈', '눈 오는 날이 제일 좋아요'],
+  ['seal_swim', '헤엄치는 몽실', '아기 물범', '물', 'N', 'arcade/img/seal_swim.webp', 'wave', '파도', '파도를 타고 미끄러져요'],
+  ['m_crab', '기사 꽃게', '꽃게 기사', '강철', 'R', 'expedition/img/m_crab.webp', 'knight', '기사', '투구를 쓰고 산호 성을 지켜요'],
+  ['m_jelly', '마법사 해파링', '해파리 마법사', '꿈', 'R', 'expedition/img/m_jelly.webp', 'magic', '마법', '빛나는 구슬로 주문을 외워요'],
+  ['m_angler', '등불 아귀', '심해 아귀', '어둠', 'R', 'expedition/img/m_angler.webp', 'deep', '깊은', '깜깜한 바다에서 등불을 켜요'],
+  ['m_urchin', '돌주먹 성게', '성게 골렘', '땅', 'R', 'expedition/img/m_urchin.webp', 'strong', '힘센', '가시보다 주먹이 더 단단해요'],
+  ['m_shark', '해적 선장 샤키', '해적 상어', '바람', 'SR', 'expedition/img/m_shark.webp', 'pirate', '해적', '보물 지도는 늘 모자 속에 있어요'],
+  ['gh_seahorse', '유령 기사 해마루', '해마 기사', '어둠', 'SR', 'expedition/img/gh_seahorse.webp', 'ghost', '유령', '달밤에만 은빛 창을 들어요'],
+  ['gh_shark', '그림자 닌자 샤키', '닌자 상어', '어둠', 'SR', 'expedition/img/gh_shark.webp', 'shadow', '그림자', '그림자 속으로 사라졌다 나타나요'],
+  ['gh_manta', '별빛 만타', '룬 만타', '우주', 'SR', 'expedition/img/gh_manta.webp', 'galaxy', '은하', '날개에 별자리 지도가 새겨져 있어요'],
+  ['hero_sniper', '정찰병 웨일리', '정찰 고래', '바람', 'SR', 'expedition/img/hero_sniper.webp', 'target', '목표', '먼 곳까지 한눈에 살펴요'],
+  ['gh_kraken', '보랏빛 크라켄', '왕관 크라켄', '어둠', 'LR', 'expedition/img/gh_kraken.webp', 'crown', '왕관', '깊은 바다의 왕관을 쓴 크라켄'],
+  ['boss', '보물왕 크라켄', '크라켄 대왕', '불', 'LR', 'expedition/img/boss.webp', 'king', '왕', '황금 보물상자를 품은 바다의 왕'],
+  ['m_gold', '황금 해파리', '황금 해파리', '빛', 'LR', 'expedition/img/m_gold.webp', 'gold', '금', '머리에 금화가 가득한 행운의 해파리'],
 ];
-const CARDS = RAW.map((r, i) => ({ id: r[0], no: i + 1, name: r[1], kind: r[2], type: r[3], rar: r[4], img: r[5], en: r[6], ko: r[7], lore: r[8], sea: i < 22, mon: i >= 22 && i < 57, sec: r[4] === 'SEC' }));
+const CARDS = RAW.map((r, i) => ({ id: r[0], no: i + 1, name: r[1], kind: r[2], type: r[3], rar: r[4], img: r[5], en: r[6], ko: r[7], lore: r[8], sec: r[4] === 'SEC', sea: r[4] !== 'SEC' && !r[5].startsWith('game/mon/'), mon: r[4] !== 'SEC' && r[5].startsWith('game/mon/') }));
 const BY = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const POWER = { N: 40, R: 70, SR: 110, UR: 160, LR: 220, SEC: 300 };
 
@@ -201,7 +222,10 @@ root.WCARDS = W_API;
 (function () {
 if (typeof document === 'undefined' || !document.getElementById('app')) return;
 const { RAR, ORDER, CARDS, BY, drawCard, drawBack } = window.WCARDS;
-S.cards = S.cards || {}; S.cardWord = S.cardWord || {}; S.printed = S.printed || {};
+S.cards = S.cards || {}; S.cardWord = S.cardWord || {}; S.printed = S.printed || {}; S.spent = S.spent || [];
+// 지금 가진 장수 = 모은 장수 - 마켓데이 쿠폰으로 바꾼 장수
+const have = (id) => Math.max(0, (S.cards[id] || 0) - (S.printed[id] || 0));
+window.cardHave = have;
 // 시범판: 처음 열면 예시로 카드 몇 장을 넣어 둬요 (학원 앱에서는 몬스터 잡기에서 모은 몬스터를 가져와요)
 if (!S.cardsSeeded) { S.cardsSeeded = true; Object.keys(S.friends || {}).forEach((id) => BY[id] && (S.cards[id] = (S.cards[id] || 0) + 1)); if (!CFG.legacy) ['fire_pup', 'water_bun', 'blue_wolf', 'moon_owl', 'candy_dragon', 'fire_pup'].forEach((id) => (S.cards[id] = (S.cards[id] || 0) + 1)); save(); }
 
@@ -222,7 +246,7 @@ let backURL = null;
 /* ── 화면 틀 ── */
 const sec = document.createElement('section'); sec.className = 'screen'; sec.id = 'cards';
 sec.innerHTML = `<div class="chead"><div><h2>몬스터 카드</h2><p id="cSum"></p></div>
-  <div class="cbtns"><button class="b3 pink" id="cPack">🎴 카드 팩 열기 <small>진주 20</small></button><button class="b3 gold" id="cPrint">🖨️ 마켓데이 인쇄</button><button class="b3 ghost" id="cImport" style="display:none">몬스터 잡기에서 가져오기</button></div></div>
+  <div class="cbtns"><button class="b3 pink" id="cPack">🎴 카드 팩 열기 <small>진주 20</small></button><button class="b3 gold" id="cPrint">🛍️ 마켓데이 카드로 바꾸기</button><button class="b3 ghost" id="cImport" style="display:none">몬스터 잡기에서 가져오기</button></div></div>
   <div class="cfil" id="cFil"></div><div class="cgrid" id="cGrid"></div>`;
 document.querySelector('main').appendChild(sec);
 const det = document.createElement('div'); det.className = 'modal'; det.id = 'cardModal'; det.innerHTML = '<div class="cdet" id="cDet"></div>'; document.body.appendChild(det);
@@ -279,15 +303,16 @@ document.head.appendChild(st);
 const tabDex = document.querySelector('.tabs button[data-go="dex"]'); if (tabDex) { tabDex.dataset.go = 'cards'; tabDex.innerHTML = '<i>🎴</i>카드'; }
 
 let filt = 'all';
-const total = () => CARDS.reduce((a, c) => a + (S.cards[c.id] || 0) * RAR[c.rar].val, 0);
+const total = () => CARDS.reduce((a, c) => a + have(c.id) * RAR[c.rar].val, 0);
+const spentVal = () => S.spent.reduce((a, x) => a + (x.v || 0), 0);
 function render() {
-  const own = CARDS.filter((c) => S.cards[c.id]).length, copies = CARDS.reduce((a, c) => a + (S.cards[c.id] || 0), 0);
-  $('#cSum').innerHTML = `${own} / ${CARDS.length}종 · 카드 ${copies}장 · 모두 합쳐 <b style="color:#ffd75e">${total()} 마켓 달러</b>`;
+  const own = CARDS.filter((c) => S.cards[c.id]).length, copies = CARDS.reduce((a, c) => a + have(c.id), 0);
+  $('#cSum').innerHTML = `${own} / ${CARDS.length}종 · 가진 카드 ${copies}장 · 모두 합쳐 <b style="color:#ffd75e">${total()} 마켓 달러</b>${S.spent.length ? ` · 마켓데이로 보낸 카드 ${S.spent.length}장(${spentVal()}달러)` : ''}`;
   $('#cFil').innerHTML = [['all', '전체'], ['mon', '몬스터'], ['sea', '바다 친구'], ...ORDER.map((r) => [r, RAR[r].name])].map(([k, n]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${n}</button>`).join('');
   $$('#cFil button').forEach((b) => b.onclick = () => { filt = b.dataset.f; render(); });
   const list = CARDS.filter((c) => filt === 'all' || (filt === 'mon' && (c.mon || c.sec)) || (filt === 'sea' && c.sea) || c.rar === filt);
   backURL = backURL || BACK();
-  $('#cGrid').innerHTML = list.map((c) => { const n = S.cards[c.id] || 0; return `<button class="cc ${n ? '' : 'no'} ${c.rar}" data-id="${c.id}"><img data-id="${c.id}" src="${n ? backURL : backURL}" alt="">${n > 1 ? `<span class="n">×${n}</span>` : ''}${n ? '' : `<span class="rl">${RAR[c.rar].name}</span>`}</button>`; }).join('');
+  $('#cGrid').innerHTML = list.map((c) => { const n = have(c.id); return `<button class="cc ${n ? '' : 'no'} ${c.rar}" data-id="${c.id}"><img data-id="${c.id}" src="${n ? backURL : backURL}" alt="">${n > 1 ? `<span class="n">×${n}</span>` : ''}${n ? '' : `<span class="rl">${RAR[c.rar].name}</span>`}</button>`; }).join('');
   // 그림은 차례로 채워요
   const imgs = [...$('#cGrid').querySelectorAll('img[data-id]')]; let k = 0;
   const pump = () => { const t0 = performance.now(); while (k < imgs.length && performance.now() - t0 < 12) { const el = imgs[k++]; const c = BY[el.dataset.id]; thumb(c, (u) => (el.src = u)); } if (k < imgs.length) requestAnimationFrame(pump); };
@@ -359,22 +384,26 @@ $('#cImport').onclick = () => {
 /* ── 마켓데이 인쇄 ── */
 function printUI() {
   const owned = CARDS.filter((c) => (S.cards[c.id] || 0) - (S.printed[c.id] || 0) > 0);
-  $('#prBox').innerHTML = `<h2>🖨️ 마켓데이 카드 인쇄<button id="prX">✕</button></h2>
-    <p style="color:#4b6b88;margin:0">인쇄한 카드는 마켓데이에 적힌 달러만큼 쓸 수 있어요. 한 장은 한 번만 인쇄할 수 있고, 인쇄하면 내 카드에서 빠져요. 이름과 일련번호가 찍혀 나와요.</p>
+  $('#prBox').innerHTML = `<h2>🖨️ 마켓데이 카드로 바꾸기<button id="prX">✕</button></h2>
+    <p style="color:#4b6b88;margin:0">고른 카드는 내 카드에서 빠지고, 이름·날짜·일련번호가 찍힌 마켓데이 카드로 인쇄돼요. 마켓데이에 이 카드를 내면 적힌 달러만큼 쓸 수 있어요. 선생님과 함께 바꿔요.</p>
     <div class="myname" style="margin-top:10px">카드 주인 이름 <input id="prName" maxlength="10" value="${esc(S.name || '')}"></div>
     ${owned.length ? `<div class="prl">${owned.map((c) => `<label class="pri"><img data-id="${c.id}" alt=""><span style="flex:1">${esc(c.name)}<br><small>${RAR[c.rar].val}달러 · ${(S.cards[c.id] || 0) - (S.printed[c.id] || 0)}장</small></span><input type="number" min="0" max="${(S.cards[c.id] || 0) - (S.printed[c.id] || 0)}" value="0" data-id="${c.id}"></label>`).join('')}</div>` : '<p>인쇄할 수 있는 카드가 없어요.</p>'}
-    <div class="mfoot"><span id="prSum">0장 · 0달러</span><button class="b3 gold" id="prGo">인쇄하기</button></div><div class="prprev" id="prPrev"></div>`;
+    <div class="mfoot"><span id="prSum">0장 · 0달러</span><button class="b3 gold" id="prGo">바꾸고 인쇄하기</button></div><div class="prprev" id="prPrev"></div>`;
   $$('#prBox img[data-id]').forEach((el) => thumb(BY[el.dataset.id], (u) => (el.src = u)));
-  const sum = () => { let n = 0, v = 0; $$('#prBox input[data-id]').forEach((i) => { const k = Math.max(0, Math.min(+i.max, +i.value || 0)); n += k; v += k * RAR[BY[i.dataset.id].rar].val; }); $('#prSum').textContent = `${n}장 · ${v}달러`; return n; };
+  const sum = () => { let n = 0, v = 0; $$('#prBox input[data-id]').forEach((i) => { const k = Math.max(0, Math.min(+i.max, +i.value || 0)); n += k; v += k * RAR[BY[i.dataset.id].rar].val; }); $('#prSum').textContent = `${n}장 · ${v}달러`; if ($('#prGo').dataset.sure) { delete $('#prGo').dataset.sure; $('#prGo').textContent = '바꾸고 인쇄하기'; } return n; };
   $$('#prBox input[data-id]').forEach((i) => (i.oninput = sum));
   $('#prX').onclick = () => pr.classList.remove('on');
   $('#prGo').onclick = () => {
     const name = ($('#prName').value || '').trim(); if (!name) { toast('카드 주인 이름을 써 주세요'); return; } S.name = name;
     const pick_ = []; $$('#prBox input[data-id]').forEach((i) => { const k = Math.max(0, Math.min(+i.max, +i.value || 0)); for (let j = 0; j < k; j++) pick_.push(BY[i.dataset.id]); });
-    if (!pick_.length) { toast('인쇄할 카드 수를 골라 주세요'); return; }
+    if (!pick_.length) { toast('바꿀 카드 수를 골라 주세요'); return; }
+    const val_ = pick_.reduce((a, c) => a + RAR[c.rar].val, 0);
+    if (!$('#prGo').dataset.sure) { $('#prGo').dataset.sure = '1'; $('#prGo').textContent = `${pick_.length}장(${val_}달러) 정말 바꿀게요`; toast(`카드 <b>${pick_.length}장</b>이 내 카드에서 빠지고 <b>${val_}달러</b> 마켓데이 카드가 돼요. 한 번 더 누르면 바꿔요`); return; }
     const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     const urls = pick_.map((c) => { const cv = document.createElement('canvas'); cv.width = 744; cv.height = 1039; const serial = 'WE' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-      drawCard(cv.getContext('2d'), c, 744, 1039, { getImg, print: true, owner: name, date, serial, word: S.cardWord[c.id] }); S.printed[c.id] = (S.printed[c.id] || 0) + 1; return cv.toDataURL('image/png'); });
+      drawCard(cv.getContext('2d'), c, 744, 1039, { getImg, print: true, owner: name, date, serial, word: S.cardWord[c.id] }); S.printed[c.id] = (S.printed[c.id] || 0) + 1;
+      S.spent.push({ id: c.id, serial, date, v: RAR[c.rar].val, owner: name });
+      let u = ''; try { u = cv.toDataURL('image/png'); } catch (e) {} return u; });
     save(); const pages = []; for (let i = 0; i < urls.length; i += 9) pages.push(urls.slice(i, i + 9));
     sheet.innerHTML = pages.map((p) => `<div class="pg">${p.map((u) => `<img src="${u}" alt="">`).join('')}</div>`).join('');
     $('#prPrev').innerHTML = urls.map((u) => `<img src="${u}" alt="">`).join('');
@@ -387,4 +416,6 @@ function printUI() {
 $('#cPrint').onclick = printUI;
 
 window.__cardsRender = render;
+window.cardThumb = (id, done) => BY[id] && thumb(BY[id], done);
+window.openCardDetail = (id) => BY[id] && openCard(BY[id]);
 })();

@@ -219,6 +219,7 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
 .card .new{position:absolute;right:-14px;top:-14px;background:#ff3d6e;color:#fff;border-radius:16px;padding:6px 12px;font-size:20px;transform:rotate(12deg);box-shadow:0 4px 0 #a51842;animation:pulse .5s infinite alternate}
 .card .wd{margin-top:10px;display:inline-flex;align-items:center;gap:8px;background:#eaf5ff;border-radius:16px;padding:8px 14px;font-size:19px;color:var(--navy)}
 .card .wd small{color:#5c7a96}
+#rcard .mv{display:inline-block;margin:4px 0 2px;background:#fff4c8;color:#7a5200;border-radius:12px;padding:3px 12px;font-size:16px}#rcard .mv b{font-weight:400;color:#e07a00}
 #revealOk{position:relative;z-index:2;margin-top:22px;opacity:0;transition:opacity .3s;pointer-events:none}
 .overlay.done #revealOk{opacity:1;pointer-events:auto}
 .sparkle{position:absolute;pointer-events:none;width:10px;height:10px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spark 1.2s ease-in-out infinite}
@@ -614,10 +615,10 @@ const sfx = (n) => { try { SND.sfx[n] && SND.sfx[n](); } catch (e) {} };
 
 /* ── 바다 친구 (뽑기 대상) ── */
 const RARE = [
-  { name: '보통', color: '#7fb6e8', cap: '#7fd8ff', rate: 62 },
+  { name: '보통', color: '#7fb6e8', cap: '#7fd8ff', rate: 64.6 },
   { name: '희귀', color: '#3f8cff', cap: '#4f9dff', rate: 27 },
-  { name: '영웅', color: '#a55cff', cap: '#b06bff', rate: 9 },
-  { name: '전설', color: '#ffb800', cap: '#ffd23f', rate: 2 },
+  { name: '영웅', color: '#a55cff', cap: '#b06bff', rate: 8 },
+  { name: '전설', color: '#ffb800', cap: '#ffd23f', rate: 0.4 },
 ];
 const FR = [
   { id: 'whale', ko: '웨일리', r: 0, img: 'arcade/img/whale.webp', starter: true, en: 'Whaley' },
@@ -641,8 +642,31 @@ const FR = [
   { id: 'hero_smith', ko: '발명가 웨일리', r: 2, img: 'expedition/img/hero_smith.webp' },
   { id: 'hero', ko: '물빛 기사 웨일리', r: 3, img: 'expedition/img/hero.webp' },
   { id: 'hero_captain', ko: '캡틴 웨일리', r: 3, img: 'expedition/img/hero_captain.webp' },
-  { id: 'sub', ko: '황금 잠수함', r: 3, img: 'expedition/img/sub.webp' },
+  { id: 'sub', ko: '황금 잠수함', r: 3, img: 'expedition/img/sub.webp', big: 2.3 },
+  // 2026.12.30 새 친구들
+  { id: 'clown_happy', ko: '방긋 방울이', r: 0, img: 'arcade/img/clown_happy.webp' },
+  { id: 'clown_wow', ko: '깜짝 방울이', r: 0, img: 'arcade/img/clown_wow.webp' },
+  { id: 'crab_happy', ko: '신난 집게', r: 0, img: 'arcade/img/crab_happy.webp' },
+  { id: 'crab_swim', ko: '헤엄치는 집게', r: 0, img: 'arcade/img/crab_swim.webp' },
+  { id: 'octo_happy', ko: '방긋 문문', r: 0, img: 'arcade/img/octo_happy.webp' },
+  { id: 'turtle_happy', ko: '방긋 거북돌이', r: 0, img: 'arcade/img/turtle_happy.webp' },
+  { id: 'seal_happy', ko: '방긋 몽실', r: 0, img: 'arcade/img/seal_happy.webp' },
+  { id: 'seal_swim', ko: '헤엄치는 몽실', r: 0, img: 'arcade/img/seal_swim.webp' },
+  { id: 'm_crab', ko: '기사 꽃게', r: 1, img: 'expedition/img/m_crab.webp' },
+  { id: 'm_jelly', ko: '마법사 해파링', r: 1, img: 'expedition/img/m_jelly.webp' },
+  { id: 'm_angler', ko: '등불 아귀', r: 1, img: 'expedition/img/m_angler.webp' },
+  { id: 'm_urchin', ko: '돌주먹 성게', r: 1, img: 'expedition/img/m_urchin.webp' },
+  { id: 'm_shark', ko: '해적 선장 샤키', r: 2, img: 'expedition/img/m_shark.webp' },
+  { id: 'gh_seahorse', ko: '유령 기사 해마루', r: 2, img: 'expedition/img/gh_seahorse.webp' },
+  { id: 'gh_shark', ko: '그림자 닌자 샤키', r: 2, img: 'expedition/img/gh_shark.webp' },
+  { id: 'gh_manta', ko: '별빛 만타', r: 2, img: 'expedition/img/gh_manta.webp' },
+  { id: 'hero_sniper', ko: '정찰병 웨일리', r: 2, img: 'expedition/img/hero_sniper.webp' },
+  { id: 'gh_kraken', ko: '보랏빛 크라켄', r: 3, img: 'expedition/img/gh_kraken.webp', big: 1.5 },
+  { id: 'boss', ko: '보물왕 크라켄', r: 3, img: 'expedition/img/boss.webp', big: 1.6 },
+  { id: 'm_gold', ko: '황금 해파리', r: 3, img: 'expedition/img/m_gold.webp', big: 1.4 },
 ];
+// 전설은 정말 드물게: 0.4%, 대신 300번을 뽑는 동안 한 번도 안 나오면 그다음엔 꼭 나와요
+const PITY_R = 10, PITY_L = 300;
 const FRM = Object.fromEntries(FR.map((f) => [f.id, f]));
 
 /* ── 섬 재료와 꾸미기 ── */
@@ -1202,15 +1226,17 @@ function renderGacha() {
     }
   }
   $('#rates').innerHTML = RARE.map((r, i) => { const n = FR.filter((f) => f.r === i && !f.starter).length; const own = FR.filter((f) => f.r === i && !f.starter && S.friends[f.id]).length; return `<i style="background:${r.color}"></i><span>${r.name} <small style="color:#7a93aa">${own}/${n}종</small></span><b>${r.rate}%</b>`; }).join('');
-  $('#pity').innerHTML = `<b>${10 - S.pity}번</b> 안에 희귀 이상이 꼭 나와요 · 전설은 <b>${40 - S.pityL}번</b> 안에 꼭!<div class="pbar"><i style="width:${S.pity * 10}%"></i></div>`;
+  $('#pity').innerHTML = `<b>${Math.max(1, PITY_R - S.pity)}번</b> 안에 희귀 이상이 꼭 나와요 · 전설은 아주아주 드물어요! <small>(${Math.max(1, PITY_L - S.pityL)}번 안에는 꼭)</small><div class="pbar"><i style="width:${Math.min(100, S.pity * 10)}%"></i></div>`;
   $('#pull1').disabled = S.pearls < 10 || busy; $('#pull5').disabled = S.pearls < 45 || busy;
+  $('#pull1').innerHTML = `<svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>${S.pearls < 10 ? `진주 ${10 - S.pearls}개 더 모아요` : '10 · 1번 뽑기'}`;
+  $('#pull5').innerHTML = `<svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>${S.pearls < 45 ? `5번 뽑기는 진주 45` : '45 · 5번 뽑기'}`;
   $('#needPearl').style.display = S.pearls < 10 ? '' : 'none';
 }
 $('#needPearl').onclick = () => go('today');
 function roll() {
   S.pulls++; S.pity++; S.pityL++;
-  const x = Math.random() * 100; let t = x < 2 ? 3 : x < 11 ? 2 : x < 38 ? 1 : 0;
-  if (S.pityL >= 40) t = 3; else if (S.pity >= 10 && t < 1) t = 1;
+  const x = Math.random() * 100; let t = x < 0.4 ? 3 : x < 8.4 ? 2 : x < 35.4 ? 1 : 0;
+  if (S.pityL >= PITY_L) t = 3; else if (S.pity >= PITY_R && t < 1) t = 1;
   if (t >= 1) S.pity = 0; if (t === 3) S.pityL = 0;
   const f = pick(FR.filter((q) => q.r === t && !q.starter));
   // 오늘 판 단어 중 하나를 친구가 배워요 (단어가 없는 판이면 가까운 판에서)
@@ -1223,25 +1249,26 @@ function roll() {
   return { f, t, isNew: !had };
 }
 let busy = false;
+let busyAt = 0, skipAnim = false;
+const wsleep = (ms) => sleep(skipAnim ? Math.min(ms, 60) : ms); // 화면을 누르면 연출을 빨리 넘겨요
+function unstick() { $('#reveal').className = 'overlay'; $('#revealOk').onclick = null; $('#dropcap').classList.remove('go', 'shake'); $('#machine').classList.remove('rolling'); busy = false; skipAnim = false; hud(); renderGacha(); }
 async function pull(n) {
-  const cost = n === 1 ? 10 : 45; if (busy || S.pearls < cost) return;
-  busy = true;
+  const cost = n === 1 ? 10 : 45;
+  if (busy && Date.now() - busyAt > 30000) unstick(); // 30초 넘게 멈춰 있으면 기계를 풀어요
+  if (busy || S.pearls < cost) return;
+  busy = true; busyAt = Date.now(); skipAnim = false;
   let res;
   try { res = []; for (let i = 0; i < n; i++) res.push(roll()); } catch (e) { busy = false; toast('캡슐이 잠깐 걸렸어요. 진주는 그대로예요. 다시 눌러 주세요'); renderGacha(); return; }
   S.pearls -= cost; save(); hud(); renderGacha();
-  try { await pullShow(res, n); } finally {
-    // 어떤 일이 있어도 기계가 멈춰 있지 않게
-    $('#reveal').className = 'overlay'; $('#revealOk').onclick = null; $('#dropcap').classList.remove('go', 'shake');
-    busy = false; hud(); renderGacha();
-  }
+  try { await pullShow(res, n); } finally { unstick(); } // 어떤 일이 있어도 기계가 멈춰 있지 않게
 }
 async function pullShow(res, n) {
   // 기계 돌리기
   $('#crank').classList.remove('spin'); void $('#crank').offsetWidth; $('#crank').classList.add('spin');
-  $('#machine').classList.add('rolling'); GS.roll(); await sleep(850);
+  $('#machine').classList.add('rolling'); GS.roll(); await wsleep(850);
   $('#machine').classList.remove('rolling');
   const dc = $('#dropcap'); dc.style.background = `linear-gradient(${RARE[Math.max(...res.map((r) => r.t)) >= 2 ? 0 : 0].cap} 0 50%,#fff 50%)`;
-  dc.classList.remove('go'); void dc.offsetWidth; dc.classList.add('go'); sfx('pop'); await sleep(750);
+  dc.classList.remove('go'); void dc.offsetWidth; dc.classList.add('go'); sfx('pop'); await wsleep(750);
   for (let i = 0; i < res.length; i++) await reveal(res[i], n > 1, i, n);
   dc.classList.remove('go');
   if (n > 1) toast(`5번 뽑기 결과: ${res.map((r) => `<b style="color:${RARE[r.t].color}">${r.f.ko}</b>`).join(', ')}`);
@@ -1251,9 +1278,11 @@ function reveal({ f, t, isNew }, fast, idx, total) {
   return new Promise(async (done) => {
     const ov = $('#reveal'), cap = $('#bigcap'), card = $('#rcard');
     $('#revealOk').onclick = null; // 앞 캡슐의 「좋아요」가 남아서 눌리지 않게
+    // 화면 아무 데나 누르면: 여는 중이면 빨리 열고, 다 열렸으면 다음으로
+    ov.onclick = (e) => { if (e.target.closest('#revealOk') || e.target.closest('#rWord')) return; if (ov.classList.contains('done')) { if ($('#revealOk').onclick) $('#revealOk').onclick(); } else skipAnim = true; };
     ov.className = 'overlay on'; ov.style.setProperty('--rc', RARE[t].color); card.className = 'card'; card.innerHTML = '';
     cap.className = 'bigcap'; cap.style.setProperty('--capc', RARE[0].cap); void cap.offsetWidth; cap.classList.add('in');
-    sfx('whoosh'); await sleep(fast ? 380 : 650);
+    sfx('whoosh'); await wsleep(fast ? 380 : 650);
     const shakes = fast ? 2 : 3;
     for (let s = 0; s < shakes; s++) {
       // 등급이 오르는 연출: 영웅은 두 번째 흔들림에서 보라, 전설은 마지막에 황금으로
@@ -1264,7 +1293,7 @@ function reveal({ f, t, isNew }, fast, idx, total) {
       if (c !== RARE[0].cap) cap.classList.add('glow');
       cap.style.setProperty('--capc', c);
       cap.classList.remove('in', 'sh'); cap.style.transform = 'scale(1)'; void cap.offsetWidth; cap.classList.add('sh'); GS.shake(s);
-      await sleep(fast ? 420 : 560);
+      await wsleep(fast ? 420 : 560);
     }
     cap.classList.add('open'); ov.classList.add('open'); GS.open(t); flash('w');
     const [cx, cy] = [innerWidth / 2, innerHeight * 0.45];
@@ -1276,15 +1305,16 @@ function reveal({ f, t, isNew }, fast, idx, total) {
     card.innerHTML = `${isNew ? '<span class="new">NEW!</span>' : ''}<span class="rk">${RARE[t].name}</span>
       <div class="img"><img src="${A(f.img)}" alt=""></div><h3>${esc(f.ko)}</h3>
       <div class="st">${'★'.repeat(fr.st)}<span style="color:#d3dbe4;text-shadow:none">${'★'.repeat(5 - fr.st)}</span></div>
+      ${(() => { const W = window.WCARDS, c = W && W.BY[f.id]; return c ? `<div class="mv">🎴 카드 앨범에 쏙 · 마켓데이 <b>${W.RAR[c.rar].val}달러</b></div>` : ''; })()}
       ${isNew ? '' : `<div style="font-size:16px;color:#ff7a00">이미 있는 친구라 별이 올랐어요 · 블록 +${5 + t * 5}</div>`}
       <button class="wd" id="rWord">🔊 ${esc(fr.w[0])} <small>${esc(fr.w[1])}</small></button>
       <div style="font-size:14px;color:#7a93aa;margin-top:6px">오늘 이 친구가 배운 단어예요</div>
       ${total > 1 ? `<div style="font-size:14px;color:#7a93aa">${idx + 1} / ${total}</div>` : ''}`;
     for (let k = 0; k < t * 4; k++) { const sp = document.createElement('i'); sp.className = 'sparkle'; sp.style.left = rnd(100) + '%'; sp.style.top = rnd(100) + '%'; sp.style.animationDelay = Math.random() + 's'; card.appendChild(sp); }
-    await sleep(150); card.classList.add('show'); sfx('catch');
+    await wsleep(150); card.classList.add('show'); sfx('catch');
     setTimeout(() => say(fr.w[0], fr.w[2]), 700);
     $('#rWord').onclick = () => say(fr.w[0], fr.w[2]);
-    await sleep(fast ? 500 : 800); ov.classList.add('done');
+    await wsleep(fast ? 500 : 800); ov.classList.add('done');
     $('#revealOk').textContent = total > 1 && idx < total - 1 ? '다음 캡슐 ▶' : '좋아요!';
     $('#revealOk').onclick = () => { sfx('click'); ov.className = 'overlay'; done(); };
   });
@@ -1443,10 +1473,20 @@ function drawIsland(c, W, H, t, opt = {}) {
       if (it.f) {
         const f = FRM[it.f], im = f && IMG[f.img];
         if (im && im.complete && im.naturalWidth) {
-          const bob = Math.sin(t / 380 + seed * 10) * g.TW * 0.03, hgt = g.TW * (f.r >= 2 ? 1.0 : 0.82), wid = (im.naturalWidth / im.naturalHeight) * hgt;
-          c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(ax, ay, g.TW * 0.24, g.TH * 0.2, 0, 0, 7); c.fill();
+          const big = f.big || 1, bob = Math.sin(t / 380 + seed * 10) * g.TW * 0.03 * big, hgt = g.TW * (f.r >= 2 ? 1.0 : 0.82) * big, wid = (im.naturalWidth / im.naturalHeight) * hgt;
+          if (big > 1) {
+            // 큰 전설 친구: 바닥에 황금 빛 고리와 올라가는 물방울·반짝이
+            const pulse = (Math.sin(t / 420 + seed) + 1) / 2, gr = c.createRadialGradient(ax, ay, 0, ax, ay, g.TW * 0.75 * big);
+            gr.addColorStop(0, `rgba(255,215,90,${0.45 + pulse * 0.25})`); gr.addColorStop(1, 'rgba(255,215,90,0)');
+            c.fillStyle = gr; c.beginPath(); c.ellipse(ax, ay, g.TW * 0.75 * big, g.TH * 0.75 * big, 0, 0, 7); c.fill();
+            c.strokeStyle = `rgba(255,230,140,${0.5 + pulse * 0.4})`; c.lineWidth = 2; c.beginPath(); c.ellipse(ax, ay, g.TW * (0.36 + pulse * 0.08) * big, g.TH * (0.36 + pulse * 0.08) * big, 0, 0, 7); c.stroke();
+          }
+          c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(ax, ay, g.TW * 0.24 * big, g.TH * 0.2 * big, 0, 0, 7); c.fill();
           c.drawImage(im, ax - wid / 2, ay - hgt + g.TW * 0.06 - Math.max(0, bob), wid, hgt);
-          if (f.r === 3) { const k2 = (Math.sin(t / 300 + seed) + 1) / 2; c.fillStyle = `rgba(255,230,120,${k2})`; star(c, ax + wid * 0.4, ay - hgt * 0.9, g.TW * 0.05); }
+          if (big > 1) {
+            for (let q = 0; q < 6; q++) { const ph = ((t / 2200 + q / 6 + seed) % 1), bx = ax + Math.sin(q * 2.1 + t / 700) * wid * 0.35, by = ay - hgt * 0.3 - ph * hgt * 0.9; c.strokeStyle = `rgba(255,255,255,${0.8 * (1 - ph)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(bx, by, g.TW * (0.025 + q % 3 * 0.01), 0, 7); c.stroke(); }
+            for (let q = 0; q < 4; q++) { const k3 = (Math.sin(t / 260 + q * 1.7 + seed) + 1) / 2; c.fillStyle = `rgba(255,236,150,${k3})`; star(c, ax + Math.cos(q * 1.6) * wid * 0.5, ay - hgt * (0.35 + 0.15 * q), g.TW * 0.05 * (0.6 + k3)); }
+          } else if (f.r === 3) { const k2 = (Math.sin(t / 300 + seed) + 1) / 2; c.fillStyle = `rgba(255,230,120,${k2})`; star(c, ax + wid * 0.4, ay - hgt * 0.9, g.TW * 0.05); }
         }
       }
     }
