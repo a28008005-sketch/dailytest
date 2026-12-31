@@ -765,7 +765,7 @@ if (CFG.legacy) {
   const H = rdj(HKEY) || {};
   for (const k in H) { const a = (S.hall[k] || []).concat(H[k]); const seen = new Set(); S.hall[k] = a.filter((x) => { const id = x.n + '|' + x.s + '|' + x.d; if (seen.has(id)) return false; seen.add(id); return true; }).sort((x, y) => y.s - x.s).slice(0, 5); }
 }
-const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); if (CFG.legacy) localStorage.setItem(HKEY, JSON.stringify(S.hall || {})); } catch (e) {} };
+const save = () => { S.savedAt = Date.now(); try { localStorage.setItem(SKEY, JSON.stringify(S)); if (CFG.legacy) localStorage.setItem(HKEY, JSON.stringify(S.hall || {})); } catch (e) {} if (window.WISYNC) WISYNC.queue(); };
 
 /* ── 그림 불러오기 ── */
 const IMG = {};
@@ -1684,5 +1684,6 @@ if (S.gift) { S.gift = false; save(); setTimeout(() => toast('체험용으로 <b
 <script src="games.js"></script>
 <script src="cards.js"></script>
 <script src="album.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>
