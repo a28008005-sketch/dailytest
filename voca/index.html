@@ -2784,7 +2784,7 @@ a.sb-entry{text-decoration:none}
 
       ${prog.lastAdvance && prog.lastAdvance.date === todayStr() && prog.lastAdvance.to === day.label ? html`<div className="card review-card">
         <div style=${{ fontWeight: 700, fontSize: '14px' }}>🌊 새 항로가 열렸어요 · ${day.label}</div>
-        <div className="h-sub">지난번에 ${prog.lastAdvance.from}을(를) ${prog.lastAdvance.src === 'game' ? (lv.id === 'lv520' || lv.id === 'lv860' ? '아케이드 게임으로' : '몬스터 잡기로') : 'STEP ' + prog.lastAdvance.steps + '까지'} 공부해서 오늘은 ${day.label}로 넘어왔어요.</div>
+        <div className="h-sub">지난번에 ${prog.lastAdvance.from}을(를) ${prog.lastAdvance.src === 'island' ? '웨일리 아일랜드에서 충분히 공부하고 많이 맞혀서' : (prog.lastAdvance.src === 'game' ? (lv.id === 'lv520' || lv.id === 'lv860' ? '아케이드 게임으로' : '몬스터 잡기로') : 'STEP ' + prog.lastAdvance.steps + '까지') + ' 공부해서'} ${prog.lastAdvance.src === 'island' ? '지금' : '오늘은'} ${day.label}로 넘어왔어요.</div>
       </div>` : null}
 
       ${prog.reviewFrom != null && lv.days[prog.reviewFrom] ? html`<div className="card review-card">

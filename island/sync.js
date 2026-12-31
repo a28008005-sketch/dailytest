@@ -22,7 +22,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + String(d.ge
 function isleScore(s) { let b = 0; (s.cells || []).forEach((c) => (b += (c || []).length)); const it = Object.values(s.items || {}); return b + it.filter((x) => x && x.d).length * 4 + it.filter((x) => x && x.f).length * 8; }
 function ensureId(s) { if (!s.id) s.id = rid(); if (!Array.isArray(s.par)) s.par = []; return s; }
 // 서버에 올리는 몫: 이 태블릿의 명예의 전당, 앨범(몬스터 잡기 기록에서 다시 만들어요), 화면 상태는 빼요
-function strip(s) { const o = JSON.parse(JSON.stringify(s)); ['hall', 'album', 'view', 'bsel', 'teacher', 'albumSeeded', 'upAt'].forEach((k) => delete o[k]); return o; }
+function strip(s) { const o = JSON.parse(JSON.stringify(s)); ['hall', 'album', 'view', 'bsel', 'teacher', 'albumSeeded', 'upAt', 'vocaAdv'].forEach((k) => delete o[k]); return o; }
 function sizeOf(s) { const f = s.friends ? Object.keys(s.friends).length : 0, c = s.cards ? Object.values(s.cards).reduce((a, n) => a + (+n || 0), 0) : 0; return { f, c, p: s.pearls || 0 }; }
 
 // 두 기록 합치기 — 무엇도 잃지 않게
@@ -70,13 +70,21 @@ async function post(path, body) {
   const d = await r.json(); if (!d || !d.success) throw new Error((d && d.error) || path); return d;
 }
 // 서버 칸 읽기 → island만 합쳐서 → 다시 쓰기 (보카 진도의 다른 칸은 그대로)
-async function pushIsland(code, local) {
+async function pushIsland(code, local, adv) {
   const d = await post('/api/voca/login', { code });
   const prog = d.progress && typeof d.progress === 'object' ? d.progress : {};
   const merged = merge(prog.island, strip(local));
   prog.island = merged;
-  await post('/api/voca/save', { code, levelId: d.levelId || '', dayIdx: d.dayIdx || 0, progress: prog });
-  return { merged, server: d };
+  let dayIdx = d.dayIdx || 0, moved = false;
+  // 섬에서 충분히 공부해서 넘긴 진도: 같은 교재이고 서버 진도가 더 뒤일 때만 앞으로 옮겨요 (선생님이 바꾼 교재·진도는 그대로)
+  if (adv && adv.lid && adv.lid === (d.levelId || '') && adv.to > dayIdx && adv.from <= dayIdx + 1) {
+    prog.doneDays = Object.assign({}, prog.doneDays); for (let i = dayIdx; i < adv.to; i++) prog.doneDays[adv.lid + '|' + i] = 1;
+    delete prog.partial; delete prog.reviewFrom;
+    prog.lastAdvance = { date: (() => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })(), from: adv.fromLabel || '', to: adv.label || '', steps: 1, src: 'island' };
+    dayIdx = adv.to; prog.dayIdx = adv.to; moved = true;
+  }
+  await post('/api/voca/save', { code, levelId: d.levelId || '', dayIdx, progress: prog });
+  return { merged, server: d, moved };
 }
 
 /* ── 지금 학생 ── */
@@ -101,7 +109,9 @@ async function syncNow() {
   state.pending = true;
   try {
     ensureId(S);
-    const { merged } = await pushIsland(myCode, S);
+    const adv = S.vocaAdv || null;
+    const { merged } = await pushIsland(myCode, S, adv);
+    if (adv && S.vocaAdv && S.vocaAdv.at === adv.at) delete S.vocaAdv; // 서버에 올렸으면 표시를 지워요
     if (!same(merged, S)) { backup(SKEY, JSON.parse(JSON.stringify(S))); applyMerged(Object.assign(merged, { savedAt: Math.max(merged.savedAt || 0, S.savedAt || 0) })); }
     // 보카가 들고 있는 진도 사본에도 island를 넣어 둬요 (보카가 저장할 때 같이 올라가게)
     const pk = 'swv.progress.' + SIDNOW, p = rdj(pk); if (p) { p.island = strip(S); wrj(pk, p); }
@@ -158,6 +168,6 @@ async function boot() {
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow(); });
 addEventListener('pagehide', () => syncNow());
 
-window.WISYNC = { merge, strip, queue, syncNow, rescueOthers, boot, state, isleScore, get code() { return myCode; } };
+window.WISYNC = { merge, strip, queue, syncNow, now: () => { clearTimeout(state.timer); state.last = Date.now(); return syncNow(); }, rescueOthers, boot, state, isleScore, get code() { return myCode; } };
 setTimeout(() => { boot().catch(() => {}); }, 300);
 })();

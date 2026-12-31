@@ -184,7 +184,30 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
 .pity b{color:var(--navy)}
 .pbar{height:12px;border-radius:8px;background:#dbe8f3;overflow:hidden;margin-top:4px}
 .pbar i{display:block;height:100%;background:linear-gradient(90deg,#3f8cff,#a55cff)}
-.gbtns{display:flex;gap:12px}
+.gbtns{display:flex;gap:12px;flex-wrap:wrap}
+.goalmsg.adv{background:linear-gradient(90deg,#fff4c2,#ffe0f0);color:#7a3a00;border:2px solid #ffcf4d}
+.advm{margin:10px 0 4px;padding:10px 12px;border-radius:16px;background:#f1f8ff;border:2px dashed #9cc8ff;text-align:left}
+.advm .advt{font-weight:700;color:#1f4f7a;margin-bottom:6px}
+.advm .pbar{height:12px;border-radius:8px;background:#dbe9f6;overflow:hidden}
+.advm .pbar i{display:block;height:100%;background:linear-gradient(90deg,#4fc3ff,#7b6bff)}
+.advm .cks{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-size:14px;color:#6a8199}
+.advm .ck.on{color:#1d9a4b;font-weight:700}
+.gbtns #pull12{flex-basis:100%}
+.gbtns #pull12 small{font-size:14px;opacity:.9;margin-left:4px}
+.b3.purple{background:linear-gradient(#c79bff,#8a4dff);color:#fff;box-shadow:inset 0 3px 0 rgba(255,255,255,.4),0 6px 0 #5a2bb8,0 10px 18px rgba(0,0,0,.2)}
+#multi{z-index:61}
+#multi h2{color:#fff;font-size:30px;margin:0 0 14px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+#mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;width:min(1040px,94vw)}
+@media (max-aspect-ratio:1/1){#mgrid{grid-template-columns:repeat(3,minmax(0,1fr));width:min(520px,94vw);gap:8px}}
+.mt{position:relative;background:#fff;border-radius:18px;padding:8px 6px 10px;text-align:center;border:4px solid var(--mc);box-shadow:0 6px 0 rgba(0,0,0,.18);opacity:0;transform:scale(.4) rotateY(90deg);transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.mt.on{opacity:1;transform:none}
+.mt img{width:100%;aspect-ratio:1;object-fit:contain}
+.mt b{display:block;font-size:14px;line-height:1.2;color:#21405e;min-height:2.4em}
+.mt .rk{position:absolute;left:6px;top:6px;font-size:12px;color:#fff;background:var(--mc);border-radius:9px;padding:1px 7px}
+.mt .nw{position:absolute;right:4px;top:4px;font-size:12px;color:#fff;background:#ff4f7a;border-radius:9px;padding:1px 6px}
+.mt.r3{box-shadow:0 0 0 3px #fff3b0,0 0 24px 6px rgba(255,200,0,.8)}
+.mt.r2{box-shadow:0 0 18px 3px rgba(176,107,255,.7)}
+#multiOk{margin-top:18px}
 .gbtns .b3{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:21px;padding:14px 10px}
 .gbtns svg{width:28px;height:28px}
 
@@ -519,6 +542,7 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
         <div class="gbtns">
           <button class="b3 gold" id="pull1"><svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>10 · 1번 뽑기</button>
           <button class="b3 pink" id="pull5"><svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>45 · 5번 뽑기</button>
+          <button class="b3 purple" id="pull12"><svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>100 · 12번 뽑기 <small>희귀 이상 1개 꼭!</small></button>
         </div>
         <button class="b3 ghost" id="needPearl" style="display:none">진주가 모자라요 → 단어 크래프트 하러 가기</button>
       </div>
@@ -576,6 +600,7 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
 <div class="modal" id="frModal"><div class="mbox panel" style="width:min(420px,100%);text-align:center" id="frBox"></div></div>
 
 <!-- 뽑기 연출 -->
+<div class="overlay" id="multi"><h2 id="mTitle">12번 뽑기 결과</h2><div id="mgrid"></div><button class="b3 gold" id="multiOk">좋아요!</button></div>
 <div class="overlay" id="reveal">
   <div class="rays"></div>
   <div class="bigcap" id="bigcap"><div class="top"></div><div class="bot"></div></div>
@@ -669,6 +694,55 @@ const FR = [
   { id: 'leg_diamond', ko: '다이아 기사 웨일리', r: 3, img: 'island/img/leg_diamond.webp', big: 1.5 },
   { id: 'leg_phoenix', ko: '불사조 황금 웨일리', r: 3, img: 'island/img/leg_phoenix.webp', big: 1.5 },
   { id: 'leg_shadow', ko: '번개 그림자 웨일리', r: 3, img: 'island/img/leg_shadow.webp', big: 1.5 },
+  // 2026.12.31 새 친구 48종 (웨일리 보카 꾸미기 그림으로 만든 웨일리들)
+  { id: 'w_cap', ko: '홈런 웨일리', r: 0, img: 'island/img/w_cap.webp' },
+  { id: 'w_beanie', ko: '포근 비니 웨일리', r: 0, img: 'island/img/w_beanie.webp' },
+  { id: 'w_bunny', ko: '깡총 웨일리', r: 0, img: 'island/img/w_bunny.webp' },
+  { id: 'w_party', ko: '빵빠레 웨일리', r: 0, img: 'island/img/w_party.webp' },
+  { id: 'w_phones', ko: '비트 웨일리', r: 0, img: 'island/img/w_phones.webp' },
+  { id: 'w_straw', ko: '여름방학 웨일리', r: 0, img: 'island/img/w_straw.webp' },
+  { id: 'w_prop', ko: '빙글콥터 웨일리', r: 0, img: 'island/img/w_prop.webp' },
+  { id: 'w_shades', ko: '쿨쿨 선글 웨일리', r: 0, img: 'island/img/w_shades.webp' },
+  { id: 'w_heart', ko: '러브러브 웨일리', r: 0, img: 'island/img/w_heart.webp' },
+  { id: 'w_dive', ko: '풍덩 다이버 웨일리', r: 0, img: 'island/img/w_dive.webp' },
+  { id: 'w_3d', ko: '팝콘 영화관 웨일리', r: 0, img: 'island/img/w_3d.webp' },
+  { id: 'w_sprout', ko: '새싹 블록 웨일리', r: 0, img: 'island/img/w_sprout.webp' },
+  { id: 'w_picnic', ko: '소풍 가는 웨일리', r: 0, img: 'island/img/w_picnic.webp' },
+  { id: 'w_torch', ko: '동굴 탐험 웨일리', r: 0, img: 'island/img/w_torch.webp' },
+  { id: 'w_berry', ko: '딸기우유 웨일리', r: 0, img: 'island/img/w_berry.webp' },
+  { id: 'w_nerd', ko: '똑똑 안경 웨일리', r: 0, img: 'island/img/w_nerd.webp' },
+  { id: 'w_zombie', ko: '좀비런 웨일리', r: 1, img: 'island/img/w_zombie.webp' },
+  { id: 'w_robot', ko: '삐뽀 로봇 웨일리', r: 1, img: 'island/img/w_robot.webp' },
+  { id: 'w_blockcool', ko: '블록 쿨가이 웨일리', r: 1, img: 'island/img/w_blockcool.webp' },
+  { id: 'w_magic', ko: '마술사 신사 웨일리', r: 1, img: 'island/img/w_magic.webp' },
+  { id: 'w_angel', ko: '꼬마 천사 웨일리', r: 1, img: 'island/img/w_angel.webp' },
+  { id: 'w_devil', ko: '꼬마 악마 웨일리', r: 1, img: 'island/img/w_devil.webp' },
+  { id: 'w_rock', ko: '록스타 웨일리', r: 1, img: 'island/img/w_rock.webp' },
+  { id: 'w_archer', ko: '숲의 궁수 웨일리', r: 1, img: 'island/img/w_archer.webp' },
+  { id: 'w_super', ko: '슈퍼 히어로 웨일리', r: 1, img: 'island/img/w_super.webp' },
+  { id: 'w_miner', ko: '보석 광부 웨일리', r: 1, img: 'island/img/w_miner.webp' },
+  { id: 'w_lumber', ko: '나무꾼 웨일리', r: 1, img: 'island/img/w_lumber.webp' },
+  { id: 'w_princess', ko: '딸기 공주 웨일리', r: 1, img: 'island/img/w_princess.webp' },
+  { id: 'w_pirate', ko: '해적왕 웨일리', r: 2, img: 'island/img/w_pirate.webp' },
+  { id: 'w_viking', ko: '바이킹 대장 웨일리', r: 2, img: 'island/img/w_viking.webp' },
+  { id: 'w_samurai', ko: '사무라이 웨일리', r: 2, img: 'island/img/w_samurai.webp' },
+  { id: 'w_wizard', ko: '대마법사 웨일리', r: 2, img: 'island/img/w_wizard.webp' },
+  { id: 'w_knight', ko: '왕국 기사 웨일리', r: 2, img: 'island/img/w_knight.webp' },
+  { id: 'w_astro', ko: '우주비행사 웨일리', r: 2, img: 'island/img/w_astro.webp' },
+  { id: 'w_ninja', ko: '바람 닌자 웨일리', r: 2, img: 'island/img/w_ninja.webp' },
+  { id: 'w_cyber', ko: '사이버 전사 웨일리', r: 2, img: 'island/img/w_cyber.webp' },
+  { id: 'w_zknight', ko: '좀비 기사 웨일리', r: 2, img: 'island/img/w_zknight.webp' },
+  { id: 'w_deep', ko: '심해 탐험대 웨일리', r: 2, img: 'island/img/w_deep.webp' },
+  { id: 'w_lavapup', ko: '용암 꼬마용 웨일리', r: 2, img: 'island/img/w_lavapup.webp' },
+  { id: 'w_blockking', ko: '블록 보물왕 웨일리', r: 2, img: 'island/img/w_blockking.webp' },
+  { id: 'leg_volcano', ko: '화산 드래곤 웨일리', r: 3, img: 'island/img/leg_volcano.webp', big: 1.4 },
+  { id: 'leg_rainbow', ko: '무지개 천사 웨일리', r: 3, img: 'island/img/leg_rainbow.webp', big: 1.4 },
+  { id: 'leg_mecha', ko: '메가 메카 웨일리', r: 3, img: 'island/img/leg_mecha.webp', big: 1.4 },
+  { id: 'leg_blockemp', ko: '블록 제왕 웨일리', r: 3, img: 'island/img/leg_blockemp.webp', big: 1.4 },
+  { id: 'leg_zking', ko: '한밤의 좀비 대왕', r: 3, img: 'island/img/leg_zking.webp', big: 1.4 },
+  { id: 'leg_goldpirate', ko: '황금 해적왕 웨일리', r: 3, img: 'island/img/leg_goldpirate.webp', big: 1.4 },
+  { id: 'leg_icequeen', ko: '빙하 여왕 웨일리', r: 3, img: 'island/img/leg_icequeen.webp', big: 1.4 },
+  { id: 'leg_galaxy', ko: '은하 수호자 웨일리', r: 3, img: 'island/img/leg_galaxy.webp', big: 1.4 },
 ];
 // 전설은 정말 드물게: 0.4%, 대신 300번을 뽑는 동안 한 번도 안 나오면 그다음엔 꼭 나와요
 const PITY_R = 10, PITY_L = 300;
@@ -1025,7 +1099,7 @@ function openStage(li, stg) {
     const d = L.days[stg.i], p = dayBest(li, stg.i), sN = starsOf(p), dayId = did(li, stg.i);
     const legacy = legacyGames(li).map((g) => `<button class="game" data-url="${g.url}" data-k="${g.k}"><span class="tg old">지금 있는 게임</span><img src="${A(g.img)}" alt=""><span><h4>${g.name}</h4><p>${g.p}</p></span></button>`).join('');
     $('#pickBox').innerHTML = `<h2>${bname(li, stg.vol)}권 · Unit ${stg.u} · Day ${stg.d}<button id="pkX">✕</button></h2>
-      <div class="ginfo">단어 ${d[1].length}개${d[2].length ? ` · 문장 ${d[2].length}개` : ''} · ${p ? `최고 ${p}점 ${'★'.repeat(sN)}` : '아직 안 한 판'} · 어떤 게임으로 공부할까요?</div>
+      <div class="ginfo">단어 ${d[1].length}개${d[2].length ? ` · 문장 ${d[2].length}개` : ''} · ${p ? `최고 ${p}점 ${'★'.repeat(sN)}` : '아직 안 한 판'} · 어떤 게임으로 공부할까요?</div>${advMeter(li, stg.i)}
       <h3 class="gsec">⭐ 판 점수 기록 (별 받기)</h3>
       <div class="games"><button class="game new" id="goCraft"><span class="tg">별</span><img src="${A('arcade/img/whale_happy.webp')}" alt=""><span><h4>단어 크래프트</h4><p>판 점수와 별이 기록되고 진주·블록을 받아요</p></span></button></div>
       <h3 class="gsec">🎮 학습게임 ${window.WGAMES ? WGAMES.list.length : 0}종 <small>진주·블록·몬스터 카드를 받아요</small></h3>
@@ -1175,6 +1249,7 @@ function finishRound() {
   const T = R.T, L = LV[T.li], score = Math.round((R.first / R.base) * 100);
   const bonus = score >= 80 ? 5 : 0; S.pearls += bonus; R.pe += bonus;
   S.stats.rounds++; S.stats.ok += R.ok; S.stats.n += R.n;
+  if (!T.boss) logPractice(T, R.first, R.base);
   let head, sub, extra = '', stars = 0, big = null, nextT = null, celebrate = 1;
   if (!T.boss) {
     const k = did(T.li, T.i), before = starsOf(S.prog[k] || 0); S.prog[k] = Math.max(S.prog[k] || 0, score); stars = starsOf(score);
@@ -1204,6 +1279,7 @@ function finishRound() {
     }
   }
   let gotCard = '';
+  if (stars || (T.boss && score >= GOAL)) extra += tryAdvance(T);
   if (window.giveCard && score >= 80) { const g = giveCard(1, T.boss && score >= GOAL ? 'SR' : null)[0]; gotCard = `<div class="goalmsg" style="background:#efe6ff;color:#4a2a9a">🎴 몬스터 카드 <b>${esc(g.c.name)}</b> (${WCARDS.RAR[g.c.rar].name}${g.isNew ? ', 새 카드' : ''})를 얻었어요!</div>`; }
   save(); hud();
   $('#resBox').innerHTML = `<img class="m" src="${A('arcade/img/whale_' + (celebrate >= 2 ? 'happy' : celebrate ? 'swim' : 'sad') + '.webp')}" alt="">
@@ -1216,6 +1292,78 @@ function finishRound() {
   $('#rGacha').onclick = () => show('gacha'); $('#rAgain').onclick = () => startRound(T); $('#rMap').onclick = () => { S.view = [T.li, T.vol]; show('journey'); };
   $('#rNext').onclick = () => { const n = nextStage(); if (n) openStage(S.cur[0], n); else show('journey'); };
 }
+
+
+/* ════════════ 자동 진도 넘김 (웨일리 보카와 함께) ════════════
+   지금 보카 진도의 Day를 충분히 오래 공부하고 많이 맞히면 다음 Day로 넘어가요.
+   · Day: 그 Day 단어로 문제를 40개 이상 풀고, 첫 답 정답률 85% 이상, 그 Day 판 80점 이상
+   · 유닛 마지막 Day 5는 「유닛 마스터 테스트」 90점을 넘어야 다음 유닛 Day 1로
+   틀린 답도 푼 문제 수에 들어가서, 마구 눌러서는 정답률이 낮아져 넘어가지 않아요. */
+const ADV = { n: 40, acc: 0.85, day: 80 };
+const tstr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const vlabel = (i) => { const vol = Math.floor(i / DPB) + 1, u = Math.floor((i % DPB) / DPU) + 1, d = (i % DPU) + 1; return `Vol.${vol} Unit${u} Day${d}`; };
+function vocaCur() {
+  if (!CFG.legacy || !PROFILE || !SID) return null;
+  const li = LV.findIndex((l) => l.id === PROFILE.levelId); if (li < 0) return null;
+  const p = rdj('swv.progress.' + SID) || {};
+  return { li, di: Math.max(0, Math.min(LV[li].days.length - 1, +p.dayIdx || 0)), p };
+}
+// 한 판(단어 크래프트·게임)을 끝낼 때마다 그 Day에서 푼 문제와 맞힌 문제를 모아요
+function logPractice(T, ok, n) {
+  if (!T || T.boss || T.i == null || !n) return;
+  S.dlog = S.dlog || {}; const k = did(T.li, T.i), e = S.dlog[k] || (S.dlog[k] = { ok: 0, n: 0, plays: 0, rec: [] });
+  e.ok += ok; e.n += n; e.plays++; e.at = tstr(); e.rec = (e.rec || []).concat([[ok, n]]).slice(-10);
+}
+// 정답률은 최근에 푼 판들(문제 40개 이상이 될 때까지 최근 판부터)로 봐요: 처음에 실수했어도 다시 잘하면 넘어갈 수 있게
+function advState(li, i) {
+  const e = (S.dlog || {})[did(li, i)] || { ok: 0, n: 0, plays: 0, rec: [] }, best = dayBest(li, i);
+  let ro = 0, rn = 0; const rec = (e.rec && e.rec.length ? e.rec : [[e.ok, e.n]]).slice().reverse();
+  for (const [o, n] of rec) { ro += o; rn += n; if (rn >= ADV.n) break; }
+  const acc = rn ? ro / rn : 0;
+  return { e, acc, best, nOk: e.n >= ADV.n, accOk: acc >= ADV.acc, dayOk: best >= ADV.day, ready: e.n >= ADV.n && acc >= ADV.acc && best >= ADV.day };
+}
+// 보카 진도를 한 칸(또는 다음 유닛 첫날로) 옮겨요: 이 태블릿 보카 사본 + 학원 서버
+function moveVoca(li, from, to) {
+  const cur = vocaCur(); if (!cur || cur.li !== li || to <= cur.di || to >= LV[li].days.length) return false;
+  const L = LV[li], p = cur.p;
+  p.doneDays = Object.assign({}, p.doneDays); for (let i = cur.di; i < to; i++) p.doneDays[L.id + '|' + i] = 1;
+  p.dayIdx = to; delete p.partial; delete p.reviewFrom;
+  p.lastAdvance = { date: tstr(), from: vlabel(from), to: vlabel(to), steps: 1, src: 'island' };
+  try { localStorage.setItem('swv.progress.' + SID, JSON.stringify(p)); } catch (e) { return false; }
+  S.vocaAdv = { lid: L.id, to, from: cur.di, at: Date.now(), label: vlabel(to), fromLabel: vlabel(from) };
+  S.lv = li; S.day = to; save();
+  if (window.WISYNC && WISYNC.now) WISYNC.now();
+  return true;
+}
+// 판이 끝날 때 불러요. 넘어갔으면 결과 화면에 보여 줄 말을 돌려줘요
+function tryAdvance(T) {
+  const cur = vocaCur(); if (!cur || cur.li !== T.li) return '';
+  const vol = T.vol, u = T.u;
+  if (T.boss) {
+    if (!unitMast(T.li, vol, u)) return '';
+    const last = dIdx(vol, u, DPU), first = dIdx(vol, u, 1);
+    if (cur.di < first || cur.di > last) return '';
+    const to = last + 1; if (!moveVoca(T.li, cur.di, to)) return '';
+    return `<div class="goalmsg adv">🚀 Unit ${u} 마스터! 웨일리 보카 진도가 <b>${vlabel(to)}</b>로 넘어갔어요. 새 단어로 공부해요!</div>`;
+  }
+  if (cur.di !== T.i) return '';
+  const a = advState(T.li, T.i);
+  if (!a.ready) return '';
+  if (T.d === DPU) return `<div class="goalmsg adv">🌟 Day ${T.d} 단어를 충분히 익혔어요! 이제 <b>Unit ${u} 마스터 테스트</b>에서 90점을 넘으면 다음 유닛으로 넘어가요</div>`;
+  const to = T.i + 1; if (!moveVoca(T.li, T.i, to)) return '';
+  return `<div class="goalmsg adv">🚀 Day ${T.d} 단어를 충분히 익혔어요! 웨일리 보카 진도가 <b>${vlabel(to)}</b>로 넘어갔어요. 새 단어로 공부해요!</div>`;
+}
+// 판 고르는 창에 보여 줄 '다음 Day까지' 막대
+function advMeter(li, i) {
+  const cur = vocaCur(); if (!cur || cur.li !== li || cur.di !== i) return '';
+  const a = advState(li, i), d = (i % DPU) + 1;
+  const pct = Math.round(Math.min(1, a.e.n / ADV.n) * 100);
+  const chk = (ok, t) => `<span class="ck ${ok ? 'on' : ''}">${ok ? '✔' : '○'} ${t}</span>`;
+  return `<div class="advm"><div class="advt">🚀 ${d === DPU ? '다음 유닛까지' : '다음 Day로 넘어가려면'}</div>
+    <div class="pbar"><i style="width:${pct}%"></i></div>
+    <div class="cks">${chk(a.nOk, `문제 ${Math.min(a.e.n, ADV.n)}/${ADV.n}개 풀기`)}${chk(a.accOk && a.e.n > 0, `정답률 85% 이상 (지금 ${a.e.n ? Math.round(a.acc * 100) : 0}%)`)}${chk(a.dayOk, '이 Day 판 80점 이상')}${d === DPU ? chk(false, `Unit 마스터 테스트 90점`) : ''}</div></div>`;
+}
+window.ISLAND_ADV = { logPractice, tryAdvance };
 
 /* ════════════ 캡슐 뽑기 ════════════ */
 function renderGacha() {
@@ -1232,15 +1380,17 @@ function renderGacha() {
   }
   $('#rates').innerHTML = RARE.map((r, i) => { const n = FR.filter((f) => f.r === i && !f.starter).length; const own = FR.filter((f) => f.r === i && !f.starter && S.friends[f.id]).length; return `<i style="background:${r.color}"></i><span>${r.name} <small style="color:#7a93aa">${own}/${n}종</small></span><b>${r.rate}%</b>`; }).join('');
   $('#pity').innerHTML = `<b>${Math.max(1, PITY_R - S.pity)}번</b> 안에 희귀 이상이 꼭 나와요 · 전설은 아주아주 드물어요! <small>(${Math.max(1, PITY_L - S.pityL)}번 안에는 꼭)</small><div class="pbar"><i style="width:${Math.min(100, S.pity * 10)}%"></i></div>`;
-  $('#pull1').disabled = S.pearls < 10 || busy; $('#pull5').disabled = S.pearls < 45 || busy;
+  $('#pull1').disabled = S.pearls < 10 || busy; $('#pull5').disabled = S.pearls < 45 || busy; $('#pull12').disabled = S.pearls < 100 || busy;
+  $('#pull12').innerHTML = `<svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>${S.pearls < 100 ? `12번 뽑기는 진주 100 <small>(${100 - S.pearls}개 더)</small>` : '100 · 12번 뽑기 <small>희귀 이상 1개 꼭!</small>'}`;
   $('#pull1').innerHTML = `<svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>${S.pearls < 10 ? `진주 ${10 - S.pearls}개 더 모아요` : '10 · 1번 뽑기'}`;
   $('#pull5').innerHTML = `<svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>${S.pearls < 45 ? `5번 뽑기는 진주 45` : '45 · 5번 뽑기'}`;
   $('#needPearl').style.display = S.pearls < 10 ? '' : 'none';
 }
 $('#needPearl').onclick = () => go('today');
-function roll() {
+function roll(minT = 0) {
   S.pulls++; S.pity++; S.pityL++;
   const x = Math.random() * 100; let t = x < 0.4 ? 3 : x < 8.4 ? 2 : x < 35.4 ? 1 : 0;
+  if (t < minT) t = minT; // 12번 뽑기의 마지막 캡슐: 희귀 이상이 하나도 없으면 희귀로
   if (S.pityL >= PITY_L) t = 3; else if (S.pity >= PITY_R && t < 1) t = 1;
   if (t >= 1) S.pity = 0; if (t === 3) S.pityL = 0;
   const f = pick(FR.filter((q) => q.r === t && !q.starter));
@@ -1256,14 +1406,14 @@ function roll() {
 let busy = false;
 let busyAt = 0, skipAnim = false;
 const wsleep = (ms) => sleep(skipAnim ? Math.min(ms, 60) : ms); // 화면을 누르면 연출을 빨리 넘겨요
-function unstick() { $('#reveal').className = 'overlay'; $('#revealOk').onclick = null; $('#dropcap').classList.remove('go', 'shake'); $('#machine').classList.remove('rolling'); busy = false; skipAnim = false; hud(); renderGacha(); }
+function unstick() { $('#reveal').className = 'overlay'; $('#multi').className = 'overlay'; $('#revealOk').onclick = null; $('#dropcap').classList.remove('go', 'shake'); $('#machine').classList.remove('rolling'); busy = false; skipAnim = false; hud(); renderGacha(); }
 async function pull(n) {
-  const cost = n === 1 ? 10 : 45;
+  const cost = { 1: 10, 5: 45, 12: 100 }[n] || 10;
   if (busy && Date.now() - busyAt > 30000) unstick(); // 30초 넘게 멈춰 있으면 기계를 풀어요
   if (busy || S.pearls < cost) return;
   busy = true; busyAt = Date.now(); skipAnim = false;
   let res;
-  try { res = []; for (let i = 0; i < n; i++) res.push(roll()); } catch (e) { busy = false; toast('캡슐이 잠깐 걸렸어요. 진주는 그대로예요. 다시 눌러 주세요'); renderGacha(); return; }
+  try { res = []; for (let i = 0; i < n; i++) res.push(roll(n === 12 && i === n - 1 && !res.some((r) => r.t >= 1) ? 1 : 0)); } catch (e) { busy = false; toast('캡슐이 잠깐 걸렸어요. 진주는 그대로예요. 다시 눌러 주세요'); renderGacha(); return; }
   S.pearls -= cost; save(); hud(); renderGacha();
   try { await pullShow(res, n); } finally { unstick(); } // 어떤 일이 있어도 기계가 멈춰 있지 않게
 }
@@ -1274,11 +1424,36 @@ async function pullShow(res, n) {
   $('#machine').classList.remove('rolling');
   const dc = $('#dropcap'); dc.style.background = `linear-gradient(${RARE[Math.max(...res.map((r) => r.t)) >= 2 ? 0 : 0].cap} 0 50%,#fff 50%)`;
   dc.classList.remove('go'); void dc.offsetWidth; dc.classList.add('go'); sfx('pop'); await wsleep(750);
+  if (n >= 12) {
+    // 12번 뽑기: 영웅·전설만 하나씩 크게 열고, 나머지는 결과판에서 한꺼번에 보여 줘요
+    const big = res.filter((r) => r.t >= 2);
+    for (let i = 0; i < big.length; i++) await reveal(big[i], false, i, big.length);
+    dc.classList.remove('go');
+    await multiShow(res);
+    return;
+  }
   for (let i = 0; i < res.length; i++) await reveal(res[i], n > 1, i, n);
   dc.classList.remove('go');
   if (n > 1) toast(`5번 뽑기 결과: ${res.map((r) => `<b style="color:${RARE[r.t].color}">${r.f.ko}</b>`).join(', ')}`);
 }
-$('#pull1').onclick = () => pull(1); $('#pull5').onclick = () => pull(5); $('#crank').onclick = () => pull(1);
+$('#pull1').onclick = () => pull(1); $('#pull5').onclick = () => pull(5); $('#pull12').onclick = () => pull(12); $('#crank').onclick = () => pull(1);
+function multiShow(res) {
+  return new Promise(async (done) => {
+    $('#reveal').className = 'overlay';
+    const ov = $('#multi'), g = $('#mgrid'), ok = $('#multiOk');
+    const W = window.WCARDS, val = res.reduce((a, r) => a + ((W && W.BY[r.f.id] && W.RAR[W.BY[r.f.id].rar].val) || 0), 0);
+    const nNew = res.filter((r) => r.isNew).length;
+    $('#mTitle').innerHTML = `12번 뽑기 결과 <small style="font-size:18px;opacity:.9">새 친구 ${nNew}명 · 카드 가치 ${val}달러</small>`;
+    g.innerHTML = res.map((r) => `<div class="mt r${r.t}" style="--mc:${RARE[r.t].color}"><span class="rk">${RARE[r.t].name}</span>${r.isNew ? '<span class="nw">NEW</span>' : ''}<img src="${A(r.f.img)}" alt=""><b>${esc(r.f.ko)}</b></div>`).join('');
+    let fin = false; const finish = () => { if (fin) return; fin = true; ov.className = 'overlay'; ok.onclick = null; ov.onclick = null; done(); };
+    ok.onclick = (e) => { e.stopPropagation(); finish(); };
+    ov.className = 'overlay on'; let skip = false; ov.onclick = () => { if (skip) finish(); else skip = true; };
+    const tiles = [...g.children];
+    for (let i = 0; i < tiles.length; i++) { tiles[i].classList.add('on'); sfx(res[i].t >= 2 ? 'catch' : 'pop'); if (!skip) await sleep(110); }
+    skip = true;
+    if (res.some((r) => r.t === 3)) rain(['#fff', '#ffd23f', '#ffb800'], 120);
+  });
+}
 function reveal({ f, t, isNew }, fast, idx, total) {
   return new Promise(async (done) => {
     const ov = $('#reveal'), cap = $('#bigcap'), card = $('#rcard');

@@ -148,12 +148,15 @@ const api = {
     const pe = Math.round(Math.min(60, g.ok * 2 + Math.floor(g.score / 500)) * kR), bl = Math.round(Math.min(40, g.ok) * kR);
     S.pearls += pe; S.blocks += bl; S.gbest = S.gbest || {}; const was = S.gbest[g.def.id] || 0; S.gbest[g.def.id] = Math.max(was, g.score);
     S.stats.ok += g.ok; S.stats.n += g.n;
+    const ADVX = window.ISLAND_ADV; if (ADVX && g.T && !g.T.boss) ADVX.logPractice(g.T, g.ok, g.n);
+    const advMsg = ADVX && g.T && !g.T.boss && accR >= 0.7 ? ADVX.tryAdvance(g.T) : '';
     const card = g.ok >= 5 && accR >= 0.7 && window.giveCard ? window.giveCard(1)[0] : null; save(); hud();
     const acc = g.n ? Math.round((g.ok / g.n) * 100) : 0;
     $g('#gmEnd').innerHTML = `<div class="panel"><h2>${g.score > was && g.score > 0 ? '🏆 최고 기록!' : '게임 끝!'}</h2><div class="big">${g.score}</div>
       <div style="color:#4b6b88;font-size:17px">${esc(g.def.name)} · 정답 ${g.ok}개 · 정확도 ${acc}% · 최고 콤보 ${g.best}${was ? ` · 이전 최고 ${was}` : ''}</div>
       <div class="gain"><div><svg viewBox="0 0 24 24"><use href="#iPearl"/></svg>+${pe} 진주</div><div><svg viewBox="0 0 24 24"><use href="#iBlock"/></svg>+${bl} 블록</div></div>
       ${card ? `<div class="goalmsg" style="background:#efe6ff;color:#4a2a9a">🎴 몬스터 카드 <b>${esc(card.c.name)}</b> (${WCARDS.RAR[card.c.rar].name}${card.isNew ? ', 새 카드' : ''})를 얻었어요!</div>` : `<div class="goalmsg">${accR < 0.5 ? '정확도가 50%보다 낮으면 진주를 받을 수 없어요. 천천히 맞혀 봐요!' : accR < 0.7 ? '정확도 70%를 넘기면 진주를 다 받고 몬스터 카드도 받아요' : '정답 5개 이상이면 몬스터 카드를 받아요'}</div>`}
+      ${advMsg}
       <div class="row"><button class="b3 blue" id="gmAgain">다시 하기</button><button class="b3 gold" id="gmOther">다른 게임</button><button class="b3" id="gmOut">🗺️ 지도</button></div></div>`;
     $g('#gmEnd').classList.add('on'); sfx('win'); if (g.score > was && g.score > 0) rain(['#ffd75e', '#fff', '#7fd8ff'], 80);
     $g('#gmAgain').onclick = () => start(g.def.id, g.T); $g('#gmOther').onclick = () => { close(); openStage(g.T.li, g.T.stg || { vol: g.T.vol, u: g.T.u, d: g.T.d, i: g.T.i }); }; $g('#gmOut').onclick = () => { close(); S.view = [g.T.li, g.T.vol]; show('journey'); };
