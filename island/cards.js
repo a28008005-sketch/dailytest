@@ -103,6 +103,11 @@ const RAW = [
   ['gh_kraken', '보랏빛 크라켄', '왕관 크라켄', '어둠', 'LR', 'expedition/img/gh_kraken.webp', 'crown', '왕관', '깊은 바다의 왕관을 쓴 크라켄'],
   ['boss', '보물왕 크라켄', '크라켄 대왕', '불', 'LR', 'expedition/img/boss.webp', 'king', '왕', '황금 보물상자를 품은 바다의 왕'],
   ['m_gold', '황금 해파리', '황금 해파리', '빛', 'LR', 'expedition/img/m_gold.webp', 'gold', '금', '머리에 금화가 가득한 행운의 해파리'],
+  // 새 전설 (2026.12.31)
+  ['leg_aurora', '오로라 용왕 웨일리', '전설 · 바다 용왕', '꿈', 'LR', 'island/img/leg_aurora.webp', 'legend', '전설', '무지개 비늘과 용의 날개를 가진 바다의 왕'],
+  ['leg_diamond', '다이아 기사 웨일리', '전설 · 다이아 기사', '얼음', 'LR', 'island/img/leg_diamond.webp', 'diamond', '다이아몬드', '얼음 수정 갑옷으로 산호성을 지켜요'],
+  ['leg_phoenix', '불사조 황금 웨일리', '전설 · 황금 불사조', '불', 'LR', 'island/img/leg_phoenix.webp', 'golden', '황금의', '불꽃 날개를 펴면 금화가 쏟아져요'],
+  ['leg_shadow', '번개 그림자 웨일리', '전설 · 번개 그림자', '번개', 'LR', 'island/img/leg_shadow.webp', 'thunder', '천둥', '천둥이 치는 밤에만 나타나는 그림자 고래'],
 ];
 const CARDS = RAW.map((r, i) => ({ id: r[0], no: i + 1, name: r[1], kind: r[2], type: r[3], rar: r[4], img: r[5], en: r[6], ko: r[7], lore: r[8], sec: r[4] === 'SEC', sea: r[4] !== 'SEC' && !r[5].startsWith('game/mon/'), mon: r[4] !== 'SEC' && r[5].startsWith('game/mon/') }));
 const BY = Object.fromEntries(CARDS.map((c) => [c.id, c]));
