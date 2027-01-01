@@ -362,7 +362,7 @@ const Voca = (function () {
   }
   return { on, profile, code,
     prog() { return (on && rd(pkey)) || null; },
-    update(fn) { if (!on) return null; const p = rd(pkey) || { dayIdx: 0, coins: 0 }; fn(p); try { localStorage.setItem(pkey, JSON.stringify(p)); } catch (e) {} push(p); return p; } };
+    update(fn) { if (!on) return null; const p = rd(pkey) || { dayIdx: 0, coins: 0 }; fn(p); p._at = Date.now(); try { localStorage.setItem(pkey, JSON.stringify(p)); } catch (e) {} push(p); return p; } };
 })();
 const QS = new URLSearchParams(location.search);
 

@@ -207,13 +207,15 @@ function openPlace(pid) {
     d.innerHTML = `<img src="${A('expedition/img/r4.webp')}" alt="">`; L.appendChild(d);
   });
   paintChests();
+  // 장소마다 다른 배경 음악
+  try { if (SND.music.isOn()) SND.music.play('ex_' + pid); } catch (er) {}
   const me = $('#exMe'); me.querySelector('img').src = A(FRM[e.buddy].img); me.style.transition = 'none'; me.style.left = '50%'; me.style.top = '60%'; void me.offsetWidth; me.style.transition = '';
 }
 function paintChests() {
   const e = ex(), pid = curPlace; $$('#exLayer .exch').forEach((d) => { const i = +d.dataset.ci; d.classList.toggle('opened', (e.op[pid] || []).includes(i)); d.classList.toggle('locked', (e.lk[pid] || []).includes(i)); d.classList.toggle('ready', !(e.op[pid] || []).includes(i) && !(e.lk[pid] || []).includes(i)); });
 }
 function renderStk() { const e = ex(), p = PLM[curPlace], have = e.st[curPlace] || []; $('#exStk').innerHTML = p.st.map((s, i) => `<span class="${have.includes(i) ? 'on' : ''}" title="${esc(s[1])}">${s[0]}</span>`).join(''); }
-function closePlace() { $('#wplace').classList.remove('on'); $('#exQ').classList.remove('on'); qBusy = false; renderMap(); }
+function closePlace() { $('#wplace').classList.remove('on'); $('#exQ').classList.remove('on'); qBusy = false; renderMap(); try { if (typeof playMusic === 'function') playMusic(); } catch (er) {} }
 function moveMe(xp, yp) { const me = $('#exMe'); const was = parseFloat(me.style.left) || 50; me.classList.toggle('flip', xp > was); me.style.left = xp + '%'; me.style.top = yp + '%'; }
 function onSceneTap(ev) {
   if (!curPlace || qBusy || ev.target.closest('.bar') || ev.target.closest('#exQ')) return;
@@ -295,6 +297,6 @@ function openBuddy(ev) {
 }
 
 window.__worldRender = renderMap;
-window.WEXPLORE = { PL, placeName: (id) => (PLM[id] ? PLM[id].name : ''), openPlace, renderMap, ex, makeQ, residents, _tapChest: tapChest };
+window.WEXPLORE = { cur: () => curPlace, PL, placeName: (id) => (PLM[id] ? PLM[id].name : ''), openPlace, renderMap, ex, makeQ, residents, _tapChest: tapChest };
 try { mount(); } catch (e) {}
 })();

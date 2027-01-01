@@ -3688,7 +3688,12 @@ nextRef.current = function () {
       rememberStudent(profile);
     }, [profile]);
     useEffect(function () { LS.set(K_SETTINGS, settings); }, [settings]);
-    useEffect(function () { if (profile) { LS.set(progKey(profile.studentId), progress); if (window.whaleSaveProgress) window.whaleSaveProgress(profile, progress); } }, [progress, profile]);
+    // 웨일리 아일랜드가 이 태블릿에 더 새 섬 기록을 남겼으면 그것을 지켜요 (보카 화면에 남아 있던 옛 섬 기록으로 덮어쓰지 않게)
+    function withFreshIsland(id, pr) {
+      try { var cur = LS.get(progKey(id), null); if (cur && cur.island && (!pr.island || (cur.island.savedAt || 0) > (pr.island.savedAt || 0))) return Object.assign({}, pr, { island: cur.island }); } catch (e) {}
+      return pr;
+    }
+    useEffect(function () { if (profile) { var pr = withFreshIsland(profile.studentId, progress); pr = Object.assign({}, pr, { _at: window.__vocaSynced ? Date.now() : (pr._at || 0) }); /* 서버 기록을 받기 전에는 시각을 바꾸지 않아요 */ LS.set(progKey(profile.studentId), pr); if (window.whaleSaveProgress) window.whaleSaveProgress(profile, pr); } }, [progress, profile]);
 
     // ── 하루를 끝까지 못 마쳐도 진도가 멈추지 않게 ──
     // 예전에는 4단계를 다 마쳐야만 다음 날이 열려서, 1~2단계만 하고 끄는 아이는 계속 첫날에 머물렀다.
@@ -4337,8 +4342,11 @@ nextRef.current = function () {
     if (!code || !profile) return;
     pending = { code: code, levelId: profile.levelId || '', dayIdx: (progress && progress.dayIdx) || 0, progress: progress };
     clearTimeout(timer);
-    timer = setTimeout(function () {
+    timer = setTimeout(function send() {
       if (!pending) return;
+      if (!window.__vocaSynced) { timer = setTimeout(send, 800); return; } // 다른 태블릿 기록을 먼저 받아 합친 다음에 보내요
+      try { var sid = profile && profile.studentId, cur = sid ? JSON.parse(localStorage.getItem('swv.progress.' + sid) || 'null') : null;
+        if (cur && cur.island && (!pending.progress.island || (cur.island.savedAt || 0) > (pending.progress.island.savedAt || 0))) pending.progress = Object.assign({}, pending.progress, { island: cur.island }); } catch (e) {}
       fetch(API + '/api/voca/save', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(pending), keepalive: true
@@ -4705,11 +4713,49 @@ nextRef.current = function () {
     document.body.appendChild(i);
   }
 
+  /* ── 다른 태블릿에서 공부한 기록 가져오기 (2027.1.1) ──
+     아이들은 날마다 다른 태블릿을 써요. 이 태블릿에 로그인이 남아 있어도 켤 때마다 학원 서버 기록을 받아
+     이 태블릿 기록과 합친 다음 이어서 해요. 합치기 전에는 서버로 보내지 않아서, 옛 기록이 새 기록을 덮지 않아요. */
+  function maxMap(a, b) { var o = Object.assign({}, a || {}); Object.keys(b || {}).forEach(function (k) { var x = o[k], y = b[k];
+    if (Array.isArray(x) && Array.isArray(y)) o[k] = x.map(function (v, i) { return Math.max(+v || 0, +y[i] || 0); });
+    else if (typeof x === 'number' && typeof y === 'number') o[k] = Math.max(x, y); else if (x == null) o[k] = y; }); return o; }
+  function mergeProgress(loc, srv) {
+    if (!srv || typeof srv !== 'object') return loc; if (!loc || typeof loc !== 'object') return srv;
+    var la = +loc._at || 0, sa = +srv._at || 0, srvNewer = sa && la ? sa > la : !la;
+    var base = srvNewer ? srv : loc, other = srvNewer ? loc : srv, m = Object.assign({}, other, base);
+    ['mon', 'gameDays'].forEach(function (k) { if (other[k] || base[k]) m[k] = maxMap(other[k], base[k]); });
+    ['doneDays', 'partialDays', 'mastered', 'owned', 'sbDone'].forEach(function (k) { if (other[k] || base[k]) m[k] = Object.assign({}, other[k] || {}, base[k] || {}); });
+    if (!(sa && la)) { m.dayIdx = Math.max(+loc.dayIdx || 0, +srv.dayIdx || 0); m.coins = Math.max(+loc.coins || 0, +srv.coins || 0); } // 옛 기록(시각 없음)은 더 앞선 쪽으로
+    var li = loc.island, si = srv.island; if (li || si) m.island = !li ? si : !si ? li : ((+si.savedAt || 0) >= (+li.savedAt || 0) ? si : li);
+    return m;
+  }
+  function same(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
+  function refreshFromServer() {
+    var code = get(K_CODE), prof = null; try { prof = JSON.parse(localStorage.getItem(K_PROFILE) || 'null'); } catch (e) {}
+    if (!code || !prof) { window.__vocaSynced = true; return; }
+    var done = false, finish = function () { if (done) return; done = true; window.__vocaSynced = true; var g = document.getElementById('whale-sync'); if (g) g.remove(); };
+    var g = document.createElement('div'); g.id = 'whale-sync'; g.textContent = '☁️ 내 기록을 불러오는 중이에요…';
+    g.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;background:#fff;color:#0A3A63;border-radius:16px;padding:10px 18px;font-size:16px;box-shadow:0 4px 0 rgba(6,40,67,.3)';
+    document.body.appendChild(g); setTimeout(finish, 7000);
+    fetch(API + '/api/voca/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
+      .then(function (r) { return r.json(); }).then(function (d) {
+        if (done || !d || !d.success) { finish(); return; }
+        var key = 'swv.progress.' + prof.studentId, loc = null; try { loc = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+        var srv = d.progress && typeof d.progress === 'object' ? d.progress : null, changed = false;
+        // 선생님이 교재를 바꿨으면 서버 기록을 따라요
+        if (d.levelId && d.levelId !== prof.levelId) { prof.levelId = d.levelId; setJSON(K_PROFILE, prof); if (srv) { setJSON(key, srv); } changed = true; }
+        else if (srv) { var m = mergeProgress(loc, srv); if (typeof d.dayIdx === 'number' && srv._at && (!loc || !loc._at || srv._at >= loc._at)) m.dayIdx = d.dayIdx; if (!same(m, loc)) { setJSON(key, m); var strip = function (x) { var o = Object.assign({}, x || {}); delete o.island; delete o._at; return o; }; changed = !same(strip(m), strip(loc)); } }
+        var tries = +(sessionStorage.getItem('swv.syncReload') || 0);
+        if (changed && tries < 1) { sessionStorage.setItem('swv.syncReload', String(tries + 1)); location.reload(); return; }
+        sessionStorage.removeItem('swv.syncReload'); finish();
+      }).catch(finish);
+  }
+
   function start() {
     floatingButtons();
     mediaBanner();
     markInstallable();
-    if (!get(K_CODE)) showGate();
+    if (!get(K_CODE)) { window.__vocaSynced = true; showGate(); } else refreshFromServer();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

@@ -236,6 +236,8 @@ body.inquiz .tabs{display:none} body.inquiz #app{grid-template-rows:var(--hud) 1
 /* 뽑기 연출 */
 .overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 45%,rgba(20,40,90,.85),rgba(3,10,30,.96))}
 .overlay.on{display:flex}
+.syncgate{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(6,40,67,.55)}
+.syncgate div{background:#fff;color:var(--navy);border-radius:20px;padding:16px 26px;font-size:clamp(18px,2.6vh,24px);box-shadow:0 6px 0 rgba(6,40,67,.35);animation:bob 1.6s ease-in-out infinite}
 #legendFx{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:radial-gradient(circle at 50% 45%,#fff6c8 0,#ffc93a 30%,#ff8a00 62%,#7a2a00 100%)}
 #legendFx.on{display:flex;animation:lfIn .35s ease-out}
 @keyframes lfIn{from{opacity:0;transform:scale(1.2)}}
@@ -1085,7 +1087,7 @@ function hud() {
   $('#todayP').textContent = nx ? `${bname(...S.cur)}권 ${nx.boss ? `Unit ${nx.u} 마스터에 도전해요` : `Unit ${nx.u} Day ${nx.d}${reul(nx.d)} 할 차례예요`}` : '지금 책을 다 마쳤어요!';
   $('#musicBtn').style.opacity = SND.music.isOn() ? 1 : 0.45;
 }
-if (CFG.legacy) $('#backVoca').hidden = false;
+if (CFG.legacy) { $('#backVoca').hidden = false; $('#backVoca').addEventListener('click', (e) => { if (window.WISYNC && WISYNC.flushThen) { e.preventDefault(); WISYNC.flushThen($('#backVoca').href); } }); }
 $('#musicBtn').onclick = () => { SND.music.toggle(); hud(); if (SND.music.isOn()) playMusic(); };
 
 /* ── 화면 이동 ── */
@@ -1106,7 +1108,7 @@ function show(id) {
   if (id === 'world' && window.__worldRender) window.__worldRender();
   playMusic(); hud();
 }
-function playMusic() { if (!SND.music.isOn()) return; SND.music.play(cur === 'quiz' ? 'obby' : cur === 'battle' && $('#arena').classList.contains('on') ? 'boss' : 'sea'); }
+function playMusic() { if (!SND.music.isOn()) return; const exP = cur === 'world' && window.WEXPLORE && WEXPLORE.cur && WEXPLORE.cur(); if (exP) { SND.music.play('ex_' + exP); return; } SND.music.play(cur === 'quiz' ? 'obby' : cur === 'battle' && $('#arena').classList.contains('on') ? 'boss' : 'sea'); }
 function go(t) { sfx('click'); if (t === 'today') { const n = nextStage(); if (n) openStage(S.cur[0], n); else show('journey'); } else show(t); }
 $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
 $('#lvBtn').onclick = () => { sfx('click'); S.view = null; show('journey'); };
@@ -1248,7 +1250,7 @@ function openStage(li, stg) {
     $$('#pickBox .ag').forEach((b) => b.onclick = () => { sfx('click'); $('#pickModal').classList.remove('on'); S.lv = li; S.day = stg.i; save(); WGAMES.start(b.dataset.g, { li, vol: stg.vol, u: stg.u, d: stg.d, i: stg.i, stg }); });
     $$('#pickBox .game[data-url]').forEach((b) => b.onclick = () => {
       if (!CFG.legacy) { toast('지금 있는 게임은 학원 앱(웨일리 보카) 안에서 같은 Day로 바로 열려요. 이 시범판에는 새 게임만 들어 있어요'); return; }
-      const u = b.dataset.url; location.href = A(u) + (u.includes('?') ? '&' : '?') + 'd=' + encodeURIComponent(dayId) + '&from=island';
+      const u = b.dataset.url, to = A(u) + (u.includes('?') ? '&' : '?') + 'd=' + encodeURIComponent(dayId) + '&from=island'; if (window.WISYNC && WISYNC.flushThen) WISYNC.flushThen(to); else location.href = to;
     });
   }
   $('#pickModal').classList.add('on'); $('#pkX').onclick = () => $('#pickModal').classList.remove('on');
@@ -1469,7 +1471,7 @@ function moveVoca(li, from, to) {
   const cur = vocaCur(); if (!cur || cur.li !== li || to <= cur.di || to >= LV[li].days.length) return false;
   const L = LV[li], p = cur.p;
   p.doneDays = Object.assign({}, p.doneDays); for (let i = cur.di; i < to; i++) p.doneDays[L.id + '|' + i] = 1;
-  p.dayIdx = to; delete p.partial; delete p.reviewFrom;
+  p.dayIdx = to; p._at = Date.now(); delete p.partial; delete p.reviewFrom;
   p.lastAdvance = { date: tstr(), from: vlabel(from), to: vlabel(to), steps: 1, src: 'island' };
   try { localStorage.setItem('swv.progress.' + SID, JSON.stringify(p)); } catch (e) { return false; }
   S.vocaAdv = { lid: L.id, to, from: cur.di, at: Date.now(), label: vlabel(to), fromLabel: vlabel(from) };

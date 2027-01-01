@@ -90,10 +90,10 @@ async function pushIsland(code, local, adv) {
     prog.doneDays = Object.assign({}, prog.doneDays); for (let i = dayIdx; i < adv.to; i++) prog.doneDays[adv.lid + '|' + i] = 1;
     delete prog.partial; delete prog.reviewFrom;
     prog.lastAdvance = { date: (() => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })(), from: adv.fromLabel || '', to: adv.label || '', steps: 1, src: 'island' };
-    dayIdx = adv.to; prog.dayIdx = adv.to; moved = true;
+    dayIdx = adv.to; prog.dayIdx = adv.to; prog._at = Date.now(); moved = true;
   }
   await post('/api/voca/save', { code, levelId: d.levelId || '', dayIdx, progress: prog });
-  return { merged, server: d, moved };
+  return { merged, server: d, moved, saved: { code, levelId: d.levelId || '', dayIdx, progress: prog } };
 }
 
 /* ── 지금 학생 ── */
@@ -119,11 +119,14 @@ async function syncNow() {
   try {
     ensureId(S);
     const adv = S.vocaAdv || null;
-    const { merged } = await pushIsland(myCode, S, adv);
+    const { merged, saved } = await pushIsland(myCode, S, adv); state.lastSrv = saved;
     if (adv && S.vocaAdv && S.vocaAdv.at === adv.at) delete S.vocaAdv; // 서버에 올렸으면 표시를 지워요
     if (!same(merged, S)) { backup(SKEY, JSON.parse(JSON.stringify(S))); applyMerged(Object.assign(merged, { savedAt: Math.max(merged.savedAt || 0, S.savedAt || 0) })); }
     // 보카가 들고 있는 진도 사본에도 island를 넣어 둬요 (보카가 저장할 때 같이 올라가게)
-    const pk = 'swv.progress.' + SIDNOW, p = rdj(pk); if (p) { p.island = strip(S); wrj(pk, p); }
+    // 서버의 보카 진도가 이 태블릿 것보다 새 것이면(다른 태블릿에서 공부함) 그것으로 바꿔 둬요 → 기존 게임들도 새 기록으로 이어서 해요
+    const pk = 'swv.progress.' + SIDNOW, p = rdj(pk);
+    if (saved && saved.progress && (!p || (+saved.progress._at || 0) > (+p._at || 0))) { const np = JSON.parse(JSON.stringify(saved.progress)); np.island = strip(S); wrj(pk, np); }
+    else if (p) { p.island = strip(S); wrj(pk, p); }
     S.upAt = Date.now(); try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {}
     state.ok = Date.now(); state.err = '';
   } catch (e) { state.err = String(e && e.message || e); }
@@ -158,8 +161,31 @@ async function rescueOthers() {
 }
 
 /* ── 시작할 때 ── */
+/* ── 나가기 전에 꼭 저장 ── */
+const dirty = () => !!(S && (!S.upAt || (S.savedAt || 0) > S.upAt));
+function flush(ms = 3500) { if (!LEG || !myCode || !dirty()) return Promise.resolve(); return Promise.race([syncNow(), new Promise((r) => setTimeout(r, ms))]); }
+// 보카로 돌아가기·기존 게임으로 가기: 저장을 마치고(길어야 3.5초) 옮겨 가요
+function flushThen(url) {
+  if (!dirty() || !myCode) { location.href = url; return; }
+  const ov = document.createElement('div'); ov.className = 'syncgate'; ov.innerHTML = '<div>☁️ 기록을 학원 서버에 저장하는 중이에요…</div>'; document.body.appendChild(ov);
+  flush().then(() => { location.href = url; });
+}
+// 창을 그냥 닫을 때: 마지막으로 받은 서버 기록에 지금 섬을 합쳐서 한 번에 보내요 (keepalive)
+function beaconSave() {
+  try {
+    if (!LEG || !myCode || !dirty() || !state.lastSrv) return;
+    const sv = JSON.parse(JSON.stringify(state.lastSrv)); sv.progress.island = merge(sv.progress.island, strip(S));
+    fetch(API + '/api/voca/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sv), keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
+
 async function boot() {
   if (!LEG) return;
+  // 0) 서버 기록을 불러오는 동안은 잠깐 기다려요 (다른 태블릿에서 한 기록이 먼저 들어오게, 길어야 6초)
+  let gate = null;
+  if (myCode) { gate = document.createElement('div'); gate.className = 'syncgate'; gate.innerHTML = '<div>☁️ 내 기록을 불러오는 중이에요…</div>'; document.body.appendChild(gate); }
+  const ungate = () => { if (gate) { gate.remove(); gate = null; } };
+  setTimeout(() => { if (gate) { ungate(); if (typeof toast === 'function') toast('인터넷이 느려서 이 태블릿 기록으로 먼저 시작해요. 연결되면 자동으로 합쳐져요'); } }, 6000);
   // 1) 보카 로그인 때 받아 둔 서버 사본과 먼저 합쳐요 (인터넷이 늦어도 바로 보이게)
   if (myCode) {
     const p = rdj('swv.progress.' + SIDNOW);
@@ -170,14 +196,18 @@ async function boot() {
     }
     // 2) 서버와 합치기
     await syncNow();
+    if (gate && state.err && typeof toast === 'function') toast('학원 서버에 연결하지 못해서 이 태블릿 기록으로 시작해요. 연결되면 자동으로 합쳐져요');
   }
+  ungate();
   // 3) 다른 친구들 기록 구하기
   const r = await rescueOthers();
   if (r.length && typeof toast === 'function') toast(`이 태블릿에 남아 있던 친구 <b>${r.length}명</b>의 섬 기록을 학원 서버에 안전하게 올렸어요`);
 }
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow(); });
-addEventListener('pagehide', () => syncNow());
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { beaconSave(); syncNow(); } });
+addEventListener('pagehide', () => beaconSave());
+// 오래 켜 두어도 1분마다 바뀐 기록이 있으면 저장해요
+setInterval(() => { if (dirty() && !state.pending) syncNow(); }, 60000);
 
-window.WISYNC = { merge, strip, queue, syncNow, now: () => { clearTimeout(state.timer); state.last = Date.now(); return syncNow(); }, rescueOthers, boot, state, isleScore, get code() { return myCode; } };
+window.WISYNC = { flush, flushThen, dirty, merge, strip, queue, syncNow, now: () => { clearTimeout(state.timer); state.last = Date.now(); return syncNow(); }, rescueOthers, boot, state, isleScore, get code() { return myCode; } };
 setTimeout(() => { boot().catch(() => {}); }, 300);
 })();
