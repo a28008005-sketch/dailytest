@@ -789,6 +789,8 @@ function studentPos() {
   let li = -1, di = -1;
   const m = /^([a-z0-9]+)-V(\d+)U(\d+)D(\d+)$/i.exec(QS.get('d') || '');
   if (m) { li = LV.findIndex((l) => l.id === m[1]); if (li >= 0) di = (m[2] - 1) * 20 + (m[3] - 1) * 5 + (m[4] - 1); }
+  // 보카에 로그인한 학생의 교재와 다른 주소(다른 친구가 쓰던 화면 등)면 주소는 무시하고 학생 진도를 따라요
+  if (li >= 0 && PROFILE && PROFILE.levelId && LV[li].id !== PROFILE.levelId) { li = -1; di = -1; }
   if (li < 0 && PROFILE) { li = LV.findIndex((l) => l.id === PROFILE.levelId); const p = SID ? rdj('swv.progress.' + SID) : null; if (li >= 0) di = (p && +p.dayIdx) || 0; }
   if (li < 0) return null;
   return { li, di: Math.max(0, Math.min(LV[li].days.length - 1, di)) };
@@ -810,6 +812,24 @@ function applyBaseline(st, pos) {
   if (!st.cur || ord(li, vol) > ord(st.cur[0], st.cur[1])) { st.cur = [li, vol]; st.lv = li; st.day = di; ch = true; }
   return ch;
 }
+// 섬 지도가 학생의 지금 교재와 다른 교재로 잘못 시작됐으면 바로잡아요.
+// 섬에서 실제로 받은 점수(80점·90점이 아닌 점수)는 그대로 두고, 자동으로 채운 표시만 지우고 다시 채워요.
+function fixLevelState(st, li, di) {
+  if (!st || !(li >= 0) || !LV[li]) return false;
+  if (st.cur && st.cur[0] === li) return false;
+  di = Math.max(0, Math.min(LV[li].days.length - 1, di | 0));
+  const vol = Math.floor(di / 20) + 1, lix = (id) => LV.findIndex((l) => l.id === id);
+  const after = (id, v, idx) => { const a = lix(id); if (a < 0) return false; if (a !== li) return a > li; return idx != null ? idx >= di : v >= vol; };
+  const dayIdxOf = (k) => { const m = /^([a-z0-9]+)-V(\d+)U(\d+)D(\d+)$/i.exec(k); return m ? [m[1], (m[2] - 1) * 20 + (m[3] - 1) * 5 + (m[4] - 1)] : null; };
+  const real = (id, v) => Object.entries(st.prog || {}).some(([k, p]) => k.indexOf(id + '-V' + v + 'U') === 0 && p !== 80) || Object.entries(st.boss || {}).some(([k, p]) => k.indexOf(id + '-V' + v + 'U') === 0 && p !== 90);
+  st.done = (st.done || []).filter((k) => { const m = /^([a-z0-9]+)-V(\d+)$/i.exec(k); if (!m) return true; return !(after(m[1], +m[2]) && !real(m[1], +m[2])); });
+  for (const k of Object.keys(st.prog || {})) { const d = dayIdxOf(k); if (d && st.prog[k] === 80 && after(d[0], 0, d[1])) delete st.prog[k]; }
+  for (const k of Object.keys(st.boss || {})) { const m = /^([a-z0-9]+)-V(\d+)U(\d+)$/i.exec(k); if (m && st.boss[k] === 90 && after(m[1], 0, (m[2] - 1) * 20 + (m[3] - 1) * 5 + 5 - 1)) delete st.boss[k]; }
+  st.cur = [li, vol]; st.lv = li; st.day = di; st.view = null;
+  applyBaseline(st, { li, di });
+  return true;
+}
+window.fixLevelState = fixLevelState;
 function fresh() {
   if (CFG.legacy) {
     const pos = studentPos(), li = pos ? pos.li : 0;
@@ -837,7 +857,7 @@ let S;
 try { S = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {}
 if (!S || S.v !== 2 || !Array.isArray(S.cells)) S = fresh();
 if (CFG.legacy) {
-  applyBaseline(S, studentPos());
+  { const pos = studentPos(); if (pos && PROFILE && PROFILE.levelId === LV[pos.li].id) fixLevelState(S, pos.li, pos.di); applyBaseline(S, pos); }
   if (!S.name && PROFILE && PROFILE.name) S.name = PROFILE.name;
   if (!QS.has('teacher')) S.teacher = false;
   // 명예의 전당은 이 태블릿을 쓰는 친구들이 함께 봐요

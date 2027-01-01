@@ -74,6 +74,10 @@ async function pushIsland(code, local, adv) {
   const d = await post('/api/voca/login', { code });
   const prog = d.progress && typeof d.progress === 'object' ? d.progress : {};
   const merged = merge(prog.island, strip(local));
+  // 섬 지도가 학생의 교재와 다른 교재로 되어 있으면 서버에 올리기 전에 바로잡아요
+  // (이 태블릿의 보카 로그인 교재가 서버와 다르면 보카가 먼저 맞춰질 때까지 그대로 둬요)
+  try { const mine = typeof PROFILE !== 'undefined' && PROFILE && String(PROFILE.studentId) === 'code-' + code; const li = (window.ISLAND_LEVELS || []).findIndex((l) => l.id === d.levelId);
+    if (li >= 0 && window.fixLevelState && (!mine || PROFILE.levelId === d.levelId)) window.fixLevelState(merged, li, d.dayIdx || 0); } catch (e) {}
   prog.island = merged;
   let dayIdx = d.dayIdx || 0, moved = false;
   // 섬에서 충분히 공부해서 넘긴 진도: 같은 교재이고 서버 진도가 더 뒤일 때만 앞으로 옮겨요 (선생님이 바꾼 교재·진도는 그대로)
@@ -156,6 +160,7 @@ async function boot() {
     const p = rdj('swv.progress.' + SIDNOW);
     if (p && p.island && typeof p.island === 'object') {
       const m = merge(p.island, S);
+      try { const li = (window.ISLAND_LEVELS || []).findIndex((l) => l.id === (PROFILE && PROFILE.levelId)); if (li >= 0 && window.fixLevelState) window.fixLevelState(m, li, +p.dayIdx || 0); } catch (e) {}
       if (!same(m, S)) { backup(SKEY, JSON.parse(JSON.stringify(S))); applyMerged(m); }
     }
     // 2) 서버와 합치기
