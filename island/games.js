@@ -145,8 +145,10 @@ const api = {
     if (G.over) return; G.over = true; const g = G;
     // 진주·블록·카드는 정확도에 따라: 70% 이상 다, 50% 이상 절반, 그 아래는 없음
     const accR = g.n ? g.ok / g.n : 0, kR = accR >= 0.7 ? 1 : accR >= 0.5 ? 0.5 : 0;
-    const pe = Math.round(Math.min(60, g.ok * 2 + Math.floor(g.score / 500)) * kR), bl = Math.round(Math.min(40, g.ok) * kR);
-    S.pearls += pe; S.blocks += bl; S.gbest = S.gbest || {}; const was = S.gbest[g.def.id] || 0; S.gbest[g.def.id] = Math.max(was, g.score);
+    // 진주는 게임 한 판에 많아야 25개 (하루 250개를 넘으면 30%만), 블록은 그대로
+    const bl = Math.round(Math.min(40, g.ok) * kR);
+    const pe = window.gainP ? window.gainP(Math.min(25, g.ok + Math.floor(g.score / 1000)), kR) : 0;
+    S.blocks += bl; S.gbest = S.gbest || {}; const was = S.gbest[g.def.id] || 0; S.gbest[g.def.id] = Math.max(was, g.score);
     S.stats.ok += g.ok; S.stats.n += g.n;
     const ADVX = window.ISLAND_ADV; if (ADVX && g.T && !g.T.boss) ADVX.logPractice(g.T, g.ok, g.n);
     const advMsg = ADVX && g.T && !g.T.boss && accR >= 0.7 ? ADVX.tryAdvance(g.T) : '';

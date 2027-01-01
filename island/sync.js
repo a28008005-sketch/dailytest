@@ -36,6 +36,11 @@ function merge(a, b) {
   for (const k in older.friends || {}) { const o = older.friends[k], x = m.friends[k]; if (!o) continue; if (!x) m.friends[k] = o; else { x.n = Math.max(x.n || 0, o.n || 0); x.st = Math.max(x.st || 0, o.st || 0); if (!x.w && o.w) x.w = o.w; } }
   ['cards', 'printed', 'prog', 'boss', 'gbest'].forEach((f) => { m[f] = m[f] || {}; for (const k in older[f] || {}) m[f][k] = Math.max(+m[f][k] || 0, +older[f][k] || 0); });
   m.cardWord = Object.assign({}, older.cardWord || {}, m.cardWord || {});
+  // 바다 탐험: 연 장소·보물 스티커·한정 친구는 합치고, 오늘 연 상자는 새 기록을 따라요
+  if (older.ex || m.ex) { const a = m.ex || {}, o = older.ex || {}; const ex2 = Object.assign({}, o, a);
+    ex2.un = Object.assign({}, o.un || {}, a.un || {}); ex2.got = Object.assign({}, o.got || {}, a.got || {});
+    ex2.st = {}; for (const k of new Set([...Object.keys(o.st || {}), ...Object.keys(a.st || {})])) ex2.st[k] = [...new Set([...((o.st || {})[k] || []), ...((a.st || {})[k] || [])])];
+    m.ex = ex2; }
   m.imported = Object.assign({}, older.imported || {}, m.imported || {});
   m.done = [...new Set([...(m.done || []), ...(older.done || [])])];
   const ser = new Set((m.spent || []).map((x) => x.serial)); m.spent = (m.spent || []).concat((older.spent || []).filter((x) => x && !ser.has(x.serial)));
