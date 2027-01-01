@@ -44,6 +44,8 @@ function merge(a, b) {
   m.imported = Object.assign({}, older.imported || {}, m.imported || {});
   m.done = [...new Set([...(m.done || []), ...(older.done || [])])];
   const ser = new Set((m.spent || []).map((x) => x.serial)); m.spent = (m.spent || []).concat((older.spent || []).filter((x) => x && !ser.has(x.serial)));
+  // 두 태블릿에서 같은 카드를 바꿨으면, 바꾼 장수는 마켓데이 카드 기록 수만큼이에요
+  { const cnt = {}; (m.spent || []).forEach((x) => { if (x && x.id) cnt[x.id] = (cnt[x.id] || 0) + 1; }); m.printed = m.printed || {}; for (const k in cnt) m.printed[k] = Math.max(+m.printed[k] || 0, cnt[k]); }
   m.stats = m.stats || {}; for (const k in older.stats || {}) m.stats[k] = Math.max(m.stats[k] || 0, older.stats[k] || 0);
   const ord = (c) => (c ? c[0] * 100 + c[1] : -1);
   if (ord(older.cur) > ord(m.cur)) { m.cur = older.cur; m.lv = older.lv; m.day = older.day; }

@@ -304,7 +304,8 @@ function drawCard(c, card, W, H, o = {}) {
   if (o.print) { // 인쇄용: 이름·발행일·일련번호
     const py = wy + wh + 10 * u; c.fillStyle = card.rar === 'SEC' ? 'rgba(255,255,255,.08)' : '#fff'; rr(c, ax, py, aw, 50 * u, 12 * u); c.fill(); c.strokeStyle = sub; c.lineWidth = 2 * u; c.setLineDash([6 * u, 5 * u]); rr(c, ax, py, aw, 50 * u, 12 * u); c.stroke(); c.setLineDash([]);
     c.fillStyle = ink; c.font = F(20); c.textAlign = 'left'; c.fillText(`이름 ${o.owner || '__________'}`, ax + 14 * u, py + 25 * u);
-    c.textAlign = 'right'; c.font = F(16); c.fillText(`${o.date || ''}  No.${o.serial || '________'}`, ax + aw - 14 * u, py + 25 * u);
+    c.textAlign = 'right'; c.font = F(16); c.fillText(`${o.date || ''} 발행  No.${o.serial || '________'}`, ax + aw - 14 * u, py + 25 * u);
+    if (o.useTxt) { c.textAlign = 'center'; c.font = F(17); c.fillStyle = card.rar === 'SEC' ? '#ffd75e' : '#d2335c'; fit(c, o.useTxt, aw - 20 * u, 17 * u, font); c.fillText(o.useTxt, ax + aw / 2, py + 50 * u + 18 * u); }
   }
   c.restore();
 }
@@ -486,16 +487,39 @@ $('#cImport').onclick = () => {
   save(); render(); toast(n ? `몬스터 잡기에서 잡은 몬스터 <b>${n}마리</b>가 카드가 되었어요!` : '새로 가져올 몬스터가 없어요');
 };
 
+/* ── 마켓데이 규칙: 한 마켓데이에 30달러까지, 인쇄 뒤 첫 마켓데이에만 ── */
+const MK = window.WHALE_MARKET || { cap: 30, days: [] };
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dotToDash = (t) => String(t || '').split('.').join('-');
+function marketWindow() {
+  const today = ymd(new Date()), days = (MK.days || []).slice().sort();
+  const next = days.find((x) => x >= today) || '', prev = days.filter((x) => x < today).pop() || '';
+  let from = prev; if (!prev) { const d = new Date(); d.setDate(d.getDate() - 29); from = ymd(d); }
+  return { next, from, inc: !prev }; // inc: 날짜가 없을 때는 from 당일도 포함
+}
+function usedThisMarket() {
+  const w = marketWindow();
+  return S.spent.filter((x) => { const d = dotToDash(x.date); return w.inc ? d >= w.from : d > w.from; }).reduce((a, x) => a + (x.v || 0), 0);
+}
+function useText() {
+  const w = marketWindow(); if (!w.next) return '인쇄 뒤 첫 마켓데이에만 쓸 수 있어요';
+  const [y, m, d] = w.next.split('-'); return `${+m}월 ${+d}일 마켓데이에만 쓸 수 있어요`;
+}
+window.WMARKET = { marketWindow, usedThisMarket, useText, cap: () => MK.cap || 30 };
+
 /* ── 마켓데이 인쇄 ── */
 function printUI() {
   const owned = CARDS.filter((c) => (S.cards[c.id] || 0) - (S.printed[c.id] || 0) > 0);
   $('#prBox').innerHTML = `<h2>🖨️ 마켓데이 카드로 바꾸기<button id="prX">✕</button></h2>
     <p style="color:#4b6b88;margin:0">고른 카드는 내 카드에서 빠지고, 이름·날짜·일련번호가 찍힌 마켓데이 카드로 인쇄돼요. 마켓데이에 이 카드를 내면 적힌 달러만큼 쓸 수 있어요. 선생님과 함께 바꿔요.</p>
+    <p id="prCap" style="margin:8px 0 0;font-size:17px;color:#0a3a63"></p>
     <div class="myname" style="margin-top:10px">카드 주인 이름 <input id="prName" maxlength="10" value="${esc(S.name || '')}"></div>
     ${owned.length ? `<div class="prl">${owned.map((c) => `<label class="pri"><img data-id="${c.id}" alt=""><span style="flex:1">${esc(c.name)}<br><small>${RAR[c.rar].val}달러 · ${(S.cards[c.id] || 0) - (S.printed[c.id] || 0)}장</small></span><input type="number" min="0" max="${(S.cards[c.id] || 0) - (S.printed[c.id] || 0)}" value="0" data-id="${c.id}"></label>`).join('')}</div>` : '<p>인쇄할 수 있는 카드가 없어요.</p>'}
     <div class="mfoot"><span id="prSum">0장 · 0달러</span><button class="b3 gold" id="prGo">바꾸고 인쇄하기</button></div><div class="prprev" id="prPrev"></div>`;
   $$('#prBox img[data-id]').forEach((el) => thumb(BY[el.dataset.id], (u) => (el.src = u)));
-  const sum = () => { let n = 0, v = 0; $$('#prBox input[data-id]').forEach((i) => { const k = Math.max(0, Math.min(+i.max, +i.value || 0)); n += k; v += k * RAR[BY[i.dataset.id].rar].val; }); $('#prSum').textContent = `${n}장 · ${v}달러`; if ($('#prGo').dataset.sure) { delete $('#prGo').dataset.sure; $('#prGo').textContent = '바꾸고 인쇄하기'; } return n; };
+  const CAP = MK.cap || 30, left = () => Math.max(0, CAP - usedThisMarket());
+  $('#prCap').innerHTML = `이번 마켓데이까지 바꿀 수 있는 돈 <b style="color:#d2335c">${left()}달러</b> 남았어요 (한 사람 ${CAP}달러까지) · ${useText()}`;
+  const sum = () => { let n = 0, v = 0; $$('#prBox input[data-id]').forEach((i) => { const k = Math.max(0, Math.min(+i.max, +i.value || 0)); n += k; v += k * RAR[BY[i.dataset.id].rar].val; }); $('#prSum').innerHTML = v > left() ? `${n}장 · ${v}달러 <b style="color:#d2335c">(${left()}달러까지 바꿀 수 있어요)</b>` : `${n}장 · ${v}달러`; if ($('#prGo').dataset.sure) { delete $('#prGo').dataset.sure; $('#prGo').textContent = '바꾸고 인쇄하기'; } return n; };
   $$('#prBox input[data-id]').forEach((i) => (i.oninput = sum));
   $('#prX').onclick = () => pr.classList.remove('on');
   $('#prGo').onclick = () => {
@@ -503,11 +527,13 @@ function printUI() {
     const pick_ = []; $$('#prBox input[data-id]').forEach((i) => { const k = Math.max(0, Math.min(+i.max, +i.value || 0)); for (let j = 0; j < k; j++) pick_.push(BY[i.dataset.id]); });
     if (!pick_.length) { toast('바꿀 카드 수를 골라 주세요'); return; }
     const val_ = pick_.reduce((a, c) => a + RAR[c.rar].val, 0);
+    if (val_ > left()) { toast(left() <= 0 ? `이번 마켓데이에 바꿀 수 있는 ${CAP}달러를 다 썼어요. 다음 마켓데이를 기다려요` : pick_.some((c) => RAR[c.rar].val > CAP) ? `${CAP}달러보다 비싼 카드는 한도 때문에 바꿀 수 없어요. 선생님께 여쭤봐요` : `이번 마켓데이에는 <b>${left()}달러</b>까지 바꿀 수 있어요. 카드를 조금 줄여 주세요`); return; }
     if (!$('#prGo').dataset.sure) { $('#prGo').dataset.sure = '1'; $('#prGo').textContent = `${pick_.length}장(${val_}달러) 정말 바꿀게요`; toast(`카드 <b>${pick_.length}장</b>이 내 카드에서 빠지고 <b>${val_}달러</b> 마켓데이 카드가 돼요. 한 번 더 누르면 바꿔요`); return; }
     const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     const urls = pick_.map((c) => { const cv = document.createElement('canvas'); cv.width = 744; cv.height = 1039; const serial = 'WE' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-      drawCard(cv.getContext('2d'), c, 744, 1039, { getImg, print: true, owner: name, date, serial, word: S.cardWord[c.id] }); S.printed[c.id] = (S.printed[c.id] || 0) + 1;
-      S.spent.push({ id: c.id, serial, date, v: RAR[c.rar].val, owner: name });
+      const useTxt = useText(), useOn = marketWindow().next || '';
+      drawCard(cv.getContext('2d'), c, 744, 1039, { getImg, print: true, owner: name, date, serial, useTxt, word: S.cardWord[c.id] }); S.printed[c.id] = (S.printed[c.id] || 0) + 1;
+      S.spent.push({ id: c.id, serial, date, v: RAR[c.rar].val, owner: name, use: useOn });
       let u = ''; try { u = cv.toDataURL('image/png'); } catch (e) {} return u; });
     save(); const pages = []; for (let i = 0; i < urls.length; i += 9) pages.push(urls.slice(i, i + 9));
     sheet.innerHTML = pages.map((p) => `<div class="pg">${p.map((u) => `<img src="${u}" alt="">`).join('')}</div>`).join('');
